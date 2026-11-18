@@ -104,9 +104,28 @@ def test_search_returns_gap_for_an_uncovered_intent(catalog: Catalog, thresholds
 
 def test_search_limit_caps_the_candidate_list(catalog: Catalog, thresholds: tuple[float, float]) -> None:
     match_threshold, fusion_threshold = thresholds
-    result = search_intents(catalog, "open source video recording tool", match_threshold, fusion_threshold, limit=3)
+    result = search_intents(catalog, "alternative to datadog for logs", match_threshold, fusion_threshold, limit=3)
 
     assert len(result.candidates) == 3
+    # Every candidate matched something: a repository that matched nothing
+    # is not a candidate.
+    assert all(c.score > 0 for c in result.candidates)
+
+
+def test_search_returns_no_candidate_when_nothing_matches(catalog: Catalog, thresholds: tuple[float, float]) -> None:
+    """A search that matches nothing has no ranked candidate.
+
+    The GAP is honest: the catalog does not cover the question, and the
+    list says so by being empty instead of listing repositories with score
+    0.000.
+    """
+    match_threshold, fusion_threshold = thresholds
+    result = search_intents(catalog, "zzz quantum unicorn 42", match_threshold, fusion_threshold)
+
+    assert result.verdict == "GAP"
+    assert result.candidates == ()
+    assert result.primary is None
+    assert result.fusion is None
 
 
 def test_candidate_carries_the_catalog_metadata(catalog: Catalog, thresholds: tuple[float, float]) -> None:

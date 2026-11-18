@@ -27,7 +27,16 @@ Nada neste repositório é número inventado:
   não chutados. `data/eval/labeled-queries.json` tem 40 queries com o
   veredito correto para este catálogo; `src/rb/calibrate.py` varre uma grade
   de limiares, mede a acurácia e grava o melhor par. A calibração atual
-  mede **0.925 de acurácia** (37 de 40).
+  mede **0.95 de acurácia** (38 de 40), com os limiares 0.42 (MATCH) e 0.13
+  (FUSION).
+- **O par de uma FUSION é complementar, não duplicado.** O par é pontuado
+  pelo tanto que os dois cobrem da pergunta *junto*, vezes o score do mais
+  forte dos dois; e o segundo repositório tem de cobrir pelo menos um termo
+  que o primeiro não cobre. Duas respostas da mesma metade da pergunta são
+  duplicata, não fusão.
+- **Um repositório que não casou com nenhum termo não é candidato.** Ele não
+  entra na lista ranqueada: uma página de GAP que anuncia "não existe" e
+  depois lista dez repositórios com score 0.000 mente sobre a própria lista.
 - **O widget do bestmodel** lê o contrato `model-pick-v1` da API pública do
   bestmodel e mostra o nível de confiança **que a fonte declarou**
   (`measured`, `reported`, `extrapolated`, `formula`, `no data yet`).
@@ -92,10 +101,24 @@ Recalibrar depois de mexer no score:
 
 Cada tarefa foi uma spec escrita aqui, despachada para o `clms.surf`
 (`bin/dispatch.sh claude-sonnet-5`), e fechada por oráculo mecânico. As specs
-estão em `docs/specs/`. Nenhum arquivo foi escrito à mão depois do dispatch,
-exceto a auditoria do resultado — que encontrou defeito real em duas das três
-tarefas (o watchdog matando o primeiro dispatch em 1800s; o desempate
+estão em `docs/specs/`. Nenhum arquivo de produção foi escrito à mão depois do
+dispatch, exceto a auditoria do resultado — que encontrou defeito real em duas
+das três tarefas (o watchdog matando o primeiro dispatch em 1800s; o desempate
 alfabético entregando o resultado errado numa query ambígua).
+
+Depois da noite, a auditoria do resultado entregue encontrou **dois defeitos no
+produto**, e o dono mandou corrigir à mão em vez de despachar outra spec:
+
+1. a página de GAP listava dez repositórios com score 0.000 embaixo do
+   anúncio "não existe" (a API devolvia a mesma lista);
+2. o par da FUSION era escolhido pela maior média de score, o que favorece
+   duplicatas: "gravar um demo do meu app e ver quem assistiu" respondia com
+   dois repositórios de analytics e descartava a metade de vídeo.
+
+Os dois foram corrigidos em `src/rb/verdict.py` e `src/rb/templates.py`, com
+os limiares remedidos (`python3 -m rb.calibrate`) e o oráculo estendido para
+que os defeitos não voltem sem ele perceber. O relatório da noite está em
+`docs/PLANO-DA-NOITE.md`.
 
 O achado sobre o gate `check-spec-facts.py` estar se auto-satisfazendo está em
 `docs/findings/check-spec-facts-auto-satisfacao.md`.

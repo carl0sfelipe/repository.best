@@ -103,3 +103,47 @@ E o oráculo não é decoração: ele reprovou as duas primeiras versões
 (orçamento morto em 1800s; desempate alfabético entregando `caprover` em vez
 de `coolify` numa query ambígua). Sem ele, o dono teria acordado com um
 "feito" que não rodava.
+
+## O patch da manhã: dois defeitos que a auditoria do entregue achou
+
+O dono acordou, olhou o site, e a auditoria do resultado entregue achou dois
+defeitos reais — não de estilo, de comportamento:
+
+1. **A página de GAP listava ruído.** O veredito dizia "Não existe: o
+   catálogo não cobre essa busca" e, logo abaixo, "Candidatos ranqueados"
+   listava dez repositórios com `score=0.000` e `matched_terms=[]`. A API
+   devolvia a mesma lista. A causa: `classify` devolvia `candidates` com a
+   lista inteira, e o catálogo tem 51 repositórios — 10 cabem na página, 10
+   zeros cabem na página.
+2. **O par da FUSION era escolhido pela maior média de score.** Isso
+   favorece duplicatas: "record a demo of my app and track who watched the
+   analytics" respondia com `plausible/analytics` + `PostHog/posthog` (os dois
+   de analytics, os dois casando com "track, analytics") e descartava
+   `CapSoftware/Cap`, que é a metade de vídeo da pergunta. O par certo estava
+   em 5º lugar.
+
+O dono mandou **corrigir à mão agora** (em vez de despachar outra spec). O
+que mudou:
+
+| | antes | depois |
+|---|---|---|
+| `candidates` | todos os repositórios, incluindo os de score 0.000 | só os que casaram com algum termo |
+| par da FUSION | maior média dos dois scores | cobertura da pergunta pelos **dois juntos**, vezes o score do mais forte, e só se o segundo cobrir um termo que o primeiro não cobre |
+| limiares | 0.42 / 0.27 | **0.42 / 0.13** (medidos de novo) |
+| acurácia | 0.925 (37 de 40) | **0.95 (38 de 40)** |
+
+As duas mudanças mexem na escala do score do par, então os limiares foram
+**remedidos** (`python3 -m rb.calibrate`), não ajustados à mão. E o oráculo
+ganhou três provas novas, para os defeitos não voltarem sem ele perceber:
+busca sem match nenhum → lista vazia; o par da FUSION é complementar; a
+página de GAP diz que não há candidato.
+
+As duas queries que ainda erram são as mesmas de antes do patch, e nenhuma das
+duas é culpa do motor: "vector design tool in the browser" (nenhum repositório
+cobre vetor **e** navegador) e "team wiki that also has a project board" (o
+`AppFlowy` sozinho já cobre wiki e projeto — é MATCH, e o rótulo diz FUSION).
+
+**O que este patch quebra na regra do repo:** a regra era "nenhuma linha de
+código de produção escrita à mão". O dono sobrescreveu essa regra para estes
+dois defeitos, e só para eles. Todo o resto do código continua sendo o que o
+Sonnet escreveu, fechado por oráculo.

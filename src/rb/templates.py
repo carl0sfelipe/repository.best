@@ -238,11 +238,23 @@ def render_search(query: str, result: "SearchResult") -> str:
         verdict_class = "verdict-gap"
 
     items = "".join(_candidate_item(candidate) for candidate in candidates)
-    candidates_html = (
-        f'<ul class="plain">{items}</ul>'
-        if items
-        else '<p class="count">Nenhum candidato ranqueado.</p>'
-    )
+    if items and verdict == "GAP":
+        candidates_html = (
+            '<p class="count">Nenhum deles cobre a busca inteira. Estes são os '
+            "mais próximos, e nenhum chega perto o bastante:</p>"
+            f'<ul class="plain">{items}</ul>'
+        )
+    elif items:
+        candidates_html = f'<ul class="plain">{items}</ul>'
+    elif verdict == "GAP":
+        candidates_html = (
+            '<p class="no-data">Nenhum repositório do catálogo coincide com '
+            "essa busca. A lista de candidatos está vazia de propósito: um "
+            "repositório que não casa com nenhum termo da pergunta não é um "
+            "candidato.</p>"
+        )
+    else:
+        candidates_html = '<p class="count">Nenhum candidato ranqueado.</p>'
 
     threshold = getattr(result, "threshold_used", None)
     body = f"""

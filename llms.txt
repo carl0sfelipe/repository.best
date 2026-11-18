@@ -47,8 +47,10 @@ O mesmo motor responde pelo servidor MCP, montado em /mcp, com as tools
 ## O veredito de três modos
 
 - `MATCH`: um candidato sozinho cobre a busca. `primary` é esse candidato.
-- `FUSION`: nenhum candidato sozinho cobre a busca, mas o melhor par soma o
-  suficiente. `fusion` traz os dois.
+- `FUSION`: nenhum candidato sozinho cobre a busca, mas o melhor par cobre.
+  `fusion` traz os dois. O par é complementar por construção: o segundo
+  repositório cobre pelo menos um termo da pergunta que o primeiro não cobre.
+  Duas respostas da mesma metade da pergunta não são uma fusão.
 - `GAP`: nem o melhor candidato nem o melhor par cobrem a busca. `primary` e
   `fusion` vêm nulos.
 
@@ -56,7 +58,10 @@ O mesmo motor responde pelo servidor MCP, montado em /mcp, com as tools
 `full_name`, `category`, `saas_replaced`, `stars`, `license_spdx`,
 `pushed_at`, `description`, `topics`, `score` e `matched_terms`. O `score` é
 a fração dos termos da pergunta que o repositório cobre, atenuada pela
-antiguidade do último push e por um repositório arquivado.
+antiguidade do último push e por um repositório arquivado. Só entram em
+`candidates` os repositórios que casaram com pelo menos um termo da pergunta:
+um repositório com score 0.000 não é candidato, e a lista de uma busca sem
+resposta vem vazia.
 
 ## O contrato model-pick-v1
 

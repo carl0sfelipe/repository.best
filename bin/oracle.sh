@@ -88,13 +88,19 @@ fi
 
 # ── 4c. among equally-scoring candidates, the more popular one ranks first ──
 "$PY" - <<'PYRANK' || exit 1
-import sys, pathlib
+import json, sys, pathlib
 sys.path.insert(0, "src")
 from rb.catalog import Catalog
 from rb.search import search_intents
 
+calibration = json.loads(pathlib.Path("data/eval/calibration.json").read_text())
 catalog = Catalog.load(pathlib.Path("data/seed/repos.json"))
-result = search_intents(catalog, "heroku alternative to deploy docker apps", 0.42, 0.27)
+result = search_intents(
+    catalog,
+    "heroku alternative to deploy docker apps",
+    calibration["match_threshold"],
+    calibration["fusion_threshold"],
+)
 cands = result.candidates
 for a, b in zip(cands, cands[1:]):
     if abs(a.score - b.score) < 1e-9 and a.stars < b.stars:
@@ -103,6 +109,66 @@ for a, b in zip(cands, cands[1:]):
         sys.exit(1)
 print("ok: equal scores are ordered by popularity")
 PYRANK
+
+# ── 4d. a search that matches nothing has no ranked candidate ──────────────
+"$PY" - <<'PYGAP' || exit 1
+import json, sys, pathlib
+sys.path.insert(0, "src")
+from rb.catalog import Catalog
+from rb.search import search_intents
+
+calibration = json.loads(pathlib.Path("data/eval/calibration.json").read_text())
+catalog = Catalog.load(pathlib.Path("data/seed/repos.json"))
+result = search_intents(
+    catalog,
+    "zzz quantum unicorn 42",
+    calibration["match_threshold"],
+    calibration["fusion_threshold"],
+)
+if result.verdict != "GAP":
+    print(f"FAIL: verdict is {result.verdict!r}, expected GAP", file=sys.stderr)
+    sys.exit(1)
+if result.candidates:
+    print(f"FAIL: a search that matched nothing has {len(result.candidates)} "
+          "candidates", file=sys.stderr)
+    sys.exit(1)
+for candidate in result.candidates:
+    if candidate.score <= 0:
+        print(f"FAIL: {candidate.full_name} is ranked with score "
+              f"{candidate.score}", file=sys.stderr)
+        sys.exit(1)
+print("ok: a search that matches nothing has no ranked candidate")
+PYGAP
+
+# ── 4e. the pair of a fusion answers two different halves ──────────────────
+"$PY" - <<'PYFUSION' || exit 1
+import json, sys, pathlib
+sys.path.insert(0, "src")
+from rb.catalog import Catalog
+from rb.search import search_intents
+
+calibration = json.loads(pathlib.Path("data/eval/calibration.json").read_text())
+catalog = Catalog.load(pathlib.Path("data/seed/repos.json"))
+result = search_intents(
+    catalog,
+    "record a demo of my app and track who watched the analytics",
+    calibration["match_threshold"],
+    calibration["fusion_threshold"],
+)
+if result.verdict != "FUSION" or not result.fusion:
+    print(f"FAIL: verdict is {result.verdict!r}, expected FUSION", file=sys.stderr)
+    sys.exit(1)
+names = {candidate.full_name for candidate in result.fusion}
+if "CapSoftware/Cap" not in names:
+    print(f"FAIL: the fusion pair {sorted(names)} dropped the complementary "
+          "half of the question", file=sys.stderr)
+    sys.exit(1)
+if {"plausible/analytics", "PostHog/posthog"} <= names:
+    print(f"FAIL: the fusion pair {sorted(names)} is two repositories of the "
+          "same category answering the same half", file=sys.stderr)
+    sys.exit(1)
+print(f"ok: the fusion pair is complementary ({', '.join(sorted(names))})")
+PYFUSION
 
 # ── 6. the tests pass ───────────────────────────────────────────────────────
 "$PY" -m pytest tests -q 2>&1 | tail -5
@@ -178,6 +244,31 @@ with TestClient(create_app()) as client:
         sys.exit(1)
 print("ok: the site serves every page and the agent contract")
 PYSITE
+
+  # A search the catalog does not cover says so, instead of listing
+  # repositories that matched nothing. The wall of the check is a throwaway
+  # database: the oracle does not write in the tracked one.
+  WALL_DIR="$(mktemp -d)"
+  RB_WALL_DB_PATH="$WALL_DIR/wall.sqlite3" "$PY" - <<'PYGAPSITE' || exit 1
+import sys
+try:
+    from fastapi.testclient import TestClient
+except Exception as exc:
+    print(f"FAIL: cannot import fastapi TestClient: {exc}", file=sys.stderr)
+    sys.exit(1)
+from rb.api import create_app
+with TestClient(create_app()) as client:
+    r = client.get("/search", params={"q": "zzz quantum unicorn 42"})
+    if r.status_code != 200:
+        print(f"FAIL: /search returned {r.status_code}", file=sys.stderr)
+        sys.exit(1)
+    if "Nenhum repositório do catálogo coincide" not in r.text:
+        print("FAIL: the GAP page does not say that no candidate matched",
+              file=sys.stderr)
+        sys.exit(1)
+print("ok: the GAP page says that no candidate matched")
+PYGAPSITE
+  rm -rf "$WALL_DIR"
 fi
 
 ok "repository.best oracle [$STAGE]: all checks green"

@@ -1,7 +1,7 @@
 """The three-mode verdict: MATCH, FUSION or GAP."""
 
 from dataclasses import dataclass
-from typing import Literal
+from typing import Literal, Sequence
 
 Verdict = Literal["MATCH", "FUSION", "GAP"]
 
@@ -34,27 +34,82 @@ class SearchResult:
     threshold_used: float
 
 
+def _matched(candidate: Candidate) -> set[str]:
+    """The terms of the query this candidate matched."""
+    return set(candidate.matched_terms)
+
+
+def _pair_coverage(
+    first: Candidate, second: Candidate, terms: Sequence[str]
+) -> float:
+    """How much of the intent the two candidates cover together.
+
+    The coverage is the share of the query terms that at least one of the
+    two matched. Two repositories that answer the same half of the question
+    cover no more than the stronger one alone, so their coverage is small.
+    """
+    universe = set(terms)
+    if not universe:
+        return 0.0
+    covered = (_matched(first) | _matched(second)) & universe
+    return len(covered) / len(universe)
+
+
+def _is_complementary(
+    first: Candidate, second: Candidate, terms: Sequence[str]
+) -> bool:
+    """True when the second candidate covers a term the first one misses."""
+    universe = set(terms)
+    extra = (_matched(second) - _matched(first)) & universe
+    return bool(extra)
+
+
+def _pair_score(
+    first: Candidate, second: Candidate, terms: Sequence[str]
+) -> float:
+    """The score of a pair of candidates.
+
+    It is the share of the query terms the two cover together, multiplied
+    by the score of the stronger of the two: a fusion answers the question
+    when the two together cover it AND the stronger half is a good answer
+    on its own.
+    """
+    return _pair_coverage(first, second, terms) * max(first.score, second.score)
+
+
 def classify(
     query: str,
     candidates: list[Candidate],
     match_threshold: float,
     fusion_threshold: float,
+    terms: Sequence[str],
 ) -> SearchResult:
     """Decide MATCH / FUSION / GAP.
 
     MATCH   -> the best candidate has score >= match_threshold.
-    FUSION  -> no candidate reaches match_threshold, but the best PAIR of
-               candidates has a combined score >= fusion_threshold.
+    FUSION  -> no candidate reaches match_threshold, but a PAIR of
+               complementary candidates covers the intent well enough.
     GAP     -> neither.
 
-    The combined score of a pair is the average of the two candidate scores,
-    and the pair considered is the one with the highest average among the
-    candidates whose score is above zero. `threshold_used` reports the
-    threshold that produced the verdict.
+    A candidate that matched nothing (score 0.0) is not a candidate: it
+    stays out of the ranked list. A GAP that shows ten repositories with
+    score 0.000 announces "it does not exist" and then lists ten
+    repositories that have nothing to do with the question.
+
+    The score of a pair is the share of the query terms the two cover
+    together, multiplied by the score of the stronger of the two, and the
+    pair considered is the best one of that. Only complementary pairs
+    count: the second repository has to cover at least one term the first
+    one misses. Two repositories that answer the same half of the question
+    are a duplicate, not a fusion.
+
+    `terms` are the terms of the query after tokenization, the same ones
+    the candidates were scored against.
     """
     ordered = sorted(candidates, key=lambda c: c.score, reverse=True)
+    matched = [c for c in ordered if c.score > 0]
 
-    if not ordered:
+    if not matched:
         return SearchResult(
             query=query,
             verdict="GAP",
@@ -64,26 +119,28 @@ def classify(
             threshold_used=match_threshold,
         )
 
-    best = ordered[0]
+    best = matched[0]
     if best.score >= match_threshold:
         return SearchResult(
             query=query,
             verdict="MATCH",
             primary=best,
             fusion=None,
-            candidates=tuple(ordered),
+            candidates=tuple(matched),
             threshold_used=match_threshold,
         )
 
-    positive = [c for c in ordered if c.score > 0]
     best_pair: tuple[Candidate, Candidate] | None = None
     best_pair_score = 0.0
-    for i in range(len(positive)):
-        for j in range(i + 1, len(positive)):
-            average = (positive[i].score + positive[j].score) / 2
-            if best_pair is None or average > best_pair_score:
-                best_pair = (positive[i], positive[j])
-                best_pair_score = average
+    for i in range(len(matched)):
+        for j in range(i + 1, len(matched)):
+            first, second = matched[i], matched[j]
+            if not _is_complementary(first, second, terms):
+                continue
+            score = _pair_score(first, second, terms)
+            if best_pair is None or score > best_pair_score:
+                best_pair = (first, second)
+                best_pair_score = score
 
     if best_pair is not None and best_pair_score >= fusion_threshold:
         return SearchResult(
@@ -91,7 +148,7 @@ def classify(
             verdict="FUSION",
             primary=None,
             fusion=best_pair,
-            candidates=tuple(ordered),
+            candidates=tuple(matched),
             threshold_used=fusion_threshold,
         )
 
@@ -100,6 +157,6 @@ def classify(
         verdict="GAP",
         primary=None,
         fusion=None,
-        candidates=tuple(ordered),
+        candidates=tuple(matched),
         threshold_used=match_threshold,
     )

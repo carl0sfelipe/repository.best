@@ -219,8 +219,10 @@ def search_intents(
     docker apps" matches two PaaS repositories with the same score of 1.000,
     and the alphabetical tie-break would put the less used one first.
 
-    Returns a `SearchResult` whose `candidates` are the scored repositories
-    sorted by score, best first.
+    Returns a `SearchResult` whose `candidates` are the repositories that
+    matched at least one term of the query, sorted by score, best first. A
+    repository that matched nothing is not a candidate: it would show up in
+    the list with score 0.000, saying nothing about the question.
     """
     terms = tokenize(query)
     reference = _reference_time(catalog)
@@ -231,7 +233,7 @@ def search_intents(
         scored.append(_to_candidate(repo, score, matched_terms))
 
     scored.sort(key=lambda c: (-c.score, -c.stars, c.full_name))
-    result = classify(query, scored, match_threshold, fusion_threshold)
+    result = classify(query, scored, match_threshold, fusion_threshold, terms)
     return SearchResult(
         query=result.query,
         verdict=result.verdict,
