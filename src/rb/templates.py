@@ -458,16 +458,17 @@ svg.chart-svg { width: 100%; height: auto; display: block; }
 .compare-table td.ratio { color: var(--faint); font-size: .82rem; }
 .compare-table thead th { font-size: .74rem; text-transform: uppercase; letter-spacing: .04em; color: var(--faint); }
 .widget-section { margin-top: 2.2rem; }
-/* A parte de IA local fica marcada em vermelho: o dono pediu assim, e a
-   reformulação dela espera a aprovação do resto. */
-.widget-section.red {
-  border: 2px solid var(--danger);
+/* A parte de IA local é uma seção como outra: a pergunta é forte, mas a
+   página não grita. O vermelho dizia "cuidado"; o que a seção diz é
+   "esta é a última dependência do caminho". */
+.widget-section.token-layer {
+  border: 1px solid var(--line);
   border-radius: var(--radius);
-  background: var(--danger-soft);
+  background: var(--surface);
   padding: 1.1rem 1.15rem 1.25rem;
 }
-.widget-section.red .widget-title { color: var(--danger); }
-.widget-section.red .card { border-color: var(--danger); }
+.widget-section.token-layer .widget-title { color: var(--ink); }
+.widget-section.token-layer .card { border-color: var(--line); }
 .widget-title { margin: 0 0 .8rem; font-size: 1.15rem; }
 .local-q {
   font-size: 1.05rem; font-weight: 600; color: var(--ink); margin: .2rem 0 1rem;
@@ -2281,7 +2282,7 @@ def _local_ai_section(widget: Mapping[str, Any]) -> str:
     has_hardware = bool(widget.get("rig"))
     card = f'<div class="card">{_widget_card(widget)}</div>' if has_hardware else ""
     return (
-        '<section class="widget-section red">'
+        '<section class="widget-section token-layer">'
         '<h2 class="widget-title">Independência de tokens</h2>'
         f'<p class="lead">{_escape(LOCAL_AI_INTRO)}</p>'
         f'<p class="local-q">{_escape(LOCAL_AI_QUESTION)}</p>'
