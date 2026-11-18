@@ -20,6 +20,8 @@ import html
 from typing import TYPE_CHECKING, Any, Mapping, Sequence
 from urllib.parse import quote
 
+from . import model_widget
+
 if TYPE_CHECKING:  # pragma: no cover - imported for the type checkers only.
     from .verdict import SearchResult
 
@@ -36,6 +38,7 @@ STYLE = """
   --faint: #8b94a3;
   --line: #e4e7ec;
   --accent: #4c6ef5;
+  --series-2: #e8590c;
   --accent-ink: #ffffff;
   --accent-soft: #eef1ff;
   --ok: #0ca678;
@@ -60,6 +63,7 @@ STYLE = """
     --faint: #6d7684;
     --line: #262c37;
     --accent: #748ffc;
+    --series-2: #ffa94d;
     --accent-ink: #0d0f14;
     --accent-soft: #1c2333;
     --ok: #38d9a9;
@@ -239,6 +243,13 @@ section { margin: 0 0 2.75rem; }
   color: var(--muted); background: var(--surface-2); white-space: nowrap;
 }
 .badge--cat { color: var(--accent); background: var(--accent-soft); border-color: transparent; }
+.badge--state { color: var(--ok); background: var(--ok-soft); border-color: transparent; }
+.badge--state[data-state="abandonado"], .badge--state[data-state="inativo"] {
+  color: var(--danger); background: var(--danger-soft);
+}
+.badge--state[data-state="movimento baixo"], .badge--state[data-state="sem release recente"] {
+  color: var(--warn); background: var(--warn-soft);
+}
 .badge--ok { color: var(--ok); background: var(--ok-soft); border-color: transparent; }
 .badge--warn { color: var(--warn); background: var(--warn-soft); border-color: transparent; }
 .badge--danger { color: var(--danger); background: var(--danger-soft); border-color: transparent; }
@@ -287,6 +298,9 @@ tr:last-child td { border-bottom: 0; }
 
 /* the repository page: the model table needs more room than the ficha */
 .grid-repo { display: grid; gap: .85rem; grid-template-columns: minmax(16rem, 20rem) minmax(0, 1fr); align-items: start; }
+/* The grid item can shrink below the width of its content: without this
+   the model table would push the page wider than the screen. */
+.grid-repo > * { min-width: 0; }
 @media (max-width: 64rem) { .grid-repo { grid-template-columns: 1fr; } }
 .grid-repo .table-wrap table { font-size: .84rem; }
 .grid-repo .table-wrap th, .grid-repo .table-wrap td { padding: .55rem .6rem; }
@@ -333,6 +347,177 @@ pre {
   padding: .85rem 1rem; overflow-x: auto; margin: 0 0 .75rem;
 }
 
+/* ── maturity panel ─────────────────────────────────────────────────────── */
+.panel {
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 1.25rem 1.35rem;
+}
+.panel-head { display: flex; align-items: center; gap: .7rem; flex-wrap: wrap; margin-bottom: .35rem; }
+.panel-head h2 { margin: 0; }
+.state-pill {
+  display: inline-flex; align-items: center; gap: .35rem;
+  font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em;
+  padding: .22rem .65rem; border-radius: 999px;
+  background: var(--ok-soft); color: var(--ok);
+  border: 1px solid color-mix(in srgb, var(--ok) 28%, transparent);
+}
+.state-pill[data-state="abandonado"], .state-pill[data-state="inativo"] {
+  background: var(--danger-soft); color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 28%, transparent);
+}
+.state-pill[data-state="movimento baixo"], .state-pill[data-state="sem release recente"] {
+  background: var(--warn-soft); color: var(--warn);
+  border-color: color-mix(in srgb, var(--warn) 28%, transparent);
+}
+.facts {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(7.2rem, 1fr));
+  gap: .55rem; margin: .9rem 0 1.35rem;
+}
+.fact {
+  background: var(--surface-2); border: 1px solid var(--line);
+  border-radius: var(--radius-sm); padding: .55rem .7rem;
+}
+.fact .k {
+  display: block; font-size: .72rem; text-transform: uppercase;
+  letter-spacing: .06em; color: var(--faint);
+}
+.fact .v { display: block; font-size: 1.12rem; font-weight: 700; letter-spacing: -.02em; }
+.signals {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(13.5rem, 1fr));
+  gap: .6rem; margin-top: .7rem;
+}
+.signal {
+  background: var(--surface-2); border: 1px solid var(--line);
+  border-radius: var(--radius-sm); padding: .65rem .8rem;
+}
+.signal .k { display: block; font-size: .78rem; color: var(--muted); }
+.signal .v {
+  display: flex; align-items: baseline; gap: .35rem;
+  font-size: 1.28rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.25;
+}
+.signal .v .trend { font-size: .9rem; }
+.signal .v .trend.up { color: var(--ok); }
+.signal .v .trend.down { color: var(--danger); }
+.signal .v .trend.flat { color: var(--faint); }
+.signal .d { display: block; font-size: .79rem; color: var(--muted); }
+.signal .src { display: block; font-size: .72rem; color: var(--faint); margin-top: .2rem; }
+.charts { display: grid; gap: 1.4rem; margin-top: 1.5rem; }
+.chart h4 { margin: 0 0 .2rem; font-size: .95rem; }
+.chart .cap { font-size: .8rem; color: var(--muted); margin: 0 0 .6rem; }
+.chart .sample-note { font-size: .78rem; color: var(--faint); margin: .55rem 0 0; }
+.chart .insight {
+  margin: .7rem 0 0; padding: .55rem .75rem; font-size: .84rem; line-height: 1.45;
+  color: var(--ink); background: var(--accent-soft);
+  border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent);
+  border-radius: var(--radius-sm);
+}
+.chartset { margin-top: 1.6rem; }
+.chartset .chips { display: flex; gap: .4rem; flex-wrap: wrap; margin: 0 0 1.1rem; }
+.chartset .chip {
+  font-family: inherit; font-size: .8rem; font-weight: 600; cursor: pointer;
+  padding: .32rem .78rem; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--surface-2); color: var(--muted);
+}
+.chartset .chip:hover { border-color: var(--accent); color: var(--ink); }
+.chartset .chip[aria-pressed="true"] {
+  background: var(--accent); color: var(--accent-ink); border-color: transparent;
+}
+.chartset .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chartset .chart[hidden] { display: none; }
+.checklist { list-style: none; margin: .3rem 0 0; padding: 0; display: grid; gap: .4rem; }
+.checklist li { display: flex; align-items: baseline; gap: .6rem; font-size: .92rem; }
+.checklist .mark { font-weight: 700; width: 1rem; text-align: center; }
+.checklist li.yes .mark { color: var(--ok); }
+.checklist li.no .mark { color: var(--faint); }
+.checklist li.no .what { color: var(--faint); }
+svg.chart-svg { width: 100%; height: auto; display: block; }
+.legend { display: flex; gap: 1rem; flex-wrap: wrap; font-size: .76rem; color: var(--muted); margin-top: .45rem; }
+.legend .sw { display: inline-block; width: .65rem; height: .65rem; border-radius: 3px; margin-right: .3rem; vertical-align: -1px; }
+.panel-note { font-size: .78rem; color: var(--faint); margin: 1.1rem 0 0; }
+.compare-check { display: flex; align-items: flex-start; padding-top: .15rem; }
+.compare-check input { width: 1rem; height: 1rem; accent-color: var(--accent); cursor: pointer; }
+.compare-bar { display: flex; gap: .8rem; align-items: center; flex-wrap: wrap; margin-top: .9rem; }
+.compare-bar .btn[disabled] { opacity: .45; cursor: not-allowed; }
+.compare-picker { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin-top: .9rem; }
+.compare-picker label { font-size: .82rem; font-weight: 600; color: var(--muted); }
+.compare-picker select, .compare-form select {
+  font-family: inherit; font-size: .88rem; padding: .42rem .6rem;
+  border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: var(--surface); color: var(--ink); max-width: 100%;
+}
+.compare-form { display: grid; gap: .55rem; justify-items: start; max-width: 34rem; margin-top: 1.2rem; }
+.compare-form label { font-size: .82rem; font-weight: 600; color: var(--muted); }
+.compare-form select { width: 100%; }
+.compare-head { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); margin-top: 1.4rem; }
+.compare-card h3 { margin: 0 0 .35rem; font-size: 1rem; word-break: break-word; }
+.compare-card h3 a { text-decoration: none; }
+.compare-actions { margin-top: .9rem; }
+.compare-table th[scope="row"] { text-align: left; font-weight: 600; color: var(--ink); }
+.compare-table td { text-align: right; font-variant-numeric: tabular-nums; }
+.compare-table td.lead { color: var(--ok); font-weight: 700; }
+.compare-table td.ratio { color: var(--faint); font-size: .82rem; }
+.compare-table thead th { font-size: .74rem; text-transform: uppercase; letter-spacing: .04em; color: var(--faint); }
+.widget-section { margin-top: 2.2rem; }
+/* A parte de IA local fica marcada em vermelho: o dono pediu assim, e a
+   reformulação dela espera a aprovação do resto. */
+.widget-section.red {
+  border: 2px solid var(--danger);
+  border-radius: var(--radius);
+  background: var(--danger-soft);
+  padding: 1.1rem 1.15rem 1.25rem;
+}
+.widget-section.red .widget-title { color: var(--danger); }
+.widget-section.red .card { border-color: var(--danger); }
+.widget-title { margin: 0 0 .8rem; font-size: 1.15rem; }
+.local-q {
+  font-size: 1.05rem; font-weight: 600; color: var(--ink); margin: .2rem 0 1rem;
+}
+.rig-form { margin: 0; }
+.rig-q { margin: 0 0 .55rem; font-weight: 600; color: var(--ink); }
+.rig-fields {
+  display: grid; gap: .45rem .6rem; align-items: center;
+  grid-template-columns: auto minmax(9rem, 14rem) auto minmax(5rem, 8rem) auto;
+}
+.rig-fields label { font-size: .82rem; color: var(--muted); }
+.rig-fields select, .rig-fields input {
+  padding: .55rem .6rem; font-size: .95rem; font-family: inherit;
+  border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: var(--surface); color: var(--ink); min-width: 0;
+}
+.rig-fields select:focus, .rig-fields input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.rig-fields .btn { white-space: nowrap; }
+@media (max-width: 40rem) {
+  .rig-fields { grid-template-columns: 1fr; }
+  .rig-fields label { margin-top: .35rem; }
+  .rig-fields .btn { width: 100%; }
+}
+.widget-why {
+  background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  border-radius: var(--radius-sm); padding: .8rem .95rem; margin: 0 0 1rem;
+}
+.widget-why p { margin: 0; font-size: .9rem; color: var(--ink); }
+.picks { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+.pick {
+  border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--surface-2); padding: .85rem .95rem .95rem;
+}
+.pick-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.pick-head strong { font-size: .92rem; line-height: 1.3; word-break: break-word; }
+.pick-sub { margin: .25rem 0 0; font-size: .76rem; color: var(--faint); word-break: break-all; }
+.pick-numbers { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem .75rem; margin: .7rem 0 0; }
+.pick-numbers dt { font-size: .68rem; text-transform: uppercase; letter-spacing: .04em; color: var(--faint); }
+.pick-numbers dd { margin: .1rem 0 0; font-size: .88rem; font-weight: 600; color: var(--ink); }
+.pick-source { margin: .7rem 0 0; font-size: .72rem; color: var(--faint); word-break: break-all; }
+.intent-switch { display: flex; gap: .35rem; flex-wrap: wrap; margin: .6rem 0 .9rem; }
+.intent-switch a {
+  font-size: .82rem; font-weight: 600; padding: .25rem .7rem; border-radius: 999px;
+  border: 1px solid var(--line); color: var(--muted); background: var(--surface-2);
+}
+.intent-switch a[aria-current="true"] {
+  background: var(--accent); color: var(--accent-ink); border-color: transparent;
+}
+.intent-switch a:hover { text-decoration: none; border-color: var(--accent); }
+
 @media (max-width: 40rem) {
   .search { flex-direction: column; }
   .search .btn { width: 100%; }
@@ -340,6 +525,7 @@ pre {
   dl.meta { grid-template-columns: 1fr; gap: .1rem; }
   dl.meta dt { margin-top: .5rem; }
   .cand { flex-direction: column; gap: .6rem; }
+  .facts { grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr)); }
 }
 """
 
@@ -378,6 +564,80 @@ SCRIPT = """
       event.preventDefault();
       input.focus();
     }
+  });
+
+  // The comparison: two marked candidates go to the comparison page.
+  var compareBoxes = document.querySelectorAll('[data-compare]');
+  var compareGo = document.querySelector('[data-compare-go]');
+  if (compareBoxes.length && compareGo) {
+    var refresh = function () {
+      var marked = [];
+      compareBoxes.forEach(function (box) {
+        if (box.checked) { marked.push(box.getAttribute('data-compare')); }
+      });
+      compareGo.disabled = marked.length !== 2;
+      compareGo.textContent = marked.length === 2
+        ? 'Comparar ' + marked[0] + ' com ' + marked[1]
+        : 'Comparar os marcados';
+    };
+    compareBoxes.forEach(function (box) {
+      box.addEventListener('change', refresh);
+    });
+    compareGo.addEventListener('click', function () {
+      var marked = [];
+      compareBoxes.forEach(function (box) {
+        if (box.checked) { marked.push(box.getAttribute('data-compare')); }
+      });
+      if (marked.length === 2) {
+        window.location.href = '/compare?a=' + encodeURIComponent(marked[0]) +
+          '&b=' + encodeURIComponent(marked[1]);
+      }
+    });
+  }
+
+  // The chart switcher of the maturity panel: the reader chooses which
+  // metric to look at. Without JavaScript every chart stays visible.
+  document.querySelectorAll('[data-chartset]').forEach(function (set) {
+    var chips = set.querySelectorAll('.chip[data-chart]');
+    var panels = set.querySelectorAll('[data-chart-panel]');
+    if (!chips.length || !panels.length) { return; }
+    var apply = function (wanted, pressed) {
+      chips.forEach(function (other) {
+        other.setAttribute('aria-pressed', other === pressed ? 'true' : 'false');
+      });
+      panels.forEach(function (panel) {
+        var name = panel.getAttribute('data-chart-panel');
+        panel.hidden = wanted !== 'todos' && name !== wanted;
+      });
+    };
+    chips.forEach(function (chip) {
+      chip.addEventListener('click', function () {
+        apply(chip.getAttribute('data-chart'), chip);
+      });
+    });
+    // With JavaScript the panel opens on one metric: the one the URL
+    // asks for (#ritmo, #prs, ...) or the first. Without JavaScript every
+    // chart stays on the page, stacked.
+    var wanted = (window.location.hash || '').replace('#', '');
+    var start = chips[0];
+    chips.forEach(function (chip) {
+      if (chip.getAttribute('data-chart') === wanted) { start = chip; }
+    });
+    apply(start.getAttribute('data-chart'), start);
+  });
+
+  // The form of the machine: choosing a rig writes its memory in the
+  // field, so the reader only has to correct it when their card is not
+  // the full one.
+  document.querySelectorAll('[data-rig-select]').forEach(function (select) {
+    var field = select.form && select.form.querySelector('#vram');
+    if (!field) { return; }
+    var write = function () {
+      var option = select.options[select.selectedIndex];
+      var memory = option && option.getAttribute('data-vram');
+      if (memory) { field.value = memory; }
+    };
+    select.addEventListener('change', write);
   });
 })();
 """
@@ -421,6 +681,15 @@ def _thousands(value: object) -> str:
     except (TypeError, ValueError):
         return ""
     return f"{number:,}".replace(",", ".")
+
+
+def _decimal(value: object, places: int = 1) -> str:
+    """A number with a Brazilian decimal comma: 21.5 becomes 21,5."""
+    try:
+        number = float(str(value))
+    except (TypeError, ValueError):
+        return ""
+    return f"{number:.{places}f}".replace(".", ",")
 
 
 def _date_br(value: object) -> str:
@@ -650,7 +919,7 @@ e a forma mais rápida de criar um produto novo.
     )
 
 
-def _candidate_card(candidate: Any) -> str:
+def _candidate_card(candidate: Any, summary: Mapping[str, Any] | None = None) -> str:
     """One ranked candidate as a card."""
     license_spdx = getattr(candidate, "license_spdx", None)
     license_text = license_spdx if license_spdx else "sem licença declarada"
@@ -658,17 +927,43 @@ def _candidate_card(candidate: Any) -> str:
     score = float(getattr(candidate, "score", 0.0) or 0.0)
     percent = max(0.0, min(100.0, round(score * 100)))
     chips = "".join(f'<span class="chip">{_escape(term)}</span>' for term in matched)
+    maturity_html = ""
+    if summary:
+        state = str(summary.get("state") or "")
+        parts = []
+        if state:
+            parts.append(
+                f'<span class="badge badge--state" data-state="{_escape(state)}">'
+                f"{_escape(state)}</span>"
+            )
+        if summary.get("commits_per_year"):
+            parts.append(
+                f'<span class="badge">{_escape(summary["commits_per_year"])} '
+                "commits/ano</span>"
+            )
+        if summary.get("contributors"):
+            parts.append(
+                f'<span class="badge">{_escape(summary["contributors"])} '
+                "contribuidores</span>"
+            )
+        if parts:
+            maturity_html = f'<div class="meta">{"".join(parts)}</div>'
+    full_name = str(getattr(candidate, "full_name", ""))
     return (
         '<div class="cand">'
+        '<label class="compare-check" title="marque para comparar">'
+        f'<input type="checkbox" data-compare="{_escape(full_name)}">'
+        "</label>"
         "<div>"
-        f'<a class="name" href="{_repo_path(getattr(candidate, "full_name", ""))}">'
-        f'{_escape(getattr(candidate, "full_name", ""))}</a>'
+        f'<a class="name" href="{_repo_path(full_name)}">'
+        f'{_escape(full_name)}</a>'
         '<div class="meta">'
         f'<span class="badge badge--cat">{_escape(getattr(candidate, "category", ""))}</span>'
         f'<span class="badge">{_escape(license_text)}</span>'
         f'<span class="badge">{_escape(_thousands(getattr(candidate, "stars", 0)))} estrelas</span>'
         "</div>"
         + (f'<div class="chips">{chips}</div>' if chips else "")
+        + maturity_html
         + "</div>"
         f'<div class="score" title="score {_escape(round(score, 3))}">'
         f'<span class="bar"><i style="width:{percent}%"></i></span>'
@@ -678,8 +973,17 @@ def _candidate_card(candidate: Any) -> str:
     )
 
 
-def render_search(query: str, result: "SearchResult", base_url: str = "") -> str:
-    """The search page: the three-mode verdict and the ranked candidates."""
+def render_search(
+    query: str,
+    result: "SearchResult",
+    base_url: str = "",
+    summaries: Mapping[str, Mapping[str, Any]] | None = None,
+) -> str:
+    """The search page: the three-mode verdict and the ranked candidates.
+
+    The summaries carry the short maturity of each candidate, so the
+    page shows which of them is alive without another click.
+    """
     verdict = getattr(result, "verdict", "GAP")
     primary = getattr(result, "primary", None)
     fusion = getattr(result, "fusion", None)
@@ -725,8 +1029,22 @@ def render_search(query: str, result: "SearchResult", base_url: str = "") -> str
     )
 
     if candidates:
-        cards = "".join(_candidate_card(candidate) for candidate in candidates)
-        candidates_html = f'<div class="cand-list">{cards}</div>'
+        cards = "".join(
+            _candidate_card(
+                candidate,
+                (summaries or {}).get(str(getattr(candidate, "full_name", ""))),
+            )
+            for candidate in candidates
+        )
+        candidates_html = (
+            f'<div class="cand-list">{cards}</div>'
+            '<div class="compare-bar">'
+            '<span class="small muted">Marque dois candidatos para comparar '
+            "a maturidade deles lado a lado.</span>"
+            '<button type="button" class="btn btn--ghost" data-compare-go '
+            'disabled>Comparar os marcados</button>'
+            "</div>"
+        )
     elif verdict == "GAP":
         candidates_html = (
             '<p class="no-data">Nenhum repositório do catálogo coincide com essa '
@@ -735,6 +1053,8 @@ def render_search(query: str, result: "SearchResult", base_url: str = "") -> str
         )
     else:
         candidates_html = '<p class="muted">Nenhum candidato ranqueado.</p>'
+
+    candidates_title = "Candidatos ranqueados"
 
     share_url = base_url + "/search?q=" + quote(query, safe="") if base_url else ""
     if verdict == "GAP":
@@ -790,7 +1110,7 @@ a busca traz mais gente para o catálogo — e mais buscas.
 </section>
 
 <section>
-<h2>Candidatos ranqueados</h2>
+<h2>{_escape(candidates_title)}</h2>
 {candidates_html}
 <p class="small muted" style="margin-top:1rem">Limiar usado: {_escape(threshold)}.</p>
 </section>
@@ -806,48 +1126,1150 @@ a busca traz mais gente para o catálogo — e mais buscas.
     )
 
 
-def _pick_row(pick: Any) -> str:
-    """One model of the widget as a table row."""
+def _svg_activity(weeks: Sequence[int]) -> str:
+    """The commits of each of the last weeks, as bars.
+
+    The last four weeks are the accent color: they are the period the
+    panel compares with the four weeks before them.
+    """
+    if not weeks:
+        return ""
+    width = 660.0
+    height = 132.0
+    top = 24.0
+    bottom = 26.0
+    plot = height - top - bottom
+    count = len(weeks)
+    gap = 2.0
+    bar = (width - gap * (count - 1)) / count
+    peak = max(weeks) or 1
+    floor = height - bottom
+
+    parts = [
+        f'<svg class="chart-svg" viewBox="0 0 {width:.0f} {height:.0f}" role="img" '
+        f'aria-label="Commits por semana nas últimas {count} semanas">',
+        f'<line x1="0" y1="{floor:.1f}" x2="{width:.1f}" y2="{floor:.1f}" '
+        'stroke="var(--line)" stroke-width="1" />',
+        f'<text x="0" y="12" font-size="10" fill="var(--faint)">'
+        f"pico de {peak} commits numa semana</text>",
+    ]
+    for index, value in enumerate(weeks):
+        x = index * (bar + gap)
+        height_of_bar = (value / peak) * plot
+        y = floor - height_of_bar
+        recent = index >= count - 4
+        color = "var(--accent)" if recent else "var(--muted)"
+        opacity = 0.3 + 0.7 * (value / peak if peak else 0)
+        parts.append(
+            f'<rect x="{x:.1f}" y="{y:.1f}" width="{bar:.1f}" '
+            f'height="{max(height_of_bar, 0.9):.1f}" rx="1.5" fill="{color}" '
+            f'opacity="{opacity:.2f}"><title>{value} commits</title></rect>'
+        )
+    parts.append(
+        f'<text x="0" y="{height - 8}" font-size="10" fill="var(--faint)">'
+        "mais antigo</text>"
+    )
+    parts.append(
+        f'<text x="{width:.0f}" y="{height - 8}" font-size="10" fill="var(--faint)" '
+        'text-anchor="end">mais recente</text>'
+    )
+    parts.append("</svg>")
+    return "".join(parts)
+
+
+def _svg_merged(months: Sequence[Mapping[str, Any]]) -> str:
+    """The pull requests merged in each month, as bars."""
+    if not months:
+        return ""
+    width = 660.0
+    height = 176.0
+    top = 26.0
+    bottom = 34.0
+    plot = height - top - bottom
+    count = len(months)
+    gap = 14.0
+    bar = (width - gap * (count - 1)) / count
+    peak = max((int(item.get("count") or 0) for item in months), default=0) or 1
+    floor = height - bottom
+
+    parts = [
+        f'<svg class="chart-svg" viewBox="0 0 {width:.0f} {height:.0f}" role="img" '
+        f'aria-label="Pull requests mesclados por mês nos últimos {count} meses">',
+        f'<line x1="0" y1="{floor:.1f}" x2="{width:.1f}" y2="{floor:.1f}" '
+        'stroke="var(--line)" stroke-width="1" />',
+    ]
+    for index, item in enumerate(months):
+        value = int(item.get("count") or 0)
+        x = index * (bar + gap)
+        height_of_bar = (value / peak) * plot
+        y = floor - height_of_bar
+        partial = bool(item.get("partial"))
+        color = "var(--warn)" if partial else "var(--accent)"
+        month = str(item.get("month") or "")
+        short = f"{month[5:7]}/{month[2:4]}" if len(month) >= 7 else month
+        parts.append(
+            f'<rect x="{x:.1f}" y="{y:.1f}" width="{bar:.1f}" '
+            f'height="{max(height_of_bar, 0.9):.1f}" rx="2" fill="{color}" '
+            f'opacity="{0.45 if partial else 0.9:.2f}">'
+            f"<title>{value} PRs mesclados em {month}</title></rect>"
+        )
+        parts.append(
+            f'<text x="{x + bar / 2:.1f}" y="{max(y - 5, 11):.1f}" font-size="9.5" '
+            f'fill="var(--muted)" text-anchor="middle">{value}</text>'
+        )
+        parts.append(
+            f'<text x="{x + bar / 2:.1f}" y="{height - 12}" font-size="9.5" '
+            f'fill="var(--faint)" text-anchor="middle">{_escape(short)}</text>'
+        )
+    parts.append("</svg>")
+    return "".join(parts)
+
+
+def _svg_merge_time(months: Sequence[Mapping[str, Any]]) -> str:
+    """The median time from the opening to the merge of a pull request.
+
+    One point per month, in hours. The volume of PRs says how much
+    code moved; this says how fast the project answers its own
+    contributors, which is a different question.
+    """
+    points = [
+        (
+            str(item.get("month") or ""),
+            float(item.get("median")),
+            bool(item.get("sampled")),
+            int(item.get("sample") or 0),
+        )
+        for item in months
+        if item.get("median") is not None
+        # The month in progress is left out: it holds only the pull
+        # requests merged so far, which are the fast ones.
+        and not item.get("partial")
+    ]
+    if len(points) < 2:
+        return ""
+    width = 660.0
+    height = 150.0
+    top = 26.0
+    bottom = 30.0
+    plot = height - top - bottom
+    left = 30.0
+    usable = width - 2 * left
+    highest = max(hours for _, hours, _, _ in points) or 1.0
+    sampled_here = [point for point in points if point[2]]
+    sample_size = max((point[3] for point in sampled_here), default=0)
+
+    coordinates: list[tuple[float, float]] = []
+    for index, (_, hours, _, _) in enumerate(points):
+        x = left + index * usable / (len(points) - 1)
+        y = top + plot - (hours / highest) * (plot - 22)
+        coordinates.append((x, y))
+
+    parts = [
+        f'<svg class="chart-svg" viewBox="0 0 {width:.0f} {height:.0f}" role="img" '
+        'aria-label="Tempo mediano até o merge, por mês">',
+        f'<line x1="{left:.1f}" y1="{top + plot:.1f}" x2="{width - left:.1f}" '
+        f'y2="{top + plot:.1f}" stroke="var(--line)" stroke-width="1" />',
+        f'<polyline fill="none" stroke="var(--accent)" stroke-width="2" '
+        f'points="{" ".join(f"{x:.1f},{y:.1f}" for x, y in coordinates)}" />',
+    ]
+    for index, ((x, y), (month, hours, sampled, _sample)) in enumerate(
+        zip(coordinates, points)
+    ):
+        short = f"{month[5:7]}/{month[2:4]}" if len(month) >= 7 else month
+        label = f"{hours:.1f} h".replace(".", ",")
+        # A month with more merged pull requests than one search answer
+        # holds is measured on a sample. The point is hollow, so the line
+        # is not read as more precise than it is.
+        paint = (
+            'fill="none" stroke="var(--accent)" stroke-width="1.6"'
+            if sampled
+            else 'fill="var(--accent)"'
+        )
+        title = f"mediana de {label} em {month}"
+        if sampled:
+            title += f" — medida numa amostra de {_thousands(_sample)} PRs"
+        parts.append(
+            f'<circle cx="{x:.1f}" cy="{y:.1f}" r="3.5" {paint}>'
+            f"<title>{_escape(title)}</title></circle>"
+        )
+        if index in (0, len(points) - 1) or index % 3 == 0:
+            parts.append(
+                f'<text x="{x:.1f}" y="{max(y - 8, 11):.1f}" font-size="9.5" '
+                f'fill="var(--muted)" text-anchor="middle">{label}</text>'
+            )
+        parts.append(
+            f'<text x="{x:.1f}" y="{height - 10}" font-size="9.5" '
+            f'fill="var(--faint)" text-anchor="middle">{_escape(short)}</text>'
+        )
+    parts.append(
+        f'<text x="4" y="{top + 4:.1f}" font-size="9.5" fill="var(--faint)">'
+        f"{highest:.1f} h</text>".replace(".", ",")
+    )
+    if sampled_here:
+        legend = (
+            '<circle cx="{cx:.1f}" cy="{cy:.1f}" r="3.5" fill="none" '
+            'stroke="var(--accent)" stroke-width="1.6" />'
+            '<text x="{tx:.1f}" y="{ty:.1f}" font-size="9.5" fill="var(--faint)">'
+            f"medida numa amostra de {_thousands(sample_size)} PRs</text>"
+        ).format(
+            cx=width - left - 178,
+            cy=top - 8,
+            tx=width - left - 168,
+            ty=top - 5,
+        )
+        parts.append(legend)
+    parts.append("</svg>")
+    return "".join(parts)
+
+
+def _svg_compare(series: Sequence[Mapping[str, Any]]) -> str:
+    """Two series in one chart, on the same scale.
+
+    The point of a comparison is the scale: two charts side by side,
+    each with its own maximum, do not compare anything.
+    """
+    if len(series) < 2:
+        return ""
+    values_all: list[float] = []
+    for entry in series:
+        for value in entry.get("values") or []:
+            if value is not None:
+                values_all.append(float(value))
+    if not values_all:
+        return ""
+    width = 660.0
+    height = 200.0
+    top = 28.0
+    bottom = 36.0
+    left = 46.0
+    plot = height - top - bottom
+    usable = width - left - 20.0
+    highest = max(values_all) or 1.0
+
+    parts = [
+        f'<svg class="chart-svg" viewBox="0 0 {width:.0f} {height:.0f}" role="img" '
+        'aria-label="Comparação de duas séries">',
+    ]
+    # The grid and the scale, shared by both series.
+    for step in (0.0, 0.5, 1.0):
+        y = top + plot - step * plot
+        parts.append(
+            f'<line x1="{left:.1f}" y1="{y:.1f}" x2="{width - 12:.1f}" '
+            f'y2="{y:.1f}" stroke="var(--line)" stroke-width="1" />'
+        )
+        label = f"{highest * step:.0f}".replace(".", ",")
+        parts.append(
+            f'<text x="{left - 8:.1f}" y="{y + 3:.1f}" font-size="10" '
+            f'fill="var(--faint)" text-anchor="end">{label}</text>'
+        )
+
+    for entry in series:
+        values = [v for v in (entry.get("values") or []) if v is not None]
+        if not values:
+            continue
+        color = str(entry.get("color") or "var(--accent)")
+        points = []
+        for index, value in enumerate(values):
+            x = (
+                left + index * usable / (len(values) - 1)
+                if len(values) > 1
+                else left + usable / 2
+            )
+            y = top + plot - (float(value) / highest) * plot
+            points.append((x, y))
+        parts.append(
+            f'<polyline fill="none" stroke="{color}" stroke-width="2" '
+            f'points="{" ".join(f"{x:.1f},{y:.1f}" for x, y in points)}" />'
+        )
+        for (x, y), value in zip(points, values):
+            parts.append(
+                f'<circle cx="{x:.1f}" cy="{y:.1f}" r="3" fill="{color}">'
+                f"<title>{_escape(entry.get('label') or '')}: "
+                f"{_escape(value)}</title></circle>"
+            )
+
+    # The labels of the x axis, taken from the first series.
+    labels = [str(label) for label in (series[0].get("labels") or [])]
+    if labels:
+        step = max(1, len(labels) // 6)
+        # The last label is always written, but only when it does not sit
+        # on top of the one before it.
+        last = len(labels) - 1
+        drawn = [index for index in range(0, len(labels), step)]
+        if last not in drawn:
+            if last - drawn[-1] < step * 0.7:
+                drawn.pop()
+            drawn.append(last)
+        for index in drawn:
+            label = labels[index]
+            if not label:
+                continue
+            x = (
+                left + index * usable / (len(labels) - 1)
+                if len(labels) > 1
+                else left + usable / 2
+            )
+            parts.append(
+                f'<text x="{x:.1f}" y="{height - 12:.1f}" font-size="10" '
+                f'fill="var(--faint)" text-anchor="middle">{_escape(label)}</text>'
+            )
+
+    # The legend: which line is which.
+    legend_x = left
+    for entry in series:
+        color = str(entry.get("color") or "var(--accent)")
+        parts.append(
+            f'<circle cx="{legend_x + 4:.1f}" cy="{top - 12:.1f}" r="4" '
+            f'fill="{color}" />'
+        )
+        parts.append(
+            f'<text x="{legend_x + 14:.1f}" y="{top - 8:.1f}" font-size="10.5" '
+            f'fill="var(--muted)">{_escape(entry.get("label") or "")}</text>'
+        )
+        legend_x += 22 + len(str(entry.get("label") or "")) * 6
+    parts.append("</svg>")
+    return "".join(parts)
+
+
+def _svg_concentration(concentration: Mapping[str, Any]) -> str:
+    """How the work is spread between the biggest contributor and the rest.
+
+    One bar, in two pieces. It answers the question a person asks before
+    adopting a tool: if the person who wrote most of it leaves, does the
+    project stop?
+    """
+    share = concentration.get("share")
+    if share is None:
+        return ""
+    share = max(0.0, min(100.0, float(share)))
+    width = 660.0
+    height = 74.0
+    left = 4.0
+    usable = width - 2 * left
+    bar_height = 26.0
+    top = 8.0
+    first = usable * share / 100.0
+    second = usable - first
+    who = str(concentration.get("top_contributor") or "o maior contribuidor")
+    share_label = str(concentration.get("share_label") or "")
+    others_label = str(concentration.get("others_label") or "")
+
+    parts = [
+        f'<svg class="chart-svg" viewBox="0 0 {width:.0f} {height:.0f}" role="img" '
+        f'aria-label="Concentração do trabalho: {share_label}% de {who}">',
+        f'<rect x="{left:.1f}" y="{top:.1f}" width="{first:.1f}" height="{bar_height}" '
+        'rx="6" fill="var(--accent)" />',
+    ]
+    if second > 0.5:
+        parts.append(
+            f'<rect x="{left + first:.1f}" y="{top:.1f}" width="{second:.1f}" '
+            f'height="{bar_height}" rx="6" fill="var(--surface-2)" '
+            'stroke="var(--line)" stroke-width="1" />'
+        )
+    parts.append(
+        f'<text x="{left:.1f}" y="{top + bar_height + 18:.1f}" font-size="11" '
+        f'fill="var(--ink)">{_escape(who)}: {_escape(share_label)}%</text>'
+    )
+    parts.append(
+        f'<text x="{left + first:.1f}" y="{top + bar_height + 18:.1f}" '
+        f'font-size="11" fill="var(--muted)">os outros: '
+        f'{_escape(others_label)}%</text>'
+    )
+    parts.append(
+        f'<text x="{left:.1f}" y="{top + bar_height + 34:.1f}" font-size="10" '
+        'fill="var(--faint)">participação no total de commits</text>'
+    )
+    parts.append("</svg>")
+    return "".join(parts)
+
+
+def _svg_backlog(backlog: Mapping[str, Any]) -> str:
+    """The queue of pull requests against the rhythm of the merges.
+
+    Two bars in the same unit. The one on the left is what waits for a
+    review today; the one on the right is what the project closes in a
+    month. The reader compares them.
+    """
+    open_count = backlog.get("open")
+    per_month = backlog.get("per_month")
+    if not open_count or not per_month:
+        return ""
+    width = 660.0
+    height = 150.0
+    top = 30.0
+    bottom = 34.0
+    plot = height - top - bottom
+    baseline = top + plot
+    highest = max(float(open_count), float(per_month)) or 1.0
+    bars = [
+        (
+            "abertos hoje",
+            float(open_count),
+            str(backlog.get("open_label") or ""),
+            "var(--warn)",
+        ),
+        (
+            "mesclados por mês",
+            float(per_month),
+            str(backlog.get("per_month_label") or ""),
+            "var(--accent)",
+        ),
+    ]
+    gap = 90.0
+    bar_width = (width - 2 * gap) / len(bars)
+
+    parts = [
+        f'<svg class="chart-svg" viewBox="0 0 {width:.0f} {height:.0f}" role="img" '
+        'aria-label="Pull requests abertos hoje contra pull requests mesclados '
+        'por mês">',
+        f'<line x1="{gap / 2:.1f}" y1="{baseline:.1f}" x2="{width - gap / 2:.1f}" '
+        f'y2="{baseline:.1f}" stroke="var(--line)" stroke-width="1" />',
+    ]
+    for index, (label, value, value_label, color) in enumerate(bars):
+        bar_height = (value / highest) * (plot - 12)
+        x = gap / 2 + index * (bar_width + gap)
+        y = baseline - bar_height
+        parts.append(
+            f'<rect x="{x:.1f}" y="{y:.1f}" width="{bar_width:.1f}" '
+            f'height="{bar_height:.1f}" rx="6" fill="{color}">'
+            f"<title>{_escape(label)}: {_escape(value_label)}</title></rect>"
+        )
+        parts.append(
+            f'<text x="{x + bar_width / 2:.1f}" y="{max(y - 8, 12):.1f}" '
+            f'font-size="13" fill="var(--ink)" text-anchor="middle">'
+            f"{_escape(value_label)}</text>"
+        )
+        parts.append(
+            f'<text x="{x + bar_width / 2:.1f}" y="{height - 12:.1f}" '
+            f'font-size="10.5" fill="var(--faint)" text-anchor="middle">'
+            f"{_escape(label)}</text>"
+        )
+    parts.append("</svg>")
+    return "".join(parts)
+
+
+def _community_list(files: Sequence[Mapping[str, Any]]) -> str:
+    """The files the project keeps, as a checklist.
+
+    This is the community profile of the GitHub: the README, the guide
+    for those who want to contribute, the code of conduct, the licence,
+    and the templates. A project that has them is a project that expects
+    to receive people.
+    """
+    items = []
+    for item in files:
+        present = bool(item.get("present"))
+        items.append(
+            f'<li class="{"yes" if present else "no"}">'
+            f'<span class="mark">{"✓" if present else "—"}</span>'
+            f'<span class="what">{_escape(item.get("label"))}</span></li>'
+        )
+    return f'<ul class="checklist">{"".join(items)}</ul>'
+
+
+def _svg_scorecard(checks: Sequence[Mapping[str, Any]]) -> str:
+    """The checks of the OpenSSF Scorecard, as horizontal bars.
+
+    Each check is a number from 0 to 10 that the OpenSSF gave. A check
+    that could not run comes back as -1 and is drawn as a dash: it is
+    the absence of an answer, not a zero.
+    """
+    if not checks:
+        return ""
+    row = 19.0
+    width = 660.0
+    top = 10.0
+    bottom = 22.0
+    height = top + len(checks) * row + bottom
+    label_width = 150.0
+    value_width = 34.0
+    usable = width - label_width - value_width - 16
+
+    parts = [
+        f'<svg class="chart-svg" viewBox="0 0 {width:.0f} {height:.0f}" role="img" '
+        'aria-label="Verificações do OpenSSF Scorecard">'
+    ]
+    for index, check in enumerate(checks):
+        y = top + index * row
+        name = str(check.get("name") or "")
+        reason = str(check.get("reason") or "")
+        score = check.get("score")
+        try:
+            value = int(score)
+        except (TypeError, ValueError):
+            value = -1
+        if value < 0:
+            parts.append(
+                f'<text x="0" y="{y + 12:.1f}" font-size="10.5" fill="var(--faint)">'
+                f"{_escape(name)}</text>"
+            )
+            parts.append(
+                f'<text x="{label_width + usable + 16:.1f}" y="{y + 12:.1f}" '
+                f'font-size="10.5" fill="var(--faint)">—</text>'
+            )
+            parts.append(
+                f'<title>{_escape(name)}: o OpenSSF não conseguiu avaliar esta '
+                f"verificação</title>"
+            )
+            continue
+        bar = max(2.0, (value / 10.0) * usable)
+        color = (
+            "var(--ok)" if value >= 7
+            else "var(--warn)" if value >= 4
+            else "var(--danger)"
+        )
+        parts.append(
+            f'<text x="0" y="{y + 12:.1f}" font-size="10.5" fill="var(--muted)">'
+            f"{_escape(name)}</text>"
+        )
+        parts.append(
+            f'<rect x="{label_width:.1f}" y="{y + 3:.1f}" width="{usable:.1f}" '
+            f'height="9" rx="2" fill="var(--line)" />'
+        )
+        parts.append(
+            f'<rect x="{label_width:.1f}" y="{y + 3:.1f}" width="{bar:.1f}" '
+            f'height="9" rx="2" fill="{color}">'
+            f"<title>{_escape(name)}: {value} de 10 — {_escape(reason)}</title></rect>"
+        )
+        parts.append(
+            f'<text x="{label_width + usable + 10:.1f}" y="{y + 12:.1f}" '
+            f'font-size="10.5" fill="var(--ink)">{value}</text>'
+        )
+    parts.append(
+        f'<text x="0" y="{height - 6:.1f}" font-size="9.5" fill="var(--faint)">'
+        "0 = a prática não existe · 10 = a prática existe e é verificada</text>"
+    )
+    parts.append("</svg>")
+    return "".join(parts)
+
+
+def _svg_stars(points: Sequence[Mapping[str, Any]]) -> str:
+    """The accumulated star count, as a line.
+
+    When the API of the star history was read, the points are the sum of
+    the stars of each week since the beginning of the project. When it
+    was not, the points are the ones the directory measured itself, one
+    per collection.
+    """
+    if len(points) < 2:
+        return ""
+    width = 660.0
+    height = 130.0
+    top = 26.0
+    bottom = 30.0
+    plot = height - top - bottom
+    values = [int(point.get("stars") or 0) for point in points]
+    highest = max(values) or 1
+    left = 24.0
+    usable = width - 2 * left
+
+    coordinates: list[tuple[float, float]] = []
+    for index, value in enumerate(values):
+        x = left + (index * usable / (len(values) - 1) if len(values) > 1 else usable / 2)
+        # The axis starts at zero: a curve that starts at the lowest
+        # point would turn a small growth into a steep line.
+        y = top + plot - (value / highest) * (plot - 22)
+        coordinates.append((x, y))
+
+    parts = [
+        f'<svg class="chart-svg" viewBox="0 0 {width:.0f} {height:.0f}" role="img" '
+        'aria-label="Curva de estrelas do repositório">',
+        f'<polyline fill="none" stroke="var(--accent)" stroke-width="2" '
+        f'points="{" ".join(f"{x:.1f},{y:.1f}" for x, y in coordinates)}" />',
+    ]
+    # A point per week is a lot of points: the circles and the numbers
+    # only appear when the series is short enough to be read.
+    dense = len(points) > 60
+    for index, ((x, y), value) in enumerate(zip(coordinates, values)):
+        label = str(points[index].get("label") or "")
+        last = index == len(points) - 1
+        if not dense or last:
+            parts.append(
+                f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4" fill="var(--accent)">'
+                f"<title>{_thousands(value)} estrelas em {label}</title></circle>"
+            )
+        if not dense or last:
+            parts.append(
+                f'<text x="{x:.1f}" y="{max(y - 9, 11):.1f}" font-size="9.5" '
+                f'fill="var(--muted)" text-anchor="middle">{_thousands(value)}</text>'
+            )
+        if index in (0, len(points) - 1):
+            parts.append(
+                f'<text x="{x:.1f}" y="{height - 8}" font-size="9.5" '
+                f'fill="var(--faint)" text-anchor="middle">{_escape(label)}</text>'
+            )
+    parts.append("</svg>")
+    return "".join(parts)
+
+
+def _svg_stars_weekly(weeks: Sequence[Mapping[str, Any]]) -> str:
+    """The stars of each week, as bars.
+
+    The curve says how many stars the project has; this says how fast
+    they come — the difference between a project that grew and one that
+    is still remembered.
+    """
+    if not weeks:
+        return ""
+    width = 660.0
+    height = 130.0
+    top = 22.0
+    bottom = 26.0
+    plot = height - top - bottom
+    values = [int(week.get("stars") or 0) for week in weeks]
+    highest = max(values) or 1
+    left = 24.0
+    usable = width - 2 * left
+    slot = usable / len(weeks)
+    bar = max(2.0, slot * 0.62)
+
+    parts = [
+        f'<svg class="chart-svg" viewBox="0 0 {width:.0f} {height:.0f}" role="img" '
+        'aria-label="Estrelas por semana">'
+    ]
+    # The line of zero, so the bars have something to stand on.
+    parts.append(
+        f'<line x1="{left:.1f}" y1="{top + plot:.1f}" x2="{width - left:.1f}" '
+        f'y2="{top + plot:.1f}" stroke="var(--line)" stroke-width="1" />'
+    )
+    for index, week in enumerate(weeks):
+        value = int(week.get("stars") or 0)
+        height_of_bar = (value / highest) * (plot - 16)
+        x = left + index * slot + (slot - bar) / 2
+        y = top + plot - height_of_bar
+        label = str(week.get("label") or "")
+        parts.append(
+            f'<rect x="{x:.1f}" y="{y:.1f}" width="{bar:.1f}" '
+            f'height="{max(height_of_bar, 1.0):.1f}" rx="1.5" fill="var(--accent)" '
+            f'opacity=".85"><title>{_thousands(value)} estrelas em {label}</title></rect>'
+        )
+    # The biggest week, said out loud.
+    if values:
+        biggest = max(range(len(values)), key=lambda index: values[index])
+        x = left + biggest * slot + slot / 2
+        parts.append(
+            f'<text x="{x:.1f}" y="{max(top + plot - (values[biggest] / highest) * (plot - 16) - 6, 11):.1f}" '
+            f'font-size="9.5" fill="var(--muted)" text-anchor="middle">'
+            f"{_thousands(values[biggest])}</text>"
+        )
+    for index in (0, len(weeks) - 1):
+        label = str(weeks[index].get("label") or "")
+        x = left + index * slot + slot / 2
+        parts.append(
+            f'<text x="{x:.1f}" y="{height - 6}" font-size="9.5" '
+            f'fill="var(--faint)" text-anchor="middle">{_escape(label)}</text>'
+        )
+    parts.append("</svg>")
+    return "".join(parts)
+
+
+def _chart_set(charts: Sequence[Mapping[str, Any]]) -> str:
+    """The charts of the panel, with the switcher that chooses one.
+
+    The reader asks a different question of each metric, so the page
+    offers the choice instead of stacking six graphs and letting the
+    reader guess which one matters. The switcher is a row of buttons
+    with a small script; without JavaScript every chart stays on the
+    page, stacked.
+    """
+    if not charts:
+        return ""
+    chips = []
+    panels = []
+    for index, chart in enumerate(charts):
+        chart_id = str(chart.get("id") or f"c{index}")
+        chips.append(
+            f'<button type="button" class="chip" data-chart="{_escape(chart_id)}" '
+            f'aria-pressed="{"true" if index == 0 else "false"}">'
+            f'{_escape(chart.get("chip") or chart.get("title") or "")}</button>'
+        )
+        insight = str(chart.get("insight") or "")
+        panels.append(
+            f'<div class="chart" data-chart-panel="{_escape(chart_id)}">'
+            f"<h4>{_escape(chart.get('title') or '')}</h4>"
+            f'<p class="cap">{_escape(chart.get("caption") or "")}</p>'
+            f"{chart.get('svg') or ''}"
+            + (f'<p class="insight">{_escape(insight)}</p>' if insight else "")
+            + "</div>"
+        )
+    chips.append(
+        '<button type="button" class="chip" data-chart="todos" '
+        'aria-pressed="false">Todos</button>'
+    )
+    return (
+        '<div class="charts chartset" data-chartset>'
+        f'<div class="chips">{"".join(chips)}</div>'
+        f'{"".join(panels)}'
+        "</div>"
+    )
+
+
+def render_maturity(panel: Mapping[str, Any]) -> str:
+    """The maturity panel: the numbers that answer "is this project ready?".
+
+    The panel receives plain data, already formatted. It computes
+    nothing: the state, the comparisons and the periods are decided in
+    `rb.maturity`, where the rules are written.
+    """
+    state = panel.get("state") or {}
+    facts = panel.get("facts") or []
+    signals = panel.get("signals") or []
+    activity = panel.get("activity") or {}
+    merged = panel.get("merged") or []
+    curve = panel.get("stars_curve") or {}
+
+    facts_html = "".join(
+        '<div class="fact">'
+        f'<span class="k">{_escape(fact.get("label"))}</span>'
+        f'<span class="v">{_escape(fact.get("value"))}</span>'
+        "</div>"
+        for fact in facts
+    )
+
+    signals_html = ""
+    for signal in signals:
+        trend = signal.get("trend")
+        trend_class = {1: "up", -1: "down", 0: "flat"}.get(trend, "")
+        arrow = (
+            f'<span class="trend {trend_class}">{_escape(signal.get("trend_text"))}</span>'
+            if trend is not None
+            else ""
+        )
+        signals_html += (
+            '<div class="signal">'
+            f'<span class="k">{_escape(signal.get("label"))}</span>'
+            f'<span class="v">{_escape(signal.get("value"))}{arrow}</span>'
+            f'<span class="d">{_escape(signal.get("detail"))}</span>'
+            f'<span class="src">fonte: {_escape(signal.get("source"))}</span>'
+            "</div>"
+        )
+
+    charts: list[dict[str, Any]] = []
+    insights = panel.get("insights") or {}
+
+    activity_svg = _svg_activity(list(activity.get("weeks") or []))
+    if activity_svg:
+        weeks = len(activity.get("weeks") or [])
+        charts.append(
+            {
+                "id": "ritmo",
+                "chip": "Ritmo do código",
+                "title": "Commits por semana",
+                "caption": (
+                    f"As {weeks} últimas semanas, em commits por semana. As "
+                    "quatro últimas estão destacadas: são o período comparado "
+                    "com as quatro anteriores."
+                ),
+                "svg": activity_svg,
+                "insight": insights.get("activity", ""),
+            }
+        )
+
+    merged_svg = _svg_merged(merged)
+    if merged_svg:
+        charts.append(
+            {
+                "id": "prs",
+                "chip": "PRs mesclados",
+                "title": "Pull requests mesclados por mês",
+                "caption": (
+                    "O que a API de busca do GitHub conta como mesclado, mês a "
+                    "mês. O mês em andamento aparece em amarelo: ele ainda não "
+                    "acabou."
+                ),
+                "svg": merged_svg,
+                "insight": insights.get("merged", ""),
+            }
+        )
+
+    merge_time_svg = _svg_merge_time(merged)
+    if merge_time_svg:
+        # A month with more merged pull requests than one search answer
+        # holds is measured on a sample. The chart says which months, so
+        # the line is not read as more precise than it is.
+        sampled = [
+            item
+            for item in merged
+            if item.get("sampled") and not item.get("partial")
+        ]
+        sample_note = ""
+        if sampled:
+            months = len(sampled)
+            page_size = panel.get("search_page") or 100
+            sample_note = (
+                "<p class=\"sample-note\">Nos meses fechados com mais de "
+                f"{_thousands(page_size)} PRs mesclados ({_thousands(months)} "
+                f"{'dele' if months == 1 else 'deles'}), a mediana foi medida "
+                "numa amostra: a API de busca devolve no máximo "
+                f"{_thousands(page_size)} pull requests por consulta, e o "
+                f"diretório mede os {_thousands(page_size)} criados mais "
+                "recentemente dentro do mês. São os pontos vazados do "
+                "gráfico.</p>"
+            )
+        charts.append(
+            {
+                "id": "merge",
+                "chip": "Tempo até o merge",
+                "title": "Tempo até o merge",
+                "caption": (
+                    "A mediana das horas entre abrir e mesclar um pull request, "
+                    "mês a mês. O volume diz quanto código andou; isto diz "
+                    "quanto o projeto responde a quem contribui. O mês em "
+                    "andamento fica de fora: só tem os PRs já mesclados, que "
+                    "são os rápidos."
+                ),
+                "svg": merge_time_svg + sample_note,
+                "insight": insights.get("merge_time", ""),
+            }
+        )
+
+    concentration = panel.get("concentration") or {}
+    concentration_svg = _svg_concentration(concentration)
+    if concentration_svg:
+        charts.append(
+            {
+                "id": "concentracao",
+                "chip": "Concentração",
+                "title": "Concentração do trabalho",
+                "caption": (
+                    "A fatia do maior contribuidor no total de commits. É a "
+                    "pergunta de quem vai adopter a ferramenta: se essa "
+                    "pessoa sair, o projeto para?"
+                ),
+                "svg": concentration_svg,
+                "insight": insights.get("concentration", ""),
+            }
+        )
+
+    backlog = panel.get("backlog") or {}
+    backlog_svg = _svg_backlog(backlog)
+    if backlog_svg:
+        charts.append(
+            {
+                "id": "fila",
+                "chip": "Fila de pull requests",
+                "title": "A fila e o ritmo",
+                "caption": (
+                    "Quantos pull requests esperam revisão hoje e quantos o "
+                    "projeto mescla em um mês. As duas barras são a mesma "
+                    "coisa em unidades diferentes: o tempo."
+                ),
+                "svg": backlog_svg,
+                "insight": insights.get("backlog", ""),
+            }
+        )
+
+    governance = panel.get("governance") or {}
+    checks = governance.get("checks") or []
+    scorecard_svg = _svg_scorecard(checks)
+    missing = str(governance.get("missing") or "")
+    if scorecard_svg:
+        caption = (
+            "As verificações do OpenSSF Scorecard, a varredura semanal que "
+            "mede a higiene do repositório: proteção do branch, revisão de "
+            "código, releases assinadas, dependências fixadas."
+        )
+        if governance.get("date_label"):
+            caption += f" Resultado de {governance['date_label']}."
+        charts.append(
+            {
+                "id": "governanca",
+                "chip": "Governança",
+                "title": "Governança e segurança",
+                "caption": caption,
+                "svg": scorecard_svg,
+                "insight": str(governance.get("insight") or ""),
+            }
+        )
+
+    files = governance.get("files") or []
+    if files:
+        detail = []
+        if governance.get("health") is not None:
+            detail.append(
+                f"O GitHub dá {governance['health']}% de saúde a este projeto."
+            )
+        if governance.get("license"):
+            detail.append(f"Licença: {governance['license']}.")
+        if governance.get("rulesets"):
+            detail.append(
+                f"{governance['rulesets_active']} de {governance['rulesets']} "
+                "regras de proteção ativas."
+            )
+        charts.append(
+            {
+                "id": "comunidade",
+                "chip": "Saúde do projeto",
+                "title": "A saúde do projeto",
+                "caption": (
+                    "Os arquivos que o projeto mantém e as regras que ele "
+                    "mesmo criou para proteger o branch principal. É a "
+                    "pergunta de quem quer contribuir: aqui se acha como "
+                    "entrar?"
+                ),
+                "svg": _community_list(files),
+                "insight": " ".join(detail),
+            }
+        )
+
+    points = curve.get("points") or []
+    weekly = panel.get("stars_weekly") or {}
+    weeks = weekly.get("weeks") or []
+    weekly_svg = _svg_stars_weekly(weeks)
+    if weekly_svg:
+        charts.append(
+            {
+                "id": "estrelas-semana",
+                "chip": "Estrelas por semana",
+                "title": "Estrelas por semana",
+                "caption": str(weekly.get("note") or ""),
+                "svg": weekly_svg,
+                "insight": str(weekly.get("insight") or ""),
+            }
+        )
+
+    stars_svg = _svg_stars(points)
+    curve_insight = (
+        str(weekly.get("curve_insight") or "") or insights.get("stars", "")
+    )
+    if stars_svg:
+        charts.append(
+            {
+                "id": "estrelas",
+                "chip": "Curva de estrelas",
+                "title": "Curva de estrelas",
+                "caption": str(curve.get("note") or ""),
+                "svg": stars_svg,
+                "insight": curve_insight,
+            }
+        )
+    elif points:
+        charts.append(
+            {
+                "id": "estrelas",
+                "chip": "Curva de estrelas",
+                "title": "Curva de estrelas",
+                "caption": str(curve.get("note") or ""),
+                "svg": (
+                    f'<p class="muted small">Estrelas agora: '
+                    f'{_escape(points[-1].get("stars"))}.</p>'
+                ),
+                "insight": curve_insight,
+            }
+        )
+
+    charts_html = _chart_set(charts)
+
+    return f"""
+<section>
+<div class="panel">
+<div class="panel-head">
+<h2>Maturidade do projeto</h2>
+<span class="state-pill" data-state="{_escape(state.get("label"))}">{_escape(state.get("label"))}</span>
+</div>
+<p class="muted small" style="margin:.1rem 0 0">{_escape(state.get("detail"))}</p>
+<div class="facts">{facts_html}</div>
+<h3>Pulso</h3>
+<p class="muted small" style="margin:.1rem 0 0">
+Cada indicador traz o período que ele compara. Nenhum deles é uma nota
+composta: o número e a comparação são a informação.
+</p>
+<div class="signals">{signals_html}</div>
+<div class="charts">{charts_html}</div>
+<p class="panel-note">
+Fonte: API do GitHub, coletada em {_escape(panel.get("collected_label"))}.
+Todo número acima é o que a API respondeu; o que ela não respondeu não
+aparece.
+</p>
+</div>
+</section>
+"""
+
+
+def _perf_label(metric: str) -> str:
+    """The metric of the source, said the way a person says it."""
+    friendly = {
+        "decode_tok_s": "tok/s de decodificação",
+        "prefill_tok_s": "tok/s de prefill",
+        "tok_s": "tok/s",
+    }
+    return friendly.get(metric, metric.replace("_", " "))
+
+
+def _plural(number: int, singular: str, plural: str) -> str:
+    """A count with the word that fits it: 1 avaliação, 3 avaliações."""
+    word = singular if number == 1 else plural
+    return f"{_thousands(number)} {word}"
+
+
+def _pick_card(pick: Any) -> str:
+    """One model of the widget, as a card.
+
+    The bits and the quality come from the source as well: without the
+    bits, two cards of the same model look like a repetition.
+    """
     vram = getattr(pick, "vram_peak_gib", None)
-    vram_text = f"{vram} GiB" if vram is not None else "sem dado"
+    vram_text = f"{_decimal(vram, 2)} GiB" if vram is not None else "sem dado"
     metric = getattr(pick, "perf_metric", None)
     value = getattr(pick, "perf_value", None)
     if metric is None or value is None:
         perf_text = "sem dado"
+        perf_title = ""
     else:
-        perf_text = f"{value} {metric}"
+        perf_text = f"{_decimal(value, 1)} {_perf_label(str(metric))}"
+        perf_title = str(metric)
     n_runs = getattr(pick, "n_runs", None)
-    runs_text = f"{n_runs} execuções" if n_runs is not None else "sem dado"
+    runs_text = _plural(int(n_runs), "execução", "execuções") if n_runs else "sem dado"
     source = getattr(pick, "source", None)
     source_text = _escape(source) if source else "sem dado"
     confidence = getattr(pick, "confidence", "") or "sem dado"
+
+    bits = getattr(pick, "bits", None)
+    quant = getattr(pick, "quant", None)
+    detail = []
+    if bits is not None:
+        detail.append(f"{bits} bit" if bits == 1 else f"{bits} bits")
+    if quant:
+        detail.append(str(quant))
+    detail_text = " · ".join(detail)
+
+    quality = getattr(pick, "quality_eval_score", None)
+    n_evals = getattr(pick, "quality_n_evals", None)
+    quality_text = "sem dado"
+    if quality is not None:
+        quality_text = _decimal(quality, 3)
+        if n_evals is not None:
+            quality_text += f" ({_plural(int(n_evals), 'avaliação', 'avaliações')})"
+
+    def row(label: str, content: str, title: str = "") -> str:
+        title_attr = f' title="{_escape(title)}"' if title else ""
+        return (
+            "<div>"
+            f"<dt>{_escape(label)}</dt>"
+            f"<dd{title_attr}>{content}</dd>"
+            "</div>"
+        )
+
     return (
-        "<tr>"
-        f'<td><strong>{_escape(getattr(pick, "model_id", ""))}</strong><br>'
-        f'<span class="small muted">{_escape(getattr(pick, "hf_repo", ""))}</span></td>'
-        f"<td>{_escape(getattr(pick, 'runtime', ''))}</td>"
-        f"<td>{_escape(vram_text)}</td>"
-        f"<td>{_escape(perf_text)}</td>"
-        f'<td><span class="badge">{_escape(confidence)}</span></td>'
-        f"<td>{_escape(runs_text)}<br>"
-        f'<span class="small muted">{source_text}</span></td>'
-        "</tr>"
+        '<div class="pick">'
+        '<div class="pick-head">'
+        f"<strong>{_escape(getattr(pick, 'model_id', ''))}</strong>"
+        f'<span class="badge">{_escape(confidence)}</span>'
+        "</div>"
+        f'<p class="pick-sub">{_escape(detail_text)}</p>'
+        f'<p class="pick-sub">{_escape(getattr(pick, "hf_repo", ""))}</p>'
+        '<dl class="pick-numbers">'
+        + row("Runtime", _escape(getattr(pick, "runtime", "")))
+        + row("VRAM pico", _escape(vram_text))
+        + row("Desempenho", _escape(perf_text), perf_title)
+        + row("Qualidade", _escape(quality_text))
+        + row("Evidência", _escape(runs_text))
+        + "</dl>"
+        f'<p class="pick-source">fonte: {source_text}</p>'
+        "</div>"
     )
 
 
-def render_repo(repo: Mapping[str, Any], picks: Any, base_url: str = "") -> str:
-    """The repository page, with the bestmodel widget."""
-    full_name = str(repo.get("full_name") or "")
-    topics = repo.get("topics") or ()
-    topics_text = ", ".join(str(topic) for topic in topics)
-    license_spdx = repo.get("license_spdx")
-    license_text = license_spdx if license_spdx else "sem licença declarada"
-    html_url = repo.get("html_url") or ""
-    source_link = (
-        f'<a href="{_escape(html_url)}">{_escape(html_url)}</a>' if html_url else "sem dado"
+def _rig_form(widget: Mapping[str, Any]) -> str:
+    """The form that says which machine the reader has.
+
+    The widget only answers when the machine is named: the question
+    "does this project run on my hardware" needs the hardware. The form
+    is a GET, so the answer is a link the reader can share and the page
+    works without JavaScript.
+    """
+    rig = str(widget.get("rig") or "")
+    vram = widget.get("vram")
+    intent = str(widget.get("intent") or "")
+    path = str(widget.get("path") or "")
+
+    options = ['<option value="">escolha a máquina</option>']
+    for key, label, memory in model_widget.RIGS:
+        selected = " selected" if key == rig else ""
+        options.append(
+            f'<option value="{_escape(key)}" data-vram="{memory:g}"{selected}>'
+            f"{_escape(label)} ({memory:g} GiB)</option>"
+        )
+    vram_value = f"{float(vram):g}" if vram else ""
+
+    return (
+        '<form class="rig-form" method="get" action="' + _escape(path) + '">'
+        '<p class="rig-q">Qual é a sua máquina?</p>'
+        '<div class="rig-fields">'
+        '<label for="rig">Máquina</label>'
+        f'<select id="rig" name="gpu" data-rig-select>{"".join(options)}</select>'
+        '<label for="vram">Memória da GPU (GiB)</label>'
+        f'<input id="vram" name="vram" type="number" step="0.5" min="1" max="256" '
+        f'value="{_escape(vram_value)}" placeholder="24">'
+        f'<input type="hidden" name="intent" value="{_escape(intent)}">'
+        '<button class="btn" type="submit">Ver o que roda aqui</button>'
+        "</div>"
+        '<p class="small muted" style="margin:.6rem 0 0">A lista completa das '
+        "máquinas que o pool mediu está em "
+        '<a href="https://www.bestmodel.run/hardware?as=agent" rel="noopener">'
+        "bestmodel.run/hardware</a>.</p>"
+        "</form>"
     )
 
-    intent = getattr(picks, "intent", "") or ""
+
+LOCAL_AI_INTRO = (
+    "Este repositório é a sua liberdade na camada da aplicação: o código é "
+    "livre, você lê o que roda no seu servidor, ninguém pode te cobrar por "
+    "ele. Mas a inferência ainda vem emprestada. Enquanto o modelo é "
+    "servido na nuvem de outra pessoa, cada token que a sua pergunta gasta "
+    "é um token de outra pessoa, e a sua conta depende de uma decisão que "
+    "não é sua. A camada de tokens é a última dependência do caminho."
+)
+
+LOCAL_AI_QUESTION = (
+    "Para ser independente dela, a pergunta é uma só: você consegue rodar "
+    "este projeto localmente?"
+)
+
+
+def _local_ai_section(widget: Mapping[str, Any]) -> str:
+    """The section of the local model, with the question and the answer.
+
+    The section answers the question of the token independence: the
+    repository is free at the application layer, and the reader finds out
+    here whether the model inside it runs on their own machine. The
+    answer is the one the bestmodel API measured, for the machine the
+    reader names.
+    """
+    entry = widget.get("entry") or {}
+    picks = widget.get("picks")
+    has_hardware = bool(widget.get("rig"))
+    card = f'<div class="card">{_widget_card(widget)}</div>' if has_hardware else ""
+    return (
+        '<section class="widget-section red">'
+        '<h2 class="widget-title">Independência de tokens</h2>'
+        f'<p class="lead">{_escape(LOCAL_AI_INTRO)}</p>'
+        f'<p class="local-q">{_escape(LOCAL_AI_QUESTION)}</p>'
+        f'<div class="card">'
+        f"{_rig_form(widget)}"
+        "</div>"
+        f"{card}"
+        '<p class="panel-note">A resposta vem da API pública do bestmodel '
+        "(contrato <code>model-pick-v1</code>): modelo, memória de pico, "
+        "velocidade e nível de confiança, como a fonte os mediu para a "
+        "máquina que você escolheu.</p>"
+        "</section>"
+    )
+
+
+def _widget_card(widget: Mapping[str, Any]) -> str:
+    """The bestmodel widget, for the repositories where it makes sense.
+
+    The widget answers "which model runs on my machine". That question
+    only has a meaning for a repository that runs a model, so the card
+    is rendered only for the ones on the curated list, and it says why
+    it is there.
+    """
+    entry = widget.get("entry") or {}
+    picks = widget.get("picks")
+    intent = str(widget.get("intent") or "")
+    path = str(widget.get("path") or "")
+
     gpu = getattr(picks, "gpu", "") or ""
     vram_gib = getattr(picks, "vram_gib", None)
     snapshot_at = getattr(picks, "snapshot_at", None)
@@ -855,18 +2277,33 @@ def render_repo(repo: Mapping[str, Any], picks: Any, base_url: str = "") -> str:
     model_picks = getattr(picks, "picks", ()) or ()
 
     if model_picks:
-        rows = "".join(_pick_row(pick) for pick in model_picks)
-        widget_table = (
-            '<div class="table-wrap"><table><thead><tr>'
-            "<th>Modelo</th><th>Runtime</th><th>VRAM pico</th>"
-            "<th>Desempenho</th><th>Confiança</th><th>Evidência</th>"
-            "</tr></thead><tbody>" + rows + "</tbody></table></div>"
-        )
+        cards = "".join(_pick_card(pick) for pick in model_picks)
+        widget_table = f'<div class="picks">{cards}</div>'
     else:
         widget_table = (
             '<p class="no-data">A API do bestmodel não tem medição para esta '
             "máquina: sem dado, e nenhum número é inventado aqui.</p>"
         )
+
+    switch = ""
+    intents = list(entry.get("intents") or [])
+    if len(intents) > 1 and path:
+        # The links keep the machine of the reader: the answer of
+        # another intent is for the same hardware.
+        rig = str(widget.get("rig") or "")
+        vram = widget.get("vram")
+        query = f"intent={{option}}&gpu={quote(rig, safe='')}"
+        if vram:
+            query += f"&vram={float(vram):g}"
+        links = []
+        for option in intents:
+            current = option == intent
+            links.append(
+                f'<a href="{_escape(path)}?{_escape(query.format(option=option))}"'
+                f' aria-current="{"true" if current else "false"}">'
+                f"{_escape(widget.get('labels', {}).get(option, option))}</a>"
+            )
+        switch = f'<div class="intent-switch">{"".join(links)}</div>'
 
     floor_html = (
         '<p class="small muted" style="margin-top:.75rem">Nível de confiança '
@@ -881,6 +2318,52 @@ def render_repo(repo: Mapping[str, Any], picks: Any, base_url: str = "") -> str:
         else ""
     )
 
+    return (
+        "<div>"
+        f"<h3>{_escape(entry.get('title') or 'Modelo local')}</h3>"
+        '<div class="widget-why">'
+        f'<p>{_escape(entry.get("reason") or "")}</p>'
+        "</div>"
+        f"{switch}"
+        '<p class="small muted" style="margin:.35rem 0 .5rem">'
+        f"Intenção: {_escape(widget.get('labels', {}).get(intent, intent))} · "
+        f"Máquina: {_escape(model_widget.rig_label(gpu) if gpu else 'sem dado')} · "
+        f"VRAM: {_decimal(vram_gib, 1) if vram_gib is not None else 'sem dado'} GiB"
+        "</p>"
+        '<p class="small muted" style="margin:0 0 .85rem">'
+        "Fonte: API pública do bestmodel, contrato <code>model-pick-v1</code>. Todo "
+        "número abaixo vem da resposta da fonte, com o nível de confiança que ela "
+        "declarou."
+        "</p>"
+        f"{widget_table}{floor_html}{snapshot_html}"
+        "</div>"
+    )
+
+
+def render_repo(
+    repo: Mapping[str, Any],
+    panel: Mapping[str, Any] | None = None,
+    widget: Mapping[str, Any] | None = None,
+    base_url: str = "",
+) -> str:
+    """The repository page: the ficha, the widget where it makes sense, and
+    the maturity panel.
+
+    The widget is not on every page. It answers "which model runs on my
+    machine", and that question only means something for a repository
+    that runs a model. On the others, the page is about the maturity of
+    the project.
+    """
+    full_name = str(repo.get("full_name") or "")
+    topics = repo.get("topics") or ()
+    topics_text = ", ".join(str(topic) for topic in topics)
+    license_spdx = repo.get("license_spdx")
+    license_text = license_spdx if license_spdx else "sem licença declarada"
+    html_url = repo.get("html_url") or ""
+    source_link = (
+        f'<a href="{_escape(html_url)}">{_escape(html_url)}</a>' if html_url else "sem dado"
+    )
+
     share_url = base_url + _repo_path(full_name) if base_url else ""
     owner, _, name = full_name.partition("/")
     title_html = (
@@ -892,6 +2375,41 @@ def render_repo(repo: Mapping[str, Any], picks: Any, base_url: str = "") -> str:
     stars_text = _thousands(repo.get("stars") or 0)
     pushed_raw = str(repo.get("pushed_at") or "")
     pushed_text = _date_br(pushed_raw)
+    if panel:
+        # The panel carries the collection of today; the catalog carries
+        # the one of the seed. The freshest number wins, and it is the
+        # one the page shows.
+        if panel.get("stars") is not None:
+            stars_text = _thousands(panel.get("stars"))
+        if panel.get("pushed_at"):
+            pushed_raw = str(panel.get("pushed_at"))
+            pushed_text = str(panel.get("pushed_label") or _date_br(pushed_raw))
+
+    ficha = (
+        '<div class="card">'
+        "<h3>Ficha do repositório</h3>"
+        '<dl class="meta">'
+        f"<dt>Categoria</dt><dd>{_escape(repo.get('category') or '')}</dd>"
+        f"<dt>Substitui</dt><dd>{_escape(repo.get('saas_replaced') or '')}</dd>"
+        f"<dt>Estrelas</dt><dd>{_escape(stars_text)}</dd>"
+        f"<dt>Licença</dt><dd>{_escape(license_text)}</dd>"
+        f"<dt>Último push</dt><dd><span title=\"{_escape(pushed_raw)}\">"
+        f"{_escape(pushed_text)}</span></dd>"
+        f"<dt>Tópicos</dt><dd>{_escape(topics_text) if topics_text else 'sem dado'}</dd>"
+        f"<dt>Código</dt><dd>{source_link}</dd>"
+        "</dl>"
+        "</div>"
+    )
+
+    top = f"<section>{ficha}</section>"
+
+    panel_html = render_maturity(panel) if panel else ""
+
+    # The section of the local model goes last. The page is about the
+    # maturity of the project; the question of the token independence
+    # comes after, with the answer for the machine of the reader.
+    widget_html = _local_ai_section(widget) if widget else ""
+
     body = f"""
 <section style="margin-bottom:1.5rem">
 {title_html}
@@ -904,49 +2422,385 @@ def render_repo(repo: Mapping[str, Any], picks: Any, base_url: str = "") -> str:
 </div>
 </section>
 
-<section>
-<div class="grid-repo">
-<div class="card">
-<h3>Ficha do repositório</h3>
-<dl class="meta">
-<dt>Categoria</dt><dd>{_escape(repo.get("category") or "")}</dd>
-<dt>Substitui</dt><dd>{_escape(repo.get("saas_replaced") or "")}</dd>
-<dt>Estrelas</dt><dd>{_escape(stars_text)}</dd>
-<dt>Licença</dt><dd>{_escape(license_text)}</dd>
-<dt>Último push</dt><dd><span title="{_escape(pushed_raw)}">{_escape(pushed_text)}</span></dd>
-<dt>Tópicos</dt><dd>{_escape(topics_text) if topics_text else "sem dado"}</dd>
-<dt>Código</dt><dd>{source_link}</dd>
-</dl>
-</div>
-<div class="card">
-<h3>Modelo que roda na máquina de referência</h3>
-<p class="small muted" style="margin:.35rem 0 .5rem">
-Intenção: {_escape(intent)} · Máquina: {_escape(gpu)} ·
-VRAM: {_escape(vram_gib) if vram_gib is not None else "sem dado"} GiB
-</p>
-<p class="small muted" style="margin:0 0 .85rem">
-Fonte: API pública do bestmodel, contrato <code>model-pick-v1</code>. Todo
-número abaixo vem da resposta da fonte, com o nível de confiança que ela
-declarou.
-</p>
-{widget_table}
-{floor_html}
-{snapshot_html}
-</div>
-</div>
-</section>
+{top}
+
+{panel_html}
 
 <section>
 <div class="note">
 {_share_links(share_url, f"{full_name} no repository.best — a alternativa open source que responde a esta busca.") if share_url else ""}
+<p style="margin:.85rem 0 0" class="small">
+<a href="/compare?a={_escape(quote(full_name, safe=""))}">Comparar este repositório com outro</a>
+</p>
 </div>
 </section>
+
+{widget_html}
 """
     return _layout(
         f"{full_name} - repository.best",
         body,
         description=str(repo.get("description") or ""),
         og_url=share_url,
+        og_image=(base_url.rstrip("/") + "/og.png") if base_url else "",
+    )
+
+
+def _compare_picker(name_a: str, name_b: str = "", catalog: Sequence[str] = ()) -> str:
+    """The form that chooses the second repository of a comparison."""
+    options = []
+    for full_name in catalog:
+        if full_name == name_a:
+            continue
+        selected = " selected" if full_name == name_b else ""
+        options.append(
+            f'<option value="{_escape(full_name)}"{selected}>'
+            f"{_escape(full_name)}</option>"
+        )
+    return (
+        '<form class="compare-picker" action="/compare" method="get">'
+        f'<input type="hidden" name="a" value="{_escape(name_a)}">'
+        '<label for="compare-b">Comparar com</label>'
+        '<select id="compare-b" name="b">'
+        '<option value="">escolha um repositório…</option>'
+        f'{"".join(options)}'
+        "</select>"
+        '<button class="btn" type="submit">Comparar</button>'
+        "</form>"
+    )
+
+
+def render_compare_start(
+    name_a: str = "",
+    name_b: str = "",
+    catalog: Sequence[str] = (),
+    base_url: str = "",
+) -> str:
+    """The page that asks which two repositories to compare.
+
+    It is also what the address /compare shows: a comparison without two
+    repositories is a question, not an error.
+    """
+    options = []
+    for full_name in catalog:
+        options.append(f'<option value="{_escape(full_name)}">{_escape(full_name)}</option>')
+    options_html = "".join(options)
+    body = f"""
+<section>
+<h1>Comparar dois repositários</h1>
+<p class="lead">
+Escolha dois repositórios do catálogo. A comparação põe lado a lado os
+mesmos números do painel de maturidade — e as curvas, na mesma escala.
+</p>
+<form class="card compare-form" action="/compare" method="get">
+<label for="compare-a">Primeiro repositório</label>
+<select id="compare-a" name="a">
+<option value="">escolha…</option>
+{options_html}
+</select>
+<label for="compare-b">Segundo repositório</label>
+<select id="compare-b" name="b">
+<option value="">escolha…</option>
+{options_html}
+</select>
+<button class="btn" type="submit">Comparar</button>
+</form>
+</section>
+"""
+    return _layout(
+        "Comparar dois repositórios - repository.best",
+        body,
+        description=(
+            "Comparação de maturidade entre dois repositórios open source: "
+            "números de desenvolvimento e curvas lado a lado."
+        ),
+        og_image=(base_url.rstrip("/") + "/og.png") if base_url else "",
+    )
+
+
+def render_compare(
+    repo_a: Mapping[str, Any],
+    repo_b: Mapping[str, Any],
+    rows: Sequence[Mapping[str, Any]],
+    panel_a: Mapping[str, Any],
+    panel_b: Mapping[str, Any],
+    base_url: str = "",
+    catalog: Sequence[str] = (),
+) -> str:
+    """Two repositories side by side: the numbers and the curves.
+
+    The candidate list says which repository answers the search. This
+    page answers the question that comes after it: of these two, which
+    is the safer bet.
+    """
+    name_a = str(repo_a.get("full_name") or "")
+    name_b = str(repo_b.get("full_name") or "")
+
+    def head_card(repo: Mapping[str, Any], panel: Mapping[str, Any]) -> str:
+        state = panel.get("state") or {}
+        full_name = str(repo.get("full_name") or "")
+        return (
+            '<div class="card compare-card">'
+            f'<h3><a href="{_escape(_repo_path(full_name))}">'
+            f"{_escape(full_name)}</a></h3>"
+            f'<p class="small muted">{_escape(repo.get("description") or "")}</p>'
+            '<div class="meta" style="display:flex;gap:.35rem;flex-wrap:wrap;'
+            'margin-top:.6rem">'
+            f'<span class="badge">{_thousands(panel.get("stars") or 0)} estrelas</span>'
+            f'<span class="state-pill" data-state="{_escape(state.get("label"))}">'
+            f'{_escape(state.get("label"))}</span>'
+            "</div>"
+            "</div>"
+        )
+
+    table_rows = []
+    for row in rows:
+        leader = str(row.get("leader") or "")
+        cell_a = f'<td class="{"lead" if leader == "a" else ""}">'
+        cell_b = f'<td class="{"lead" if leader == "b" else ""}">'
+        table_rows.append(
+            "<tr>"
+            f'<th scope="row">{_escape(row.get("label"))}</th>'
+            f"{cell_a}{_escape(row.get('a'))}</td>"
+            f"{cell_b}{_escape(row.get('b'))}</td>"
+            f'<td class="ratio">{_escape(row.get("ratio"))}</td>'
+            "</tr>"
+        )
+
+    charts: list[dict[str, Any]] = []
+
+    def series_of(values: Sequence[Any], labels: Sequence[str], color: str, label: str):
+        return {
+            "label": label,
+            "color": color,
+            "values": [None if v is None else float(v) for v in values],
+            "labels": list(labels),
+        }
+
+    weeks_a = list((panel_a.get("activity") or {}).get("weeks") or [])
+    weeks_b = list((panel_b.get("activity") or {}).get("weeks") or [])
+    if weeks_a and weeks_b:
+        count = min(len(weeks_a), len(weeks_b))
+        charts.append(
+            {
+                "id": "commits",
+                "chip": "Commits por semana",
+                "title": "Commits por semana",
+                "caption": (
+                    "As 52 últimas semanas de cada projeto, na mesma escala. "
+                    "A linha de cima é o primeiro repositório; a de baixo, o "
+                    "segundo."
+                ),
+                "svg": _svg_compare(
+                    [
+                        series_of(
+                            weeks_a[-count:],
+                            [""] * count,
+                            "var(--accent)",
+                            name_a,
+                        ),
+                        series_of(
+                            weeks_b[-count:],
+                            [""] * count,
+                            "var(--series-2)",
+                            name_b,
+                        ),
+                    ]
+                ),
+                "insight": "",
+            }
+        )
+
+    def merged_series(panel: Mapping[str, Any]):
+        items = [
+            item
+            for item in (panel.get("merged") or [])
+            if not item.get("partial")
+        ]
+        return (
+            [float(item.get("count") or 0) for item in items],
+            [str(item.get("label") or "") for item in items],
+        )
+
+    counts_a, labels_a = merged_series(panel_a)
+    counts_b, labels_b = merged_series(panel_b)
+    if counts_a and counts_b:
+        size = min(len(counts_a), len(counts_b))
+        charts.append(
+            {
+                "id": "prs",
+                "chip": "PRs mesclados",
+                "title": "Pull requests mesclados por mês",
+                "caption": (
+                    "Quantos pull requests entraram em cada mês, nos dois "
+                    "projetos, na mesma escala."
+                ),
+                "svg": _svg_compare(
+                    [
+                        series_of(
+                            counts_a[-size:],
+                            labels_a[-size:],
+                            "var(--accent)",
+                            name_a,
+                        ),
+                        series_of(
+                            counts_b[-size:],
+                            labels_b[-size:],
+                            "var(--series-2)",
+                            name_b,
+                        ),
+                    ]
+                ),
+                "insight": "",
+            }
+        )
+
+    def merge_time_series(panel: Mapping[str, Any]):
+        items = [
+            item
+            for item in (panel.get("merged") or [])
+            if not item.get("partial") and item.get("median") is not None
+        ]
+        return (
+            [float(item.get("median")) for item in items],
+            [str(item.get("label") or "") for item in items],
+        )
+
+    times_a, time_labels_a = merge_time_series(panel_a)
+    times_b, time_labels_b = merge_time_series(panel_b)
+    if times_a and times_b:
+        size = min(len(times_a), len(times_b))
+        charts.append(
+            {
+                "id": "merge",
+                "chip": "Tempo até o merge",
+                "title": "Tempo mediano até o merge",
+                "caption": (
+                    "As horas entre abrir e mesclar um pull request, mês a mês, "
+                    "nos dois projetos. A linha mais baixa é a que responde "
+                    "mais rápido a quem contribui."
+                ),
+                "svg": _svg_compare(
+                    [
+                        series_of(
+                            times_a[-size:],
+                            time_labels_a[-size:],
+                            "var(--accent)",
+                            name_a,
+                        ),
+                        series_of(
+                            times_b[-size:],
+                            time_labels_b[-size:],
+                            "var(--series-2)",
+                            name_b,
+                        ),
+                    ]
+                ),
+                "insight": "",
+            }
+        )
+
+    def weekly_stars(panel: Mapping[str, Any]):
+        weeks = (panel.get("stars_weekly") or {}).get("weeks") or []
+        return {str(item.get("week") or ""): int(item.get("stars") or 0) for item in weeks}
+
+    def week_label(week: str) -> str:
+        parts = week.split("-")
+        if len(parts) == 3:
+            return f"{parts[2]}/{parts[1]}/{parts[0]}"
+        return week
+
+    weeks_a = weekly_stars(panel_a)
+    weeks_b = weekly_stars(panel_b)
+    if weeks_a and weeks_b:
+        # The two series are put on the same weeks: the axis is the
+        # calendar, not the position in the list.
+        dates = sorted(set(weeks_a) | set(weeks_b))[-52:]
+        charts.append(
+            {
+                "id": "estrelas",
+                "chip": "Estrelas por semana",
+                "title": "Estrelas por semana",
+                "caption": (
+                    "As estrelas de cada semana nos dois projetos, na mesma "
+                    "escala. A fonte é a API de histórico de estrelas do "
+                    "GitHub, a mesma que o star-history.com lê."
+                ),
+                "svg": _svg_compare(
+                    [
+                        series_of(
+                            [float(weeks_a.get(date, 0)) for date in dates],
+                            [week_label(date) for date in dates],
+                            "var(--accent)",
+                            name_a,
+                        ),
+                        series_of(
+                            [float(weeks_b.get(date, 0)) for date in dates],
+                            [week_label(date) for date in dates],
+                            "var(--series-2)",
+                            name_b,
+                        ),
+                    ]
+                ),
+                "insight": "",
+            }
+        )
+
+    swap = (
+        f'<a class="btn btn--ghost" href="{_escape("/compare?a=" + quote(name_b, safe="") + "&b=" + quote(name_a, safe=""))}">'
+        "Trocar de lugar</a>"
+    )
+    picker = _compare_picker(name_a, name_b, catalog)
+    body = f"""
+<section>
+<h1>Comparar dois repositórios</h1>
+<p class="lead">
+Os mesmos números dos painéis, lado a lado. A coluna em destaque é a que
+lidera cada linha — e, nas linhas de tempo, a que é melhor: uma fila curta e
+um merge rápido valem mais do que um número grande.
+</p>
+<div class="compare-head">
+{head_card(repo_a, panel_a)}
+{head_card(repo_b, panel_b)}
+</div>
+<div class="compare-actions">{swap}</div>
+{picker}
+</section>
+
+<section>
+<div class="card">
+<h2>Número a número</h2>
+<div class="table-wrap">
+<table class="compare-table">
+<thead><tr>
+<th scope="col">Métrica</th>
+<th scope="col">{_escape(name_a)}</th>
+<th scope="col">{_escape(name_b)}</th>
+<th scope="col">Diferença</th>
+</tr></thead>
+<tbody>{"".join(table_rows)}</tbody>
+</table>
+</div>
+<p class="panel-note">
+A diferença é a razão entre o maior e o menor. Nas linhas de tempo, o
+destaque é de quem tem menos: a fila curta e o merge rápido.
+</p>
+</div>
+</section>
+
+<section>
+<h2>Curvas lado a lado</h2>
+{_chart_set(charts)}
+</section>
+"""
+    return _layout(
+        f"{name_a} contra {name_b} - repository.best",
+        body,
+        description=(
+            f"Comparação de maturidade entre {name_a} e {name_b}: números de "
+            "desenvolvimento e curvas lado a lado."
+        ),
+        og_url=(base_url.rstrip("/") + "/compare?a=" + quote(name_a, safe="") + "&b=" + quote(name_b, safe="")) if base_url else "",
         og_image=(base_url.rstrip("/") + "/og.png") if base_url else "",
     )
 

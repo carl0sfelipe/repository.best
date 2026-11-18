@@ -38,8 +38,11 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Sequence
 from urllib.parse import quote
 from .templates import (
+    _repo_path,
+    render_compare_start,
     render_embed_page,
     render_embed_widget,
+    render_compare,
     render_error,
     render_home,
     render_repo,
@@ -57,9 +60,9 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 LLMS_TXT_PATH = REPOSITORY_ROOT / "llms.txt"
 
 # The reference machine of the owner: an RTX 3090 with 24 GB of VRAM. The
-# widget of the repository page answers for this machine, and for the chat
-# intent, on every repository.
-REFERENCE_INTENT = "chat"
+# widget of the repository page answers for this machine, on the
+# repositories that run a model. The intent is not fixed here: each
+# curated entry says which intents mean something there.
 REFERENCE_GPU = "rtx-3090-24gb"
 REFERENCE_VRAM_GIB = 24.0
 
@@ -137,6 +140,49 @@ def _find_repo(full_name: str) -> dict[str, Any] | None:
     return None
 
 
+def _maturity_panel(full_name: str) -> dict[str, Any] | None:
+    """The maturity panel of one repository, as plain data.
+
+    None when the repository was not collected yet: the page then shows
+    no panel, rather than a panel of zeros.
+    """
+    from . import maturity
+
+    store = maturity.MaturityStore()
+    record = store.get(full_name)
+    if record is None:
+        return None
+    return maturity.view_model(
+        record,
+        store.star_history(full_name),
+        store.star_weeks(full_name),
+        store.get_scorecard(full_name),
+        store.get_community(full_name),
+    )
+
+
+def _maturity_summaries(result: Any) -> dict[str, dict[str, Any]]:
+    """The short maturity of each candidate of a search.
+
+    The candidates are compared side by side on the page, and the
+    question that follows a match is which one is alive. The summary
+    answers it in three numbers. A candidate that was not collected has
+    no summary, and no line.
+    """
+    from . import maturity
+
+    store = maturity.MaturityStore()
+    summaries: dict[str, dict[str, Any]] = {}
+    for candidate in getattr(result, "candidates", ()) or ():
+        full_name = str(getattr(candidate, "full_name", "") or "")
+        if not full_name:
+            continue
+        summary = maturity.summary_of(store, full_name)
+        if summary is not None:
+            summaries[full_name] = summary
+    return summaries
+
+
 def register_site(app: "FastAPI") -> None:
     """Register the HTML pages on an existing FastAPI app.
 
@@ -201,12 +247,27 @@ def register_site(app: "FastAPI") -> None:
         )
         if result.verdict == "GAP":
             get_wall().record(query)
-        return HTMLResponse(render_search(query, result, origin_of(request)))
+        return HTMLResponse(
+            render_search(query, result, origin_of(request), _maturity_summaries(result))
+        )
 
     @app.get("/repos/{owner}/{name}", response_class=HTMLResponse)
-    def repository_page(request: Request, owner: str, name: str) -> HTMLResponse:
-        """One repository of the catalog, with the bestmodel widget."""
-        from . import bestmodel
+    def repository_page(
+        request: Request,
+        owner: str,
+        name: str,
+        intent: str | None = None,
+        gpu: str | None = None,
+        vram: float | None = None,
+    ) -> HTMLResponse:
+        """One repository of the catalog.
+
+        The page is about the maturity of the project: the numbers of
+        development that a person weighs before adopting a tool. The
+        bestmodel widget appears only on the repositories that run a
+        model, and only for the intents that mean something there.
+        """
+        from . import bestmodel, maturity, model_widget
 
         full_name = f"{owner}/{name}"
         repo = _find_repo(full_name)
@@ -219,10 +280,101 @@ def register_site(app: "FastAPI") -> None:
                 status_code=404,
             )
 
-        picks = bestmodel.fetch_picks(
-            REFERENCE_INTENT, REFERENCE_GPU, REFERENCE_VRAM_GIB
+        panel = _maturity_panel(full_name)
+        widget = None
+        entry = model_widget.entry_for(full_name)
+        if entry is not None:
+            chosen = intent if intent in entry["intents"] else entry["default_intent"]
+            # The machine of the reader. Without it there is no answer to
+            # give: the question of the token independence needs the
+            # hardware, and the page asks for it.
+            rig = str(gpu or "").strip()
+            memory = vram if vram and vram > 0 else model_widget.rig_vram(rig)
+            picks = None
+            if rig and memory:
+                picks = bestmodel.fetch_picks(chosen, rig, float(memory))
+            widget = {
+                "entry": entry,
+                "picks": picks,
+                "intent": chosen,
+                "path": _repo_path(full_name),
+                "rig": rig,
+                "vram": float(memory) if memory else None,
+                "labels": {
+                    option: model_widget.intent_label(option)
+                    for option in entry["intents"]
+                },
+            }
+        return HTMLResponse(render_repo(repo, panel, widget, origin_of(request)))
+
+    @app.get("/compare", response_class=HTMLResponse)
+    def compare_page(
+        request: Request, a: str | None = None, b: str | None = None
+    ) -> HTMLResponse:
+        """Two repositories side by side: the numbers and the curves.
+
+        A candidate list says which repository answers the search. This
+        page answers the question that comes after: which one of the two
+        is the safer bet.
+        """
+        from . import maturity
+
+        catalog = [str(repo.get("full_name") or "") for repo in load_catalog().repos]
+        first = _find_repo(a or "")
+        second = _find_repo(b or "")
+        if first is None or second is None:
+            # A comparison without two repositories is a question, not an
+            # error: the page asks which two.
+            return HTMLResponse(
+                render_compare_start(a or "", b or "", catalog, origin_of(request))
+            )
+        store = maturity.MaturityStore()
+        record_a = store.get(str(first.get("full_name")))
+        record_b = store.get(str(second.get("full_name")))
+        if record_a is None or record_b is None:
+            missing = [
+                name
+                for name, record in (
+                    (str(first.get("full_name")), record_a),
+                    (str(second.get("full_name")), record_b),
+                )
+                if record is None
+            ]
+            return HTMLResponse(
+                render_error(
+                    "Comparar dois repositórios",
+                    "Falta a coleta de maturidade de "
+                    + ", ".join(missing)
+                    + ". A comparação usa os mesmos números medidos do painel.",
+                    origin_of(request),
+                )
+            )
+        return HTMLResponse(
+            render_compare(
+                first,
+                second,
+                maturity.comparison(
+                    record_a,
+                    record_b,
+                    store.star_weeks(str(first["full_name"])),
+                    store.star_weeks(str(second["full_name"])),
+                    store.get_scorecard(str(first["full_name"])),
+                    store.get_scorecard(str(second["full_name"])),
+                ),
+                maturity.view_model(
+                    record_a,
+                    store.star_history(str(first["full_name"])),
+                    store.star_weeks(str(first["full_name"])),
+                ),
+                maturity.view_model(
+                    record_b,
+                    store.star_history(str(second["full_name"])),
+                    store.star_weeks(str(second["full_name"])),
+                ),
+                origin_of(request),
+                catalog,
+            )
         )
-        return HTMLResponse(render_repo(repo, picks, origin_of(request)))
 
     @app.get("/unanswered", response_class=HTMLResponse)
     def unanswered(request: Request) -> HTMLResponse:
