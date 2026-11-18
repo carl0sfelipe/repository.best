@@ -1,0 +1,53 @@
+{
+  "note": "Onde o widget do bestmodel faz sentido: repositórios que rodam um modelo de IA local. Em cada um, a razão está escrita — a página mostra o widget só nesses casos, e em nenhum outro.",
+  "repos": {
+    "anomalyco/opencode": {
+      "title": "Modelo local no agente de código",
+      "reason": "O opencode é um agente que roda um modelo local no seu terminal. O que interessa aqui é o modelo que cabe na sua máquina e quanto ele entrega por segundo.",
+      "intents": ["chat", "vision"],
+      "default_intent": "chat"
+    },
+    "Aider-AI/aider": {
+      "title": "Modelo local no terminal",
+      "reason": "O aider conversa com um modelo local (llama.cpp, Ollama) dentro do seu editor. O modelo que cabe na sua VRAM é o que decide se ele roda de verdade.",
+      "intents": ["chat"],
+      "default_intent": "chat"
+    },
+    "cline/cline": {
+      "title": "Modelo local na extensão do editor",
+      "reason": "A extensão do cline aceita um modelo local (Ollama, LM Studio). O widget mostra o que a sua máquina aguenta, e o quanto o modelo rende.",
+      "intents": ["chat", "vision"],
+      "default_intent": "chat"
+    },
+    "continuedev/continue": {
+      "title": "Modelo local no editor",
+      "reason": "O continue aceita modelos locais por Ollama ou LM Studio. O modelo que cabe na máquina é o que separa um autocomplete de um erro de memória.",
+      "intents": ["chat", "vision"],
+      "default_intent": "chat"
+    },
+    "OpenHands/OpenHands": {
+      "title": "Modelo local no agente",
+      "reason": "O OpenHands roda um agente inteiro sobre um modelo local. O número que importa aqui é o VRAM de pico: é ele que decide se o agente sobe na sua máquina.",
+      "intents": ["chat"],
+      "default_intent": "chat"
+    },
+    "dyad-sh/dyad": {
+      "title": "Modelo local no construtor de apps",
+      "reason": "O dyad é explicitamente local: ele constrói o app com um modelo que roda na sua máquina. Um modelo de imagem também entra aqui, quando o app pede uma ilustração.",
+      "intents": ["chat", "vision", "image.generate"],
+      "default_intent": "chat"
+    },
+    "AppFlowy-IO/AppFlowy": {
+      "title": "Modelo local no workspace",
+      "reason": "O AppFlowy aceita IA local para as respostas dentro do workspace. O modelo que cabe na máquina define se isso roda offline.",
+      "intents": ["chat"],
+      "default_intent": "chat"
+    },
+    "n8n-io/n8n": {
+      "title": "Modelo local nos nós de IA",
+      "reason": "Os nós de IA do n8n apontam para um modelo local por Ollama. O widget mostra o que cabe na máquina e o que o modelo entrega.",
+      "intents": ["chat"],
+      "default_intent": "chat"
+    }
+  }
+}

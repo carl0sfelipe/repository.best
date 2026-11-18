@@ -38,6 +38,10 @@ class ModelPick:
     confidence: str
     n_runs: int | None
     source: str | None
+    bits: int | None = None
+    quant: str | None = None
+    quality_eval_score: float | None = None
+    quality_n_evals: int | None = None
 
 
 @dataclass(frozen=True)
@@ -96,6 +100,7 @@ def _to_model_pick(item: dict) -> ModelPick:
     """
     perf = _as_mapping(item.get("perf"))
     evidence = _as_mapping(item.get("evidence"))
+    quality = _as_mapping(item.get("quality"))
     return ModelPick(
         model_id=str(item.get("model_id") or ""),
         hf_repo=str(item.get("hf_repo") or ""),
@@ -106,6 +111,10 @@ def _to_model_pick(item: dict) -> ModelPick:
         confidence=str(item.get("confidence") or ""),
         n_runs=_as_int(evidence.get("n_runs")),
         source=(str(evidence["source"]) if evidence.get("source") is not None else None),
+        bits=_as_int(item.get("bits")),
+        quant=(str(item["quant"]) if item.get("quant") else None),
+        quality_eval_score=_as_float(quality.get("eval_score")),
+        quality_n_evals=_as_int(quality.get("n_evals")),
     )
 
 
