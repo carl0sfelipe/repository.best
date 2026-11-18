@@ -36,13 +36,17 @@ verdes.** Servidor real no ar em `127.0.0.1:8099` respondendo 200 nas sete
 rotas. Auditoria de procedência: os números de 12 páginas de repositório
 bateram **todos** com o catálogo real.
 
+O custo foi lido do `cost-state` das sessões do Claude Code (o ledger
+registrou `cost_usd: 0.0` nestas três execuções — ver o achado 3 em
+`docs/findings/llms-surf-ledger-finalize.md`).
+
 | Dispatch | Custo real | Duração |
 |---|---|---|
 | SPEC-01 (motor) | — | morto pelo watchdog em 1800s |
 | SPEC-01R (refinamento) | US$ 2,13 | 928s |
 | SPEC-02 (API + MCP) | US$ 5,67 | 1253s |
-| SPEC-03 (site) | US$ 1,72 | 1037s |
-| **total** | **≈ US$ 9,5** | |
+| SPEC-03 (site) | US$ 2,85 | 1031s |
+| **total** | **US$ 10,65** | |
 
 ## O que NÃO está, e por quê — cada corte com a razão
 
