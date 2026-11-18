@@ -6,9 +6,11 @@ records every search the catalog could not answer in that wall.
 """
 
 from contextlib import asynccontextmanager
+import os
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Query
+from mcp.server.transport_security import TransportSecuritySettings
 
 from .mcp_server import (
     close_wall,
@@ -19,9 +21,19 @@ from .mcp_server import (
     search,
 )
 
-# Host the MCP transport is configured with. The transport validates the
-# Host header against it, and the default ("127.0.0.1") rejects the host
-# the test client sends.
+# Hosts the MCP transport accepts. "testserver" is the host the FastAPI
+# TestClient sends; "localhost" and "127.0.0.1" serve a local run. The list
+# is read from the MCP_ALLOWED_HOSTS environment variable when it is set.
+MCP_ALLOWED_HOSTS = tuple(
+    host.strip()
+    for host in os.environ.get("MCP_ALLOWED_HOSTS", "").split(",")
+    if host.strip()
+) or ("testserver", "localhost", "127.0.0.1")
+
+# Host the MCP transport is configured with. The package only turns the
+# DNS-rebinding protection on by itself for "127.0.0.1", "localhost" and
+# "::1", so the protection is passed explicitly below and this host is only
+# the one the transport reports for itself.
 MCP_HOST = "testserver"
 
 
@@ -42,7 +54,16 @@ def create_app() -> FastAPI:
     load_thresholds()
     wall = reset_wall()
     mcp = create_mcp_server()
-    mcp_app = mcp.streamable_http_app(host=MCP_HOST)
+    mcp_app = mcp.streamable_http_app(
+        host=MCP_HOST,
+        transport_security=TransportSecuritySettings(
+            enable_dns_rebinding_protection=True,
+            allowed_hosts=[f"{host}:*" for host in MCP_ALLOWED_HOSTS]
+            + list(MCP_ALLOWED_HOSTS),
+            allowed_origins=[f"http://{host}:*" for host in MCP_ALLOWED_HOSTS]
+            + [f"http://{host}" for host in MCP_ALLOWED_HOSTS],
+        ),
+    )
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):

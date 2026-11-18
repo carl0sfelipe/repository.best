@@ -75,3 +75,44 @@ def test_unknown_repository_is_a_404(tmp_path: Path, monkeypatch) -> None:
     with _client(tmp_path, monkeypatch) as client:
         response = client.get("/api/repos/nao/existe")
     assert response.status_code == 404
+
+
+def test_mcp_accepts_the_allowed_host(tmp_path: Path, monkeypatch) -> None:
+    with _client(tmp_path, monkeypatch) as client:
+        response = client.post(
+            "/mcp",
+            json={
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "initialize",
+                "params": {
+                    "protocolVersion": "2025-06-18",
+                    "capabilities": {},
+                    "clientInfo": {"name": "test-client", "version": "1.0"},
+                },
+            },
+            headers={"Host": "testserver"},
+        )
+    assert response.status_code == 200
+    assert response.headers.get("mcp-session-id")
+
+
+def test_mcp_rejects_a_host_outside_the_allowed_list(
+    tmp_path: Path, monkeypatch
+) -> None:
+    with _client(tmp_path, monkeypatch) as client:
+        response = client.post(
+            "/mcp",
+            json={
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "initialize",
+                "params": {
+                    "protocolVersion": "2025-06-18",
+                    "capabilities": {},
+                    "clientInfo": {"name": "test-client", "version": "1.0"},
+                },
+            },
+            headers={"Host": "attacker.example"},
+        )
+    assert response.status_code != 200
