@@ -16,6 +16,9 @@ dev = ["pytest"]
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
+markers = [
+    "live: talks to the production service of the source; needs the network and writes a row in its pool",
+]
 
 [build-system]
 requires = ["hatchling"]
