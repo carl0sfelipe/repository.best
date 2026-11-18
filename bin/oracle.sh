@@ -141,5 +141,44 @@ print("ok: HTTP API answers with the right shapes")
 PYAPI
 fi
 
+# ── 8. the site and the agent-facing contract ───────────────────────────────
+if [ "$STAGE" = "all" ]; then
+  test -f src/rb/site.py || fail "src/rb/site.py missing"
+  test -f src/rb/bestmodel.py || fail "src/rb/bestmodel.py missing"
+  test -f src/rb/templates.py || fail "src/rb/templates.py missing"
+  test -f llms.txt || fail "llms.txt missing"
+  "$PY" - <<'PYSITE' || exit 1
+import sys
+try:
+    from fastapi.testclient import TestClient
+except Exception as exc:
+    print(f"FAIL: cannot import fastapi TestClient: {exc}", file=sys.stderr)
+    sys.exit(1)
+from rb.api import create_app
+with TestClient(create_app()) as client:
+    r = client.get("/")
+    if r.status_code != 200 or "repository.best" not in r.text:
+        print(f"FAIL: / returned {r.status_code}", file=sys.stderr)
+        sys.exit(1)
+    r = client.get("/search", params={"q": "alternative to datadog for logs"})
+    if r.status_code != 200:
+        print(f"FAIL: /search returned {r.status_code}", file=sys.stderr)
+        sys.exit(1)
+    r = client.get("/repos/coollabsio/coolify")
+    if r.status_code != 200 or "coolify" not in r.text:
+        print(f"FAIL: /repos/<name> returned {r.status_code}", file=sys.stderr)
+        sys.exit(1)
+    r = client.get("/unanswered")
+    if r.status_code != 200:
+        print(f"FAIL: /unanswered returned {r.status_code}", file=sys.stderr)
+        sys.exit(1)
+    r = client.get("/llms.txt")
+    if r.status_code != 200 or "model-pick-v1" not in r.text:
+        print(f"FAIL: /llms.txt returned {r.status_code}", file=sys.stderr)
+        sys.exit(1)
+print("ok: the site serves every page and the agent contract")
+PYSITE
+fi
+
 ok "repository.best oracle [$STAGE]: all checks green"
 exit 0
