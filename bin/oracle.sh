@@ -1,15 +1,24 @@
 #!/usr/bin/env bash
 # oracle.sh — the gate for the repository.best MVP.
 #
+# Usage: bash bin/oracle.sh [stage]
+#   stage "core" (default) — catalog + search engine + verdict + calibration + tests
+#   stage "api"            — core, plus the HTTP API answers
+#   stage "all"            — api, plus the MCP server and the site
+#
 # Exit 0 = the work exists and behaves as specified.
 # Exit 1 = the work is missing (the expected state before the dispatch).
 #
 # Every check below proves a PROPERTY, not the existence of a file. A file that
 # exists but holds the wrong thing must fail here.
-#
-# Usage: bash bin/oracle.sh
 set -uo pipefail
 cd "$(dirname "$0")/.."
+
+STAGE="${1:-core}"
+case "$STAGE" in
+  core|api|all) ;;
+  *) echo "unknown stage: $STAGE (core|api|all)" >&2; exit 3 ;;
+esac
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
 ok()   { echo "ok: $*"; }
@@ -65,10 +74,10 @@ print(f"ok: calibration measured on {c['queries_total']} queries, "
       f"accuracy {c['accuracy']:.3f}, thresholds {c['match_threshold']}/{c['fusion_threshold']}")
 PY
 
-# ── 5. the API answers, and the answers are shaped right ────────────────────
-test -f src/rb/api.py || fail "src/rb/api.py missing"
+# ── 4b. the calibration test file exists ────────────────────────────────────
+test -f tests/test_calibration.py || fail "tests/test_calibration.py missing"
 
-# ── 6. the tests pass ───────────────────────────────────────────────────────
+# ── 5. the python interpreter to test with ──────────────────────────────────
 if [ -x .venv/bin/python ]; then
   PY=.venv/bin/python
 elif command -v python3 >/dev/null 2>&1; then
@@ -76,9 +85,61 @@ elif command -v python3 >/dev/null 2>&1; then
 else
   fail "no python interpreter"
 fi
+
+# ── 4c. among equally-scoring candidates, the more popular one ranks first ──
+"$PY" - <<'PYRANK' || exit 1
+import sys, pathlib
+sys.path.insert(0, "src")
+from rb.catalog import Catalog
+from rb.search import search_intents
+
+catalog = Catalog.load(pathlib.Path("data/seed/repos.json"))
+result = search_intents(catalog, "heroku alternative to deploy docker apps", 0.42, 0.27)
+cands = result.candidates
+for a, b in zip(cands, cands[1:]):
+    if abs(a.score - b.score) < 1e-9 and a.stars < b.stars:
+        print(f"FAIL: {a.full_name} ({a.stars} stars) ranks above "
+              f"{b.full_name} ({b.stars} stars) at the same score", file=sys.stderr)
+        sys.exit(1)
+print("ok: equal scores are ordered by popularity")
+PYRANK
+
+# ── 6. the tests pass ───────────────────────────────────────────────────────
 "$PY" -m pytest tests -q 2>&1 | tail -5
 rc=${PIPESTATUS[0]}
 [ "$rc" -eq 0 ] || fail "pytest failed (rc=$rc)"
 
-ok "repository.best MVP oracle: all checks green"
+# ── 7. the HTTP API answers ─────────────────────────────────────────────────
+if [ "$STAGE" = "api" ] || [ "$STAGE" = "all" ]; then
+  test -f src/rb/api.py || fail "src/rb/api.py missing"
+  "$PY" - <<'PYAPI' || exit 1
+import sys
+try:
+    from fastapi.testclient import TestClient
+except Exception as exc:
+    print(f"FAIL: cannot import fastapi TestClient: {exc}", file=sys.stderr)
+    sys.exit(1)
+from rb.api import create_app
+client = TestClient(create_app())
+r = client.get("/api/search", params={"q": "alternative to datadog for logs"})
+if r.status_code != 200:
+    print(f"FAIL: /api/search returned {r.status_code}", file=sys.stderr)
+    sys.exit(1)
+body = r.json()
+if body.get("verdict") not in ("MATCH", "FUSION", "GAP"):
+    print(f"FAIL: verdict is {body.get('verdict')!r}", file=sys.stderr)
+    sys.exit(1)
+r = client.get("/api/unanswered")
+if r.status_code != 200 or not isinstance(r.json(), list):
+    print(f"FAIL: /api/unanswered returned {r.status_code}", file=sys.stderr)
+    sys.exit(1)
+r = client.get("/api/repos/coollabsio/coolify")
+if r.status_code != 200:
+    print(f"FAIL: /api/repos/<name> returned {r.status_code}", file=sys.stderr)
+    sys.exit(1)
+print("ok: HTTP API answers with the right shapes")
+PYAPI
+fi
+
+ok "repository.best oracle [$STAGE]: all checks green"
 exit 0

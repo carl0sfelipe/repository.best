@@ -1,0 +1,237 @@
+"""Lexical scoring of the catalog against a natural-language intent."""
+
+import re
+from datetime import datetime, timezone
+
+from .catalog import Catalog
+from .verdict import Candidate, SearchResult, classify
+
+# Words that carry no discriminating signal in an intent query. They are
+# dropped from the query before scoring and from the repository text before
+# matching, so both sides are tokenized with the same rule.
+STOPWORDS = frozenset(
+    {
+        # Articles, conjunctions and prepositions.
+        "a", "an", "the", "and", "or", "for", "with", "to", "of", "in", "on",
+        "at", "by", "from", "as", "is", "are", "was", "were", "be", "been",
+        "it", "its", "that", "this", "these", "those", "there", "here",
+        "am", "has", "have", "had", "do", "does", "did", "will", "would",
+        # Pronouns.
+        "my", "our", "your", "me", "i", "we", "you", "they", "them", "their",
+        # The intent boilerplate the directory exists to strip.
+        "open", "source", "alternative", "self", "hosted", "like", "also",
+        # Generic verbs and filler.
+        "need", "want", "build", "use", "uses", "using", "can", "not", "no",
+        "but", "if", "so", "then", "than", "some", "any", "all", "more",
+        "most", "other", "such", "into", "out", "up", "down", "over",
+        # Generic nouns that appear on half the catalog.
+        "app", "apps", "tool", "tools", "software", "system", "platform",
+        "solution", "best", "good", "new", "own", "team", "teams", "company",
+        "way", "ways", "something", "anything", "everything",
+    }
+)
+
+# A token shorter than this carries no signal ("c", "x", "go" is kept).
+MIN_TOKEN_LENGTH = 2
+
+# Terms are matched against the repository text with a light stem, so that
+# "monitoring" matches "monitor" and "automation" matches "automate".
+STEM_SUFFIXES = ("ing", "ed", "ion", "s", "e")
+
+# Weight of a term that only shows up in the free-text description, versus a
+# term that shows up in a structured field (name, topics, replaced SaaS or
+# category). Structured fields are curated labels, so a hit there is stronger
+# evidence than the same word buried in a sentence.
+DESCRIPTION_TERM_WEIGHT = 0.8
+
+# Two tokens count as the same word when they share this many leading
+# characters ("scrap"/"scraper", "vault"/"vaultwarden").
+PREFIX_LENGTH = 5
+
+# Recency: a repository pushed within this window is considered fresh and is
+# not penalised; beyond it the score decays linearly down to STALE_FLOOR
+# over STALE_SPAN_DAYS days.
+FRESH_WINDOW_DAYS = 365
+STALE_SPAN_DAYS = 730
+STALE_FLOOR = 0.5
+
+# An archived repository still answers the intent, but a maintained fork is
+# the better recommendation, so its score is damped. It is never hidden.
+ARCHIVED_FACTOR = 0.6
+
+_TOKEN_RE = re.compile(r"[a-z0-9]+")
+
+
+def tokenize(text: str) -> list[str]:
+    """Lowercase `text`, keep only letters and digits, drop stopwords and
+    one-character tokens."""
+    tokens = []
+    for raw in _TOKEN_RE.findall(text.lower()):
+        if len(raw) < MIN_TOKEN_LENGTH or raw in STOPWORDS:
+            continue
+        tokens.append(raw)
+    return tokens
+
+
+def _stem(token: str) -> str:
+    """Strip a common English suffix so that related words collide."""
+    for suffix in STEM_SUFFIXES:
+        if len(token) > len(suffix) + 3 and token.endswith(suffix):
+            return token[: -len(suffix)]
+    return token
+
+
+def _strong_text(repo: dict) -> str:
+    """The structured fields of a repository: name, topics, replaced SaaS
+    and category."""
+    topics = " ".join(repo.get("topics") or ())
+    return " ".join(
+        [
+            str(repo.get("full_name") or ""),
+            topics,
+            str(repo.get("saas_replaced") or ""),
+            str(repo.get("category") or ""),
+        ]
+    ).lower()
+
+
+def _description_text(repo: dict) -> str:
+    """The free-text description of a repository."""
+    return str(repo.get("description") or "").lower()
+
+
+def _token_set(text: str) -> set[str]:
+    return {_stem(token) for token in tokenize(text)}
+
+
+def _matches(term_stem: str, tokens: set[str]) -> bool:
+    """True when `term_stem` equals one of `tokens` or shares a long prefix
+    with one of them."""
+    if term_stem in tokens:
+        return True
+    if len(term_stem) < PREFIX_LENGTH:
+        return False
+    prefix = term_stem[:PREFIX_LENGTH]
+    return any(token.startswith(prefix) for token in tokens)
+
+
+def _recency_factor(repo: dict, reference: datetime) -> float:
+    """Freshness of the last push, relative to the moment the catalog was
+    fetched. A repo pushed within FRESH_WINDOW_DAYS scores 1.0; older repos
+    decay linearly to STALE_FLOOR over STALE_SPAN_DAYS."""
+    pushed_at = str(repo.get("pushed_at") or "")
+    if not pushed_at:
+        return STALE_FLOOR
+    try:
+        pushed = datetime.fromisoformat(pushed_at.replace("Z", "+00:00"))
+    except ValueError:
+        return STALE_FLOOR
+    if pushed.tzinfo is None:
+        pushed = pushed.replace(tzinfo=timezone.utc)
+    age_days = (reference - pushed).days
+    if age_days <= FRESH_WINDOW_DAYS:
+        return 1.0
+    decay = (age_days - FRESH_WINDOW_DAYS) / STALE_SPAN_DAYS
+    return max(STALE_FLOOR, 1.0 - (1.0 - STALE_FLOOR) * decay)
+
+
+def _reference_time(catalog: Catalog) -> datetime:
+    """The instant the catalog was fetched, used as 'now' so that scores are
+    reproducible instead of drifting with the wall clock."""
+    try:
+        reference = datetime.fromisoformat(catalog.fetched_at.replace("Z", "+00:00"))
+    except ValueError:
+        return datetime.now(timezone.utc)
+    if reference.tzinfo is None:
+        reference = reference.replace(tzinfo=timezone.utc)
+    return reference
+
+
+def _score(repo: dict, terms: list[str], reference: datetime) -> tuple[float, tuple[str, ...]]:
+    """Score one repository against the query terms.
+
+    The score is the fraction of the query terms the repository covers,
+    multiplied by two dampening factors:
+
+    * a term found in a structured field (name, topics, replaced SaaS,
+      category) counts 1.0; a term found only in the description counts
+      DESCRIPTION_TERM_WEIGHT;
+    * the result is multiplied by the recency factor of the last push
+      (1.0 while fresh, decaying to STALE_FLOOR for stale repositories);
+    * an archived repository is multiplied by ARCHIVED_FACTOR. It stays in
+      the results, it just ranks below a maintained equivalent.
+    """
+    if not terms:
+        return 0.0, ()
+
+    strong_tokens = _token_set(_strong_text(repo))
+    description_tokens = _token_set(_description_text(repo))
+
+    covered = 0.0
+    matched_terms: list[str] = []
+    for term in terms:
+        term_stem = _stem(term)
+        if _matches(term_stem, strong_tokens):
+            covered += 1.0
+            matched_terms.append(term)
+        elif _matches(term_stem, description_tokens):
+            covered += DESCRIPTION_TERM_WEIGHT
+            matched_terms.append(term)
+
+    coverage = covered / len(terms)
+    score = coverage * _recency_factor(repo, reference)
+    if repo.get("archived"):
+        score *= ARCHIVED_FACTOR
+    return score, tuple(matched_terms)
+
+
+def _to_candidate(repo: dict, score: float, matched_terms: tuple[str, ...]) -> Candidate:
+    return Candidate(
+        full_name=str(repo.get("full_name") or ""),
+        category=str(repo.get("category") or ""),
+        saas_replaced=str(repo.get("saas_replaced") or ""),
+        stars=int(repo.get("stars") or 0),
+        license_spdx=repo.get("license_spdx"),
+        pushed_at=str(repo.get("pushed_at") or ""),
+        description=str(repo.get("description") or ""),
+        topics=tuple(repo.get("topics") or ()),
+        score=score,
+        matched_terms=matched_terms,
+    )
+
+
+def search_intents(
+    catalog: Catalog,
+    query: str,
+    match_threshold: float,
+    fusion_threshold: float,
+    limit: int = 10,
+) -> SearchResult:
+    """Score every catalog repo against `query`, then classify.
+
+    Scoring is lexical and deterministic: tokenize the query, drop stopwords,
+    and count how many query terms the repo's text contains (name, description,
+    topics, saas_replaced, category). A repo that was archived or whose last
+    push is older than the staleness window scores lower but is never hidden.
+
+    Returns a `SearchResult` whose `candidates` are the scored repositories
+    sorted by score, best first.
+    """
+    terms = tokenize(query)
+    reference = _reference_time(catalog)
+
+    scored = []
+    for repo in catalog.repos:
+        score, matched_terms = _score(repo, terms, reference)
+        scored.append(_to_candidate(repo, score, matched_terms))
+
+    scored.sort(key=lambda c: (-c.score, c.full_name))
+    result = classify(query, scored, match_threshold, fusion_threshold)
+    return SearchResult(
+        query=result.query,
+        verdict=result.verdict,
+        primary=result.primary,
+        fusion=result.fusion,
+        candidates=tuple(result.candidates[:limit]),
+        threshold_used=result.threshold_used,
+    )

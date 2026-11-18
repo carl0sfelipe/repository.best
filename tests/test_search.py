@@ -1,0 +1,138 @@
+"""Tests for the catalog loader and the lexical search engine."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from rb.catalog import Catalog
+from rb.search import search_intents, tokenize
+from rb.verdict import Candidate
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+CATALOG_PATH = REPO_ROOT / "data" / "seed" / "repos.json"
+LABELED_PATH = REPO_ROOT / "data" / "eval" / "labeled-queries.json"
+CALIBRATION_PATH = REPO_ROOT / "data" / "eval" / "calibration.json"
+
+
+@pytest.fixture(scope="module")
+def catalog() -> Catalog:
+    return Catalog.load(CATALOG_PATH)
+
+
+@pytest.fixture(scope="module")
+def thresholds() -> tuple[float, float]:
+    payload = json.loads(CALIBRATION_PATH.read_text(encoding="utf-8"))
+    return payload["match_threshold"], payload["fusion_threshold"]
+
+
+def test_catalog_loads_the_real_seed(catalog: Catalog) -> None:
+    assert len(catalog.repos) == 51
+    assert catalog.fetched_at == "2026-11-18T04:57:10+00:00"
+
+
+def test_catalog_keeps_every_repo_field(catalog: Catalog) -> None:
+    for repo in catalog.repos:
+        assert repo["full_name"] and "/" in repo["full_name"]
+        assert isinstance(repo["stars"], int)
+        assert repo["pushed_at"]
+        assert "archived" in repo
+
+
+def test_tokenize_drops_stopwords_and_single_character_tokens() -> None:
+    tokens = tokenize("An open source alternative to the a b c self hosted app")
+    assert "open" not in tokens
+    assert "source" not in tokens
+    assert "alternative" not in tokens
+    assert "self" not in tokens
+    assert "hosted" not in tokens
+    assert "the" not in tokens
+    assert "a" not in tokens
+    assert "b" not in tokens
+    assert "c" not in tokens
+    assert "app" not in tokens
+
+
+def test_tokenize_lowercases_and_keeps_alphanumerics() -> None:
+    assert tokenize("Docker Logs") == ["docker", "logs"]
+    assert tokenize("web3 tooling") == ["web3", "tooling"]
+
+
+def test_search_scores_the_catalog(catalog: Catalog, thresholds: tuple[float, float]) -> None:
+    match_threshold, fusion_threshold = thresholds
+    result = search_intents(catalog, "alternative to datadog for logs", match_threshold, fusion_threshold)
+
+    assert result.query == "alternative to datadog for logs"
+    assert result.verdict in ("MATCH", "FUSION", "GAP")
+    assert result.candidates
+    assert len(result.candidates) <= 10
+    # The candidates are sorted by score, best first.
+    scores = [c.score for c in result.candidates]
+    assert scores == sorted(scores, reverse=True)
+    # Every candidate is a real repository of the catalog.
+    known = {repo["full_name"] for repo in catalog.repos}
+    assert {c.full_name for c in result.candidates} <= known
+
+
+def test_search_finds_the_expected_repository(catalog: Catalog, thresholds: tuple[float, float]) -> None:
+    match_threshold, fusion_threshold = thresholds
+    result = search_intents(catalog, "heroku alternative to deploy docker apps", match_threshold, fusion_threshold)
+
+    assert result.verdict == "MATCH"
+    assert result.primary is not None
+    assert result.primary.full_name == "coollabsio/coolify"
+    assert result.fusion is None
+
+
+def test_search_reports_matched_terms(catalog: Catalog, thresholds: tuple[float, float]) -> None:
+    match_threshold, fusion_threshold = thresholds
+    result = search_intents(catalog, "loom alternative for screen recording", match_threshold, fusion_threshold)
+
+    assert result.verdict == "MATCH"
+    assert result.primary is not None
+    assert "loom" in result.primary.matched_terms
+
+
+def test_search_returns_gap_for_an_uncovered_intent(catalog: Catalog, thresholds: tuple[float, float]) -> None:
+    match_threshold, fusion_threshold = thresholds
+    result = search_intents(catalog, "open source payroll software with country tax rules", match_threshold, fusion_threshold)
+
+    assert result.verdict == "GAP"
+    assert result.primary is None
+    assert result.fusion is None
+
+
+def test_search_limit_caps_the_candidate_list(catalog: Catalog, thresholds: tuple[float, float]) -> None:
+    match_threshold, fusion_threshold = thresholds
+    result = search_intents(catalog, "open source video recording tool", match_threshold, fusion_threshold, limit=3)
+
+    assert len(result.candidates) == 3
+
+
+def test_candidate_carries_the_catalog_metadata(catalog: Catalog, thresholds: tuple[float, float]) -> None:
+    match_threshold, fusion_threshold = thresholds
+    result = search_intents(catalog, "newsletter mailing list self hosted", match_threshold, fusion_threshold)
+
+    assert result.verdict == "MATCH"
+    primary = result.primary
+    assert isinstance(primary, Candidate)
+    assert primary.category == "mailing"
+    assert primary.saas_replaced == "Mailchimp"
+    assert primary.stars > 0
+    assert primary.license_spdx
+    assert primary.pushed_at
+    assert isinstance(primary.topics, tuple)
+
+
+def test_search_is_deterministic(catalog: Catalog, thresholds: tuple[float, float]) -> None:
+    match_threshold, fusion_threshold = thresholds
+    first = search_intents(catalog, "web scraping api for llm training data", match_threshold, fusion_threshold)
+    second = search_intents(catalog, "web scraping api for llm training data", match_threshold, fusion_threshold)
+
+    assert first.verdict == second.verdict
+    assert first.candidates == second.candidates
+
+
+def test_labeled_queries_are_present() -> None:
+    payload = json.loads(LABELED_PATH.read_text(encoding="utf-8"))
+    assert len(payload["rows"]) == 40

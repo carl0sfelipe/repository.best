@@ -1,0 +1,138 @@
+"""Measure the MATCH and FUSION thresholds against the labeled queries.
+
+Run from the repository root:
+
+    python3 -m rb.calibrate
+
+The thresholds are not guessed: every candidate pair of thresholds is scored
+against the labeled evaluation set, and the pair with the highest accuracy
+wins. The measurement is written to data/eval/calibration.json.
+"""
+
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+
+from rb.catalog import Catalog
+from rb.search import search_intents
+
+# The repository root is two levels above this file (src/rb/calibrate.py).
+REPO_ROOT = Path(__file__).resolve().parents[2]
+CATALOG_PATH = REPO_ROOT / "data" / "seed" / "repos.json"
+LABELED_QUERIES_PATH = REPO_ROOT / "data" / "eval" / "labeled-queries.json"
+CALIBRATION_PATH = REPO_ROOT / "data" / "eval" / "calibration.json"
+
+# The threshold grid that is searched. Both thresholds live in the same
+# 0..1 scale as a candidate score.
+MATCH_GRID = [round(0.10 + 0.02 * step, 2) for step in range(26)]
+FUSION_GRID = [round(0.05 + 0.02 * step, 2) for step in range(28)]
+
+VERDICTS = ("MATCH", "FUSION", "GAP")
+
+
+def load_labeled_queries(path: Path = LABELED_QUERIES_PATH) -> list[dict]:
+    """The labeled queries, as a list of {"q", "expect", "category"} rows."""
+    raw = json.loads(Path(path).read_text(encoding="utf-8"))
+    return list(raw.get("rows") or ())
+
+
+def measure(
+    catalog: Catalog,
+    rows: list[dict],
+    match_threshold: float,
+    fusion_threshold: float,
+) -> tuple[int, dict[str, int]]:
+    """Score every labeled row and count the hits per expected verdict."""
+    per_verdict = {verdict: 0 for verdict in VERDICTS}
+    hits = 0
+    for row in rows:
+        result = search_intents(
+            catalog,
+            row["q"],
+            match_threshold,
+            fusion_threshold,
+        )
+        expected = row["expect"]
+        if expected in per_verdict and result.verdict == expected:
+            per_verdict[expected] += 1
+            hits += 1
+    return hits, per_verdict
+
+
+def calibrate(
+    catalog: Catalog,
+    rows: list[dict],
+    match_grid: list[float] = MATCH_GRID,
+    fusion_grid: list[float] = FUSION_GRID,
+) -> tuple[float, float, float, dict[str, int]]:
+    """Search the threshold grid and return the best combination.
+
+    The best combination is the one with the highest accuracy. Ties are
+    broken by the SMALLER match_threshold first and then by the SMALLER
+    fusion_threshold, so the search prefers the most conservative (highest)
+    bar that still explains the labeled data.
+    """
+    best = None
+    for match_threshold in match_grid:
+        for fusion_threshold in fusion_grid:
+            hits, per_verdict = measure(
+                catalog, rows, match_threshold, fusion_threshold
+            )
+            accuracy = hits / len(rows) if rows else 0.0
+            key = (-accuracy, match_threshold, fusion_threshold)
+            if best is None or key < best[0]:
+                best = (key, match_threshold, fusion_threshold, accuracy, per_verdict)
+    assert best is not None
+    _, match_threshold, fusion_threshold, accuracy, per_verdict = best
+    return match_threshold, fusion_threshold, accuracy, per_verdict
+
+
+def main() -> int:
+    catalog = Catalog.load(CATALOG_PATH)
+    rows = load_labeled_queries()
+    if not rows:
+        print("no labeled queries to calibrate against", flush=True)
+        return 1
+
+    match_threshold, fusion_threshold, accuracy, per_verdict = calibrate(catalog, rows)
+
+    total = {verdict: 0 for verdict in VERDICTS}
+    for row in rows:
+        expected = row["expect"]
+        if expected in total:
+            total[expected] += 1
+
+    payload = {
+        "match_threshold": match_threshold,
+        "fusion_threshold": fusion_threshold,
+        "accuracy": accuracy,
+        "measured_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "queries_total": len(rows),
+        "per_verdict": {
+            verdict: {
+                "correct": per_verdict[verdict],
+                "total": total[verdict],
+            }
+            for verdict in VERDICTS
+        },
+    }
+    CALIBRATION_PATH.parent.mkdir(parents=True, exist_ok=True)
+    CALIBRATION_PATH.write_text(
+        json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+
+    print(f"catalog: {len(catalog.repos)} repos from {CATALOG_PATH}")
+    print(f"labeled queries: {len(rows)}")
+    for verdict in VERDICTS:
+        stats = payload["per_verdict"][verdict]
+        share = stats["correct"] / stats["total"] if stats["total"] else 0.0
+        print(f"  {verdict:6} {stats['correct']}/{stats['total']}  ({share:.3f})")
+    print(f"accuracy: {accuracy:.3f}")
+    print(f"match_threshold: {match_threshold}")
+    print(f"fusion_threshold: {fusion_threshold}")
+    print(f"written: {CALIBRATION_PATH}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
