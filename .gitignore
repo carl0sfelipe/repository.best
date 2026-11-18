@@ -3,3 +3,5 @@ __pycache__/
 *.pyc
 .pytest_cache/
 data/eval/calibration.json.tmp
+data/answer-wall.sqlite3
+data/*.sqlite3

@@ -1,0 +1,88 @@
+# O plano da noite — o que do PRD vira código real, e o que não
+
+> 2026-11-18, madrugada. O dono deixou o PRD do ecossistema
+> repository.best × bestmodel.run × llms.surf e mandou: despachar pro Sonnet e
+> implementar, pronto quando ele acordar.
+
+## A regra que cortou o escopo
+
+O PRD é um plano de **6 semanas para um desenvolvedor solo** (a própria Seção
+3.4 do documento). Numa noite, com um executor, cabem **três tarefas fechadas
+com oráculo**, não o PRD inteiro.
+
+Então o critério de escolha foi: *qual é o pedaço do PRD que, sozinho, já é
+um produto, e pode ser provado por um comando mecânico?*
+
+A resposta é o **núcleo do ciclo**: a busca por intenção com veredito de três
+modos, o catálogo real, o Mural de Buscas sem Resposta, a API, o servidor MCP
+para agentes, e o widget que liga cada repositório ao modelo que roda na
+máquina de quem pergunta.
+
+## O que está pronto (medido, não prometido)
+
+| Entrega | Status | Como se prova |
+|---|---|---|
+| Catálogo real de 51 repositórios, buscado da API do GitHub | pronto | `bash bin/oracle.sh core` |
+| Busca por intenção com veredito `MATCH`/`FUSION`/`GAP` | pronto | 27 testes verdes |
+| Limiares **medidos** em 40 queries rotuladas | pronto | acurácia **0.925** em `data/eval/calibration.json` |
+| Mural de Buscas sem Resposta, com deduplicação | SPEC-02 em curso | `bash bin/oracle.sh api` |
+| API HTTP (4 rotas) | SPEC-02 em curso | `bash bin/oracle.sh api` |
+| Servidor MCP para agentes | SPEC-02 em curso | `bash bin/oracle.sh api` |
+| Site (home, busca, repositório, mural) + `llms.txt` | SPEC-03 pronta, aguardando | `bash bin/oracle.sh all` |
+| Widget do bestmodel (`model-pick-v1`, nível de confiança da fonte) | SPEC-03 pronta, aguardando | `bash bin/oracle.sh all` |
+
+## O que NÃO está, e por quê — cada corte com a razão
+
+| Do PRD | Status | Razão do corte |
+|---|---|---|
+| Fábrica de código nas 6× RTX 3090 do Paraguai | **fora** | Não existe cluster no Paraguai acessível desta máquina, e há 1× 3090 aqui. A regra do dono é não usar a placa de vídeo dele. A fábrica real deste ecossistema é o **llms.surf**, que já roda — e é por ele que os dispatches desta noite aconteceram. |
+| `pgvector` + Supabase + embeddings semânticos | **fora** | Embeddings exigem GPU (proibida) ou uma API de embedding que não está configurada. A busca ficou **lexical**, com stemming e ponderação por campo. É melhor que nada e é honesta; não é semântica. |
+| Stripe/Polar, bounties, mural de $$ | **fora** | Depende de conta de pagamento e de decisão do dono sobre dinheiro. Nada disso bloqueia o núcleo. |
+| Camada on-chain na Solana | **fora** | O próprio PRD a adia para o Mês 4, e o argumento dele (Prime Intellect apagando os tokens) continua valendo. |
+| Modo Arena (votação entre modelos) | **fora** | Cortado pelo próprio PRD na Seção 3.4. |
+| PaaS de deploy multi-tenant | **fora** | Cortado pelo próprio PRD; risco de abuso Immediate. |
+| GitHub OAuth para votar no Mural | **fora** | Precisa de credencial de app do dono. O Mural grava e deduplica sem voto por enquanto. |
+| Crescimento de estrelas em 30 dias | **fora** | Precisa de histórico. O catálogo tem o instante da coleta (`fetched_at`); o histórico de estrelas começa a existir na segunda coleta. |
+
+## Os três desvios do terreno que o PRD não previa
+
+1. **O endpoint do widget não é o do PRD.** O PRD propõe
+   `/api/v1/recommend-for-intent`. Esse endpoint não existe. O que existe, e
+   está em produção, é o contrato `model-pick-v1`:
+   `GET https://api.bestmodel.run/v1/pick?intent=&vram_gib=&gpu=&limit=`.
+   O widget usa o contrato **real**.
+2. **A calibração substitui os limiares do PRD.** O PRD dá três números
+   (0.78 / 0.55 / 0.88) sem fonte. Aqui os limiares foram medidos sobre 40
+   queries rotuladas, e a acurácia medida ficou registrada. Se o cálculo
+   mudar, `python3 -m rb.calibrate` regenera.
+3. **O watchdog matou o primeiro dispatch em 1800s.** O motor ficou pela
+   metade: faltava um arquivo de teste e sobrou um `import` quebrado. O
+   oráculo pegou os dois, e o refinamento corrigiu. Os dispatches seguintes
+   foram com teto de 3000s.
+
+## O achado sobre o gate do llms.surf
+
+`bin/check-spec-facts.py` **se auto-satisfaz** quando a spec mora dentro do
+workdir: o literal que a spec afirma existir é encontrado dentro da própria
+spec. Provado e documentado em
+`docs/findings/check-spec-facts-auto-satisfacao.md`. Não bloqueou nada
+porque o oráculo é a prova real — mas o gate de sanidade tem um furo que
+vale fechar no `llms.surf`.
+
+## Como o trabalho foi feito
+
+Três specs escritas aqui, cada uma despachada pelo mecanismo do próprio dono:
+
+```bash
+bin/dispatch.sh claude-sonnet-5 <spec> <task>
+```
+
+com o preflight de três gates (`check-spec`, `check-spec-facts`,
+`check-oracle`) e a execução fechada por oráculo mecânico. O **orquestrador**
+escreveu as specs e os dados; o **Sonnet** escreveu o código. Nenhuma linha de
+código de produção foi escrita à mão.
+
+E o oráculo não é decoração: ele reprovou as duas primeiras versões
+(orçamento morto em 1800s; desempate alfabético entregando `caprover` em vez
+de `coolify` numa query ambígua). Sem ele, o dono teria acordado com um
+"feito" que não rodava.
