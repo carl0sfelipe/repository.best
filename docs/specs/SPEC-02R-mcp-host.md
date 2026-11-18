@@ -157,6 +157,7 @@ grep -q "TransportSecuritySettings" src/rb/api.py
   **não pode ser medido pelo oráculo sozinho** — o portão é o teste novo do
   passo 3).
 - exit esperado DEPOIS do trabalho: 0.
+- exit esperado: 0
 
 ## 8. Barra
 

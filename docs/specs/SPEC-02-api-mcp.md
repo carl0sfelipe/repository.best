@@ -255,6 +255,7 @@ grep -q "def create_mcp_server" src/rb/mcp_server.py
 - comando: bash bin/oracle.sh api
 - exit esperado ANTES do trabalho: 1 (sem `src/rb/api.py`).
 - exit esperado DEPOIS do trabalho: 0.
+- exit esperado: 0
 
 ## 10. Barra
 

@@ -1,0 +1,102 @@
+# repository.best
+
+Diretório de alternativas open source a produtos SaaS. O diretório responde a
+uma busca por intenção e devolve um veredito de três modos: existe, fusão ou
+não existe. Quando o catálogo não cobre a busca, a demanda é registrada no
+Mural de Buscas sem Resposta, que é público.
+
+O catálogo vem dos metadados reais do GitHub. O motor de busca é léxico e
+determinístico: tokeniza a pergunta, descarta palavras vazias e conta quantos
+termos da pergunta cada repositório cobre. Os limiares não são chutados: foram
+medidos pelo conjunto rotulado em data/eval/labeled-queries.json e estão em
+data/eval/calibration.json.
+
+## Páginas do site
+
+- GET /                 a home: campo de busca, categorias e prévia do mural.
+- GET /search?q=<texto> o veredito de três modos e os candidatos ranqueados.
+- GET /repos/<owner>/<name>  o repositório, com o widget do bestmodel.
+- GET /unanswered       o Mural de Buscas sem Resposta.
+- GET /llms.txt         este contrato.
+
+## Rotas da API
+
+- GET /api/health
+  Devolve o estado do serviço: `status`, `repos` (quantidade de repositórios do
+  catálogo) e `fetched_at` (o instante em que o catálogo foi buscado).
+
+- GET /api/search?q=<texto>
+  Devolve o veredito de três modos e os candidatos ranqueados. O corpo tem:
+  `query`, `verdict`, `threshold_used`, `primary`, `fusion`, `candidates`.
+  Quando o veredito é `GAP`, a busca é registrada no mural e a resposta traz
+  `recorded` (o `id`, a `query` e as `occurrences` da entrada registrada).
+
+- GET /api/repos/<owner>/<name>
+  Devolve o repositório do catálogo, com os campos que vieram do GitHub:
+  `full_name`, `category`, `saas_replaced`, `stars`, `forks`, `open_issues`,
+  `license_spdx`, `pushed_at`, `created_at`, `description`, `html_url`,
+  `archived` e `topics`. Responde 404 quando o catálogo não tem o repositório.
+
+- GET /api/unanswered?limit=<n>
+  Devolve a lista do mural, da demanda mais repetida para a menos repetida.
+  Cada entrada tem `id`, `query`, `occurrences`, `first_seen` e `last_seen`.
+
+O mesmo motor responde pelo servidor MCP, montado em /mcp, com as tools
+`search_repositories(query)` e `list_unanswered(limit)`.
+
+## O veredito de três modos
+
+- `MATCH`: um candidato sozinho cobre a busca. `primary` é esse candidato.
+- `FUSION`: nenhum candidato sozinho cobre a busca, mas o melhor par soma o
+  suficiente. `fusion` traz os dois.
+- `GAP`: nem o melhor candidato nem o melhor par cobrem a busca. `primary` e
+  `fusion` vêm nulos.
+
+`candidates` traz os repositórios ranqueados, do melhor para o pior, com
+`full_name`, `category`, `saas_replaced`, `stars`, `license_spdx`,
+`pushed_at`, `description`, `topics`, `score` e `matched_terms`. O `score` é
+a fração dos termos da pergunta que o repositório cobre, atenuada pela
+antiguidade do último push e por um repositório arquivado.
+
+## O contrato model-pick-v1
+
+O widget de modelo da página de um repositório lê a API pública do bestmodel:
+
+    GET https://api.bestmodel.run/v1/pick?intent=<intent>&vram_gib=<n>&gpu=<rig_key>&limit=<n>
+
+Exemplo de requisição:
+
+    GET https://api.bestmodel.run/v1/pick?intent=chat&vram_gib=24&gpu=rtx-3090-24gb&limit=5
+
+As intenções aceitas são `audio`, `chat`, `image.generate` e `vision`. As rig
+keys aceitas incluem `rtx-3090-24gb`, `rtx-3060-12gb`, `rtx-4070-12gb`,
+`rtx-5090-32gb` e `cmp-170hx-64gb`. Uma intenção desconhecida ou uma rig
+desconhecida devolvem 400.
+
+A resposta 200 tem o contrato `model-pick-v1` e traz `contract`, `intent`,
+`gpu`, `vram_gib`, `snapshot_at`, `picks` e, quando a API não tem dado para a
+intenção, `confidence_floor`.
+
+Cada item de `picks` tem:
+
+- `model_id`, `hf_repo`, `quant`, `bits`
+- `runtime`
+- `vram_peak_gib`
+- `perf`, com `metric`, `value` e `concurrency`
+- `quality`, com `eval_score` e `n_evals`
+- `confidence`, o nível de confiança declarado pela fonte
+- `evidence`, com `n_runs`, `source_class` e `source`
+
+Quando a API não tem dado para a intenção, `picks` vem vazio e
+`confidence_floor` vem com o nível declarado.
+
+## Os números e o nível de confiança
+
+Todo número que aparece aqui ou no site vem da resposta da fonte, campo a
+campo. O `confidence` é o nível que a fonte declarou, não um nível calculado
+aqui: `measured`, `reported`, `extrapolated`, `formula` ou `no data yet`. O
+mesmo vale para `confidence_floor` e para o `evidence.source` de cada item.
+
+Quando a fonte não tem dado, o site diz que não tem dado. Nenhum número de
+preço, benchmark, modelo, VRAM ou licença é estimado, arredondado por conta
+própria ou preenchido com um valor padrão.

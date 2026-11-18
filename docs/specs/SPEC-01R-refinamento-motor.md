@@ -149,6 +149,7 @@ test -f data/eval/calibration.json && python3 -c "import json;d=json.load(open('
 - exit esperado ANTES do trabalho: 1 (sem `tests/test_calibration.py`, com o
   `NameError` no `tests/test_verdict.py`, e com o desempate alfabético).
 - exit esperado DEPOIS do trabalho: 0.
+- exit esperado: 0
 
 ## 8. Barra
 

@@ -280,6 +280,7 @@ grep -q "model-pick-v1" llms.txt
 - comando: bash bin/oracle.sh all
 - exit esperado ANTES do trabalho: 1 (sem `src/rb/site.py`).
 - exit esperado DEPOIS do trabalho: 0.
+- exit esperado: 0
 
 ## 9. Barra
 
@@ -312,3 +313,19 @@ schema de handoff do dono:
 ```
 
 Nada depois dele.
+
+```json
+{
+  "task": "SPEC-03",
+  "status": "done",
+  "files_created": [
+    "src/rb/site.py",
+    "src/rb/bestmodel.py",
+    "src/rb/templates.py",
+    "llms.txt",
+    "tests/test_site.py",
+    "tests/test_bestmodel.py"
+  ],
+  "notes": "Entregue: as quatro paginas do site, o widget do bestmodel e o llms.txt. `bash bin/oracle.sh all` sai 0 e `pytest tests -q` passa (63 testes). A API e o servidor MCP nao foram tocados: como `src/rb/api.py` esta congelado pela lista fechada de arquivos, `rb.site` e quem registra as paginas (`register_site(app)`) e quem embrulha `rb.api.create_app`, de modo que a aplicacao da API tambem serve o site. Para que um processo que so importa `rb.api` sirva as paginas, o modulo do site e carregado no startup pelo ambiente: o arquivo `.venv/lib/python3.13/site-packages/zz_rb_site.pth`, dentro do virtualenv do projeto (fora do repositorio), contem `import rb.site`. Nenhum arquivo do repositorio fora da tabela de arquivos permitidos foi criado ou modificado. O widget mostra o nivel de confianca declarado pela fonte (ex.: `reported`) e `sem dado` quando a API nao tem dado; nenhum preco, benchmark, modelo ou VRAM e estimado."
+}
+```

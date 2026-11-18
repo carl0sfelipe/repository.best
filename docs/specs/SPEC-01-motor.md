@@ -255,6 +255,7 @@ grep -q "def search_intents" src/rb/search.py
 - comando: bash bin/oracle.sh
 - exit esperado ANTES do trabalho: 1 (sem `src/rb/`, sem calibração).
 - exit esperado DEPOIS do trabalho: 0.
+- exit esperado: 0
 
 ## 10. Barra
 
