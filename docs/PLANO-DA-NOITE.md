@@ -25,11 +25,24 @@ máquina de quem pergunta.
 | Catálogo real de 51 repositórios, buscado da API do GitHub | pronto | `bash bin/oracle.sh core` |
 | Busca por intenção com veredito `MATCH`/`FUSION`/`GAP` | pronto | 27 testes verdes |
 | Limiares **medidos** em 40 queries rotuladas | pronto | acurácia **0.925** em `data/eval/calibration.json` |
-| Mural de Buscas sem Resposta, com deduplicação | SPEC-02 em curso | `bash bin/oracle.sh api` |
-| API HTTP (4 rotas) | SPEC-02 em curso | `bash bin/oracle.sh api` |
-| Servidor MCP para agentes | SPEC-02 em curso | `bash bin/oracle.sh api` |
-| Site (home, busca, repositório, mural) + `llms.txt` | SPEC-03 pronta, aguardando | `bash bin/oracle.sh all` |
-| Widget do bestmodel (`model-pick-v1`, nível de confiança da fonte) | SPEC-03 pronta, aguardando | `bash bin/oracle.sh all` |
+| Mural de Buscas sem Resposta, com deduplicação | **pronto** | `bash bin/oracle.sh api` |
+| API HTTP (4 rotas) | **pronto** | `bash bin/oracle.sh api` |
+| Servidor MCP para agentes | **pronto** | `initialize` + `tools/list` + `tools/call` respondem 200 |
+| Site (home, busca, repositório, mural) + `llms.txt` | **pronto** | `bash bin/oracle.sh all` |
+| Widget do bestmodel (`model-pick-v1`, nível de confiança da fonte) | **pronto** | 2 modelos reais com `confidence: reported`, 9 execuções |
+
+**Estado final verificado:** `bash bin/oracle.sh all` → exit 0. **63 testes
+verdes.** Servidor real no ar em `127.0.0.1:8099` respondendo 200 nas sete
+rotas. Auditoria de procedência: os números de 12 páginas de repositório
+bateram **todos** com o catálogo real.
+
+| Dispatch | Custo real | Duração |
+|---|---|---|
+| SPEC-01 (motor) | — | morto pelo watchdog em 1800s |
+| SPEC-01R (refinamento) | US$ 2,13 | 928s |
+| SPEC-02 (API + MCP) | US$ 5,67 | 1253s |
+| SPEC-03 (site) | US$ 1,72 | 1037s |
+| **total** | **≈ US$ 9,5** | |
 
 ## O que NÃO está, e por quê — cada corte com a razão
 
