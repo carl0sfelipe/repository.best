@@ -111,16 +111,65 @@ passa. Quem lê o ledger à distância (o painel, a escada) vê vermelho num
 dispatch que deu certo — e, pior, não distingue "o trabalho falhou" de "o
 ledger olhou no diretório errado".
 
-### Correção
+### Prova (mesmo comando, mesmo spec, só o cwd muda)
 
-O finalizador precisa rodar o oráculo no workdir do dispatch. O dado já
-existe: o `.meta` do dispatch (`$PID_DIR/dispatch-<task>.meta`) guarda o
-workdir, e o `ORACFIT_WORKDIR` está no ambiente do `dispatch.sh`. A correção é
-rodar o oráculo com `cd` para o workdir registrado:
+Orquestrador de teste, `.meta` apontando para a SPEC-03, `LEDGER_DIR` de teste,
+e o finalizador chamado de dois diretórios diferentes:
+
+```
+cwd = repository.best   ->  oracle_exit: 0   | status: passou
+cwd = llms.surf         ->  oracle_exit: 127 | status: falhou
+```
+
+O comando era o mesmo nas duas vezes: `bash bin/oracle.sh all`.
+
+### Reconciliação — por que a `spec-03` passou e as outras duas não
+
+A `spec-03` foi despachada **de dentro do repo-alvo**:
 
 ```bash
-  ( cd "$WORKDIR" && bash "$BIN_DIR/run-check.sh" --quiet bash -c "$ORACULO_CMD" )
+cd ~/Projects/github/repository.best && ... bin/dispatch.sh claude-sonnet-5 ...
 ```
+
+O finalizador é lançado como processo **irmão** do runner, e herda o diretório
+de quem chamou o `dispatch.sh`. Portanto, na `spec-03` o oráculo rodou no cwd
+certo e deu 0. As `spec-01r` e `spec-02` também foram despachadas do repo-alvo,
+mas eu as **finalizei à mão** depois, de dentro do `llms.surf` — e aí o oráculo
+rodou no lugar errado e deu 127.
+
+Isso explica também o `result: failed` nos incidentes automáticos:
+
+| Dispatch | `exit_code` | `oracle_exit` | incidente |
+|---|---|---|---|
+| `spec-01r-refinamento` | 0 | 127 | `failed` |
+| `spec-02-api-mcp` | 0 | 127 | `failed` |
+| `spec-03-site` | 0 | **0** | **`success`** |
+
+O `spec-03` é o único que saiu `success` — e é o único cujo oráculo rodou no
+diretório certo. **O mecanismo decide se o trabalho da noite foi registrado
+como sucesso ou fracasso, e a decisão depende do diretório de onde alguém
+chamou o finalizador.** Nenhum humano vê essa dependência em lugar nenhum.
+
+### Correção
+
+O finalizador precisa rodar o oráculo no workdir do dispatch, e o workdir
+precisa ser **persistido** no momento do dispatch — hoje ele não é: o
+`.meta` guarda `TASK_NAME`, `SPEC_FILE`, `MODEL` e `STARTED_AT`, e nada
+sobre onde o dispatch rodou.
+
+Duas correções, e as duas são necessárias:
+
+1. **No `dispatch.sh`**, gravar o workdir no `.meta`:
+
+   ```bash
+   echo "WORKDIR='$PWD'" >> "$META_FILE"
+   ```
+
+2. **No `ledger-finalize.sh`**, rodar o oráculo com `cd` para ele:
+
+   ```bash
+   ( cd "$WORKDIR" && bash "$BIN_DIR/run-check.sh" --quiet bash -c "$ORACULO_CMD" )
+   ```
 
 A checagem de sanidade do `check-oracle.py` (que roda o oráculo num diretório
 **vazio**, de propósito, para medir que ele falha pelo motivo certo) continua
