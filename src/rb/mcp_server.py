@@ -1,0 +1,178 @@
+"""The MCP server that exposes the catalog search to coding agents.
+
+This module also owns the shared runtime of the service (the catalog, the
+measured thresholds and the answer wall), because the list of files this
+task may create is closed: the HTTP API in `rb.api` reuses the accessors
+defined here instead of loading the same files twice.
+"""
+
+import json
+import os
+from pathlib import Path
+from typing import Any
+
+from mcp.server.mcpserver import MCPServer
+
+from .catalog import Catalog
+from .search import search_intents
+from .verdict import SearchResult
+from .wall import AnswerWall, default_db_path
+
+# Location of the catalog written by bin/fetch-seed-metadata.py.
+CATALOG_PATH = Path("data/seed/repos.json")
+
+# Location of the measured thresholds.
+CALIBRATION_PATH = Path("data/eval/calibration.json")
+
+# Repository root, used to resolve the data files regardless of the current
+# working directory.
+REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
+
+
+def _resolve(path: Path) -> Path:
+    """Resolve a data path against the repository root when it is relative."""
+    if path.is_absolute():
+        return path
+    return REPOSITORY_ROOT / path
+
+
+_catalog: Catalog | None = None
+_thresholds: tuple[float, float] | None = None
+_wall: AnswerWall | None = None
+
+
+def load_catalog() -> Catalog:
+    """The repository catalog, loaded once per process."""
+    global _catalog
+    if _catalog is None:
+        _catalog = Catalog.load(_resolve(CATALOG_PATH))
+    return _catalog
+
+
+def load_thresholds() -> tuple[float, float]:
+    """The measured thresholds, read once per process.
+
+    The values come from the calibration file; they are never written by
+    hand.
+    """
+    global _thresholds
+    if _thresholds is None:
+        raw = json.loads(_resolve(CALIBRATION_PATH).read_text(encoding="utf-8"))
+        _thresholds = (float(raw["match_threshold"]), float(raw["fusion_threshold"]))
+    return _thresholds
+
+
+def get_wall() -> AnswerWall:
+    """The answer wall, opened once per process."""
+    global _wall
+    if _wall is None:
+        _wall = AnswerWall(default_db_path())
+    return _wall
+
+
+def close_wall(wall: AnswerWall | None = None) -> None:
+    """Close the answer wall, if one was opened.
+
+    When a wall is given, only that wall is closed, and only if it is still
+    the current one: an application that is shutting down must not close the
+    wall of another application running in the same process.
+    """
+    global _wall
+    if wall is not None and _wall is not wall:
+        return
+    if _wall is not None:
+        _wall.close()
+        _wall = None
+
+
+def reset_wall() -> AnswerWall:
+    """Close any open wall and open a fresh one at the current location.
+
+    A new application starts with an empty wall of its own, at the location
+    the environment points to.
+    """
+    close_wall()
+    return get_wall()
+
+
+def candidate_to_dict(candidate: Any) -> dict[str, Any]:
+    """One candidate as a plain JSON-serializable dict."""
+    return {
+        "full_name": candidate.full_name,
+        "category": candidate.category,
+        "saas_replaced": candidate.saas_replaced,
+        "stars": candidate.stars,
+        "license_spdx": candidate.license_spdx,
+        "pushed_at": candidate.pushed_at,
+        "description": candidate.description,
+        "topics": list(candidate.topics),
+        "score": candidate.score,
+        "matched_terms": list(candidate.matched_terms),
+    }
+
+
+def result_to_dict(result: SearchResult) -> dict[str, Any]:
+    """A search result as a plain JSON-serializable dict."""
+    return {
+        "query": result.query,
+        "verdict": result.verdict,
+        "threshold_used": result.threshold_used,
+        "primary": candidate_to_dict(result.primary) if result.primary else None,
+        "fusion": (
+            [candidate_to_dict(candidate) for candidate in result.fusion]
+            if result.fusion
+            else None
+        ),
+        "candidates": [candidate_to_dict(candidate) for candidate in result.candidates],
+    }
+
+
+def search(query: str, limit: int = 10) -> dict[str, Any]:
+    """Run the search engine and return the three-mode verdict.
+
+    This is the single entry point used by both the HTTP API and the MCP
+    tools, so both surfaces answer identically.
+    """
+    catalog = load_catalog()
+    match_threshold, fusion_threshold = load_thresholds()
+    result = search_intents(
+        catalog, query, match_threshold, fusion_threshold, limit=limit
+    )
+    return result_to_dict(result)
+
+
+def create_mcp_server() -> MCPServer:
+    """Build the MCP server exposing the catalog search to coding agents.
+
+    Tools:
+      search_repositories(query) -> the three-mode verdict and candidates.
+      list_unanswered(limit)     -> the wall of uncovered searches.
+    """
+    server = MCPServer(name="repository.best")
+
+    @server.tool()
+    def search_repositories(query: str) -> dict[str, Any]:
+        """Search the repository catalog for an open-source alternative.
+
+        Returns the three-mode verdict (MATCH, FUSION or GAP), the primary
+        or fused candidates, and the ranked candidate list.
+        """
+        return search(query)
+
+    @server.tool()
+    def list_unanswered(limit: int = 50) -> dict[str, Any]:
+        """List the searches the catalog did not cover, most demanded first."""
+        entries = get_wall().list_all(limit=limit)
+        queries = [
+            {
+                "id": entry.id,
+                "query": entry.query,
+                "occurrences": entry.occurrences,
+                "first_seen": entry.first_seen,
+                "last_seen": entry.last_seen,
+            }
+            for entry in entries
+        ]
+        return {"queries": queries, "count": len(queries)}
+
+    return server
