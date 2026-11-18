@@ -147,3 +147,42 @@ def test_the_agent_contract_answers(client):
 
     assert response.status_code == 200
     assert "model-pick-v1" in response.text
+
+
+def test_the_embed_page_shows_the_snippet(client):
+    """The embed page explains how to put the wall on another site."""
+    response = client.get("/embed")
+
+    assert response.status_code == 200
+    assert "/embed/mural" in response.text
+
+
+def test_the_embed_widget_answers_with_the_wall(client):
+    """The embeddable widget serves the wall as a standalone page."""
+    client.get("/search", params={"q": "zzz quantum unicorn 42"})
+
+    response = client.get("/embed/mural")
+
+    assert response.status_code == 200
+    assert "zzz quantum unicorn 42" in response.text
+
+
+def test_the_rss_feed_carries_the_demands(client):
+    """The RSS of the wall answers with the demands, as a feed."""
+    client.get("/search", params={"q": "zzz quantum unicorn 42"})
+
+    response = client.get("/unanswered.xml")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("application/rss+xml")
+    assert "<rss" in response.text
+    assert "<item>" in response.text
+
+
+def test_the_social_card_is_a_png(client):
+    """The social preview of the directory is a PNG image."""
+    response = client.get("/og.png")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "image/png"
+    assert response.content.startswith(b"\x89PNG")

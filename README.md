@@ -41,6 +41,22 @@ Nada neste repositório é número inventado:
   bestmodel e mostra o nível de confiança **que a fonte declarou**
   (`measured`, `reported`, `extrapolated`, `formula`, `no data yet`).
 
+## O ciclo, e não só a busca
+
+Um diretório que só busca não volta. Por isso o site tem quatro componentes
+que fazem a demanda sair do diretório e trazer gente de volta:
+
+| Componente | Onde | O que faz |
+|---|---|---|
+| **Barra de compartilhamento** | toda busca | copiar link, X, LinkedIn, WhatsApp, e-mail — o texto já carrega o veredito |
+| **Convite da lacuna** | página de GAP | a demanda registrada é pública; o convite é compartilhar com quem pode construir |
+| **Widget embarcável** | `/embed` + `/embed/mural` | o mural em HTML autocontido, com o próprio estilo, para outro site embutir |
+| **RSS do mural** | `/unanswered.xml` | a assinatura que traz a pessoa de volta, sem newsletter e sem conta |
+
+As páginas também trazem `og:title`, `og:description`, `og:url` e `og:image`
+(a imagem está em `/og.png`), para que um link compartilhado apareça como
+cartão em vez de link pelado.
+
 ## O que este repositório NÃO é
 
 - Não é uma API de inferência. Não há GPU nesta máquina, e a regra do dono é
@@ -57,7 +73,8 @@ uv pip install --python .venv/bin/python fastapi uvicorn httpx mcp pytest
 ```
 
 Rotas: `/` (home), `/search?q=`, `/repos/{owner}/{name}`, `/unanswered`,
-`/llms.txt`, `/api/health`, `/api/search?q=`, `/api/repos/{owner}/{name}`,
+`/embed`, `/embed/mural`, `/unanswered.xml`, `/og.png`, `/llms.txt`,
+`/api/health`, `/api/search?q=`, `/api/repos/{owner}/{name}`,
 `/api/unanswered`, e o servidor MCP em `/mcp`.
 
 ## Verificar
@@ -90,8 +107,9 @@ Recalibrar depois de mexer no score:
 | `src/rb/wall.py` | o Mural de Buscas sem Resposta, em SQLite |
 | `src/rb/api.py` | a API HTTP |
 | `src/rb/mcp_server.py` | o servidor MCP para agentes |
-| `src/rb/site.py`, `src/rb/templates.py` | as páginas |
+| `src/rb/site.py`, `src/rb/templates.py` | as páginas, com o design system e a camada de compartilhamento |
 | `src/rb/bestmodel.py` | cliente do contrato `model-pick-v1` |
+| `static/og-card.png` | a imagem da prévia social |
 | `data/seed/` | o catálogo real e a lista semente |
 | `data/eval/` | as queries rotuladas e a calibração medida |
 | `docs/specs/` | as specs que o llms.surf executou |

@@ -147,3 +147,68 @@ cobre vetor **e** navegador) e "team wiki that also has a project board" (o
 código de produção escrita à mão". O dono sobrescreveu essa regra para estes
 dois defeitos, e só para eles. Todo o resto do código continua sendo o que o
 Sonnet escreveu, fechado por oráculo.
+
+## O toque de beleza e o ciclo, de novo à mão
+
+O dono abriu o site e disse que estava feio. A causa era objetiva: **a camada
+visual eram 68 linhas de CSS escritas pelo Sonnet dentro de uma string
+Python**, sem design system, sem hierarquia, sem cartões. O motor estava
+certo; o acabamento era de wireframe.
+
+O que mudou, à mão, em `src/rb/templates.py` e `src/rb/site.py`:
+
+- **Um design system de verdade**: tokens de cor, raio, sombra e espaçamento;
+  tema claro e escuro (pelo sistema do visitante e por `data-theme`); escala
+  tipográfica com `clamp()`; largura de leitura; foco visível; skip link;
+  `prefers-reduced-motion` implícito (só transição curta).
+- **Hierarquia nova**: hero com busca grande e exemplos clicáveis, categorias
+  em grade, veredito como selo colorido com ícone (SVG embutido, zero
+  requisição), candidatos como cartões com barra de score, chips dos termos
+  casados e badges de categoria/licença, mural em cartões, widget do bestmodel
+  em duas colunas.
+- **UX**: a tecla `/` foca a busca, o botão de copiar mostra um toast, o
+  formulário de busca aparece em toda página, e a página de GAP explica que a
+  lista vazia é de propósito.
+- **O ciclo, em quatro componentes** (o flywheel e o compartilhamento):
+  1. **barra de compartilhamento** em toda busca — copiar link, X, LinkedIn,
+     WhatsApp, e-mail, com o veredito já no texto;
+  2. **convite da lacuna** na página de GAP — a demanda é pública, o convite
+     é compartilhar com quem pode construir;
+  3. **widget embarcável** (`/embed` e `/embed/mural`) — o mural em HTML
+     autocontido, com o próprio estilo, e o código para copiar;
+  4. **RSS do mural** (`/unanswered.xml`) — a assinatura que traz a pessoa
+     de volta, sem newsletter e sem conta.
+- **Prévia social**: `og:title`, `og:description`, `og:url` e `og:image` em
+  todas as páginas, com a imagem em `/og.png` (gerada com o Chromium, no
+  `static/`).
+
+A segunda rodada de olhada no visual pegou três defeitos que a primeira
+rodada não tinha visto, porque a página do repositório era a única sem
+título próprio:
+
+1. **A página do repositório não tinha título.** Começava na descrição, sem
+   nunca dizer o nome do repositório. Agora tem `owner/nome` como `h1`.
+2. **A tabela do modelo do bestmodel era cortada.** Seis colunas dentro de
+   uma coluna estreita: "Confiança" e "Evidência" ficavam fora. A ficha
+   agora ocupa uma coluna estreita (`grid-repo`) e a tabela recebe o resto
+   da largura.
+3. **Números e datas saíam crus.** `66200 estrelas` e
+   `2026-11-17T21:33:06Z`. Agora saem `66.200 estrelas` e `17/11/2026`, com o
+   valor original no `title` do elemento, para o número exato continuar a
+   um clique.
+
+E a página do widget ganhou a **prévia real**: um iframe do próprio
+`/embed/mural` rodando na página, em vez de só o código — quem embute
+vê antes de copiar.
+
+O RSS também estava emitting o `pubDate` em ISO, que leitor de RSS não
+entende. Agora sai em RFC 822 (`Wed, 18 Nov 2026 16:37:32 GMT`), com o
+`lastBuildDate` do canal. O instante não mudou: só o formato.
+
+Nenhuma dependência nova: sem framework, sem CDN, sem script de terceiro. O
+que roda na página é o que o repo já tinha — Python e navegador.
+
+**O que continua fora:** login, comentários, voto no mural, newsletter com
+e-mail e analytics. Cada um deles precisa de credencial ou de um backend que
+o diretório não tem; inventar um botão que não faz nada seria exatamente o
+tipo de número falso que este repo não permite.

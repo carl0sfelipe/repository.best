@@ -17,6 +17,10 @@ data/eval/calibration.json.
 - GET /search?q=<texto> o veredito de três modos e os candidatos ranqueados.
 - GET /repos/<owner>/<name>  o repositório, com o widget do bestmodel.
 - GET /unanswered       o Mural de Buscas sem Resposta.
+- GET /embed            como embutir o mural em outro site.
+- GET /embed/mural      o mural sozinho, como widget (HTML autocontido).
+- GET /unanswered.xml   o RSS do mural.
+- GET /og.png           a imagem da prévia social do diretório.
 - GET /llms.txt         este contrato.
 
 ## Rotas da API
@@ -43,6 +47,25 @@ data/eval/calibration.json.
 
 O mesmo motor responde pelo servidor MCP, montado em /mcp, com as tools
 `search_repositories(query)` e `list_unanswered(limit)`.
+
+## O ciclo: como a demanda sai do diretório
+
+O diretório não é só uma busca: a busca que não acha registra uma demanda, e
+a demanda é o que traz gente de volta. Quatro componentes fazem esse caminho:
+
+- **A barra de compartilhamento** de cada busca (copiar link, X, LinkedIn,
+  WhatsApp, e-mail). O link é o mesmo para qualquer pessoa, e o texto já
+  carrega o veredito.
+- **A página de GAP** com o convite a compartilhar a lacuna: a demanda
+  registrada é pública, e quem vê a demanda pode construir a alternativa.
+- **O widget embarcável** (`/embed/mural`), que é o mural em HTML
+  autocontido, com o próprio estilo. O código para copiar está em `/embed`.
+- **O RSS do mural** (`/unanswered.xml`), com as demandas e a contagem de
+  cada uma.
+
+As páginas trazem `og:title`, `og:description`, `og:url` e `og:image` (a
+imagem em `/og.png`), para que um link compartilhado apareça com cara de
+cartão em vez de link pelado.
 
 ## O veredito de três modos
 
