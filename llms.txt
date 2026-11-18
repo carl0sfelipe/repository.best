@@ -15,7 +15,13 @@ data/eval/calibration.json.
 
 - GET /                 a home: campo de busca, categorias e prévia do mural.
 - GET /search?q=<texto> o veredito de três modos e os candidatos ranqueados.
-- GET /repos/<owner>/<name>  o repositório, com o widget do bestmodel.
+- GET /repos/<owner>/<name>  o repositório, com o painel de maturidade e, só
+  onde o modelo local faz sentido, a seção da independência de tokens.
+  Aceita ?intent=<chat|vision|image.generate|audio> para escolher a
+  intenção, e ?gpu=<rig_key>&vram=<GiB> para dizer qual é a máquina do
+  leitor: sem a máquina, a seção faz a pergunta e o widget não vem.
+- GET /compare?a=<owner>/<repo>&b=<owner>/<repo>  dois repositórios lado a
+  lado: os números de maturidade e as curvas na mesma escala.
 - GET /unanswered       o Mural de Buscas sem Resposta.
 - GET /embed            como embutir o mural em outro site.
 - GET /embed/mural      o mural sozinho, como widget (HTML autocontido).
@@ -88,7 +94,21 @@ resposta vem vazia.
 
 ## O contrato model-pick-v1
 
-O widget de modelo da página de um repositório lê a API pública do bestmodel:
+O widget de modelo da página de um repositório lê a API pública do bestmodel.
+Ele aparece **só** nos repositórios que rodam um modelo (a lista curada está
+em `data/model-widget.json`), porque a pergunta "qual modelo roda na minha
+máquina" só tem sentido onde existe um modelo para rodar. Cada entrada da
+lista diz por que, em português, na página.
+
+A seção final da página abre com a **pergunta da independência de tokens**:
+o repositório é a liberdade da camada da aplicação, mas a inferência vem
+emprestada da nuvem de outra pessoa, e a camada de tokens é a última
+dependência do caminho. A pergunta que a fecha é "você consegue rodar este
+projeto localmente?", e ela só tem resposta com a máquina do leitor. Por
+isso a página tem um formulário de máquina (`gpu` e `vram`, em GiB) e **o
+widget só vem depois que a máquina é preenchida**; sem ela, não há
+resposta e nenhum número é inventado. Os links de intenção carregam a
+máquina do leitor.
 
     GET https://api.bestmodel.run/v1/pick?intent=<intent>&vram_gib=<n>&gpu=<rig_key>&limit=<n>
 
@@ -128,3 +148,43 @@ mesmo vale para `confidence_floor` e para o `evidence.source` de cada item.
 Quando a fonte não tem dado, o site diz que não tem dado. Nenhum número de
 preço, benchmark, modelo, VRAM ou licença é estimado, arredondado por conta
 própria ou preenchido com um valor padrão.
+
+## O painel de maturidade
+
+A página de um repositório é a página de quem decide se adota a ferramenta. O
+painel mostra os números de desenvolvimento que essa decisão pesa, todos lidos
+da API do GitHub e cacheados por `bin/fetch-maturity.py`:
+
+- commits totais, PRs abertos e fechados, issues, releases, contribuidores,
+  watchers e observadores (contagem pelo cabeçalho `Link`);
+- commits por semana, nas 52 últimas semanas (`stats/commit_activity`);
+- PRs mesclados por mês, nos últimos 12 meses (API de busca, `is:merged`);
+- tempo mediano até o merge, a partir das datas de criação e fechamento, e
+  a mesma mediana mês a mês, em horas — nos meses com mais de 100 PRs
+  mesclados a mediana vem de uma amostra de 100, e a página diz quais;
+- concentração do trabalho: a participação do maior contribuidor;
+- a fila de pull requests contra o ritmo de mesclagem, para o tempo que a
+  fila leva;
+- commits por ano desde a criação, para comparar projetos de idades
+  diferentes;
+- estrelas por mês desde a criação;
+- as estrelas de cada semana e a curva acumulada, lidas do histórico de
+  estrelas da API do GitHub (`stargazers/history`) — a mesma fonte que o
+  star-history.com lê. A listagem de estrelas com data continua fechada
+  para terceiros desde julho de 2026; o histórico por semana, não;
+- a governança e a segurança, pelo OpenSSF Scorecard: 14 verificações de 0
+  a 10 (proteção do branch, revisão de código, releases assinadas,
+  dependências fixadas, fuzzing), com a data da varredura e a ressalva de
+  que uma verificação não avaliada não é um zero;
+- a saúde do projeto: os arquivos que ele mantém (README, guia de
+  contribuição, código de conduta, licença, modelos de issue e de pull
+  request) e as regras de proteção que ele mesmo criou.
+
+Os gráficos vêm com um seletor de métrica (o da URL, `#ritmo`, `#prs`,
+`#merge`, `#concentracao`, `#fila`, `#governanca`, `#comunidade`, `#estrelas-semana`, `#estrelas`) e cada um traz a frase que
+diz o que os seus números significam.
+
+Não existe nota composta: cada indicador é um número com o período que ele
+compara, e a fonte do campo está escrita embaixo dele. O mês em andamento não
+entra em comparação. Um repositório ainda não coletado aparece sem painel, e
+nunca com um painel de zeros.
