@@ -1036,7 +1036,18 @@ def render_search(
             )
             for candidate in candidates
         )
+        # No GAP, o catálogo não cobre a busca: a lista embaixo são os
+        # vizinhos mais próximos, e a página diz que nenhum cobre. Sem
+        # essa frase, o leitor lia "Não existe" e depois "Candidatos
+        # ranqueados" como se fossem a resposta.
+        lead = ""
+        if verdict == "GAP":
+            lead = (
+                '<p class="count">Nenhum deles cobre a busca inteira. Estes '
+                "são os mais próximos, e nenhum chega perto o bastante:</p>"
+            )
         candidates_html = (
+            f"{lead}"
             f'<div class="cand-list">{cards}</div>'
             '<div class="compare-bar">'
             '<span class="small muted">Marque dois candidatos para comparar '
@@ -1054,7 +1065,14 @@ def render_search(
     else:
         candidates_html = '<p class="muted">Nenhum candidato ranqueado.</p>'
 
-    candidates_title = "Candidatos ranqueados"
+    # O título acompanha o que a lista é: uma lista de candidatos ranqueados
+    # ou a constatação de que ela está vazia de propósito.
+    if candidates:
+        candidates_title = "Candidatos ranqueados"
+    elif verdict == "GAP":
+        candidates_title = "Nenhum candidato para esta busca"
+    else:
+        candidates_title = "Candidatos ranqueados"
 
     share_url = base_url + "/search?q=" + quote(query, safe="") if base_url else ""
     if verdict == "GAP":

@@ -148,6 +148,19 @@ def test_a_search_escapes_the_query(client):
     assert "&lt;script&gt;" in response.text
 
 
+def test_the_gap_page_says_that_the_near_candidates_do_not_cover(client):
+    """Um GAP com vizinhos: a página diz que nenhum deles cobre a busca.
+
+    Sem essa frase, "Não existe" em cima de "Candidatos ranqueados" se lê
+    como se a lista fosse a resposta da busca.
+    """
+    response = client.get("/search", params={"q": "crm automoção de vendas"})
+
+    assert response.status_code == 200
+    assert "Não existe" in response.text
+    assert "Nenhum deles cobre a busca inteira" in response.text
+
+
 # The hardware of the reader. The widget answers for a machine, so the
 # page asks which one before it calls the source.
 MACHINE = {"gpu": "rtx-3090-24gb", "vram": 24}

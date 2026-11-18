@@ -266,6 +266,20 @@ with TestClient(create_app()) as client:
         print("FAIL: the GAP page does not say that no candidate matched",
               file=sys.stderr)
         sys.exit(1)
+    # O outro GAP: a busca não é coberta, mas há vizinhos. A página tem de
+    # dizer que nenhum deles cobre — senão "Não existe" em cima de "Candidatos
+    # ranqueados" se lê como se a lista fosse a resposta.
+    near = client.get("/search", params={"q": "crm automoção de vendas"})
+    if near.status_code != 200:
+        print(f"FAIL: /search returned {near.status_code}", file=sys.stderr)
+        sys.exit(1)
+    if "Não existe" not in near.text:
+        print("FAIL: the near-miss search is not a GAP", file=sys.stderr)
+        sys.exit(1)
+    if "Nenhum deles cobre a busca inteira" not in near.text:
+        print("FAIL: the GAP page with near candidates does not say that "
+              "none of them covers the search", file=sys.stderr)
+        sys.exit(1)
 print("ok: the GAP page says that no candidate matched")
 PYGAPSITE
   rm -rf "$WALL_DIR"
