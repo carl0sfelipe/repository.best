@@ -1982,6 +1982,28 @@ def render_maturity(panel: Mapping[str, Any]) -> str:
             }
         )
 
+    elif missing:
+        # A varredura não alcançou este repositório: a página diz isso, em
+        # vez de esconder o gráfico. Sem número, sem zero — a ausência da
+        # resposta, declarada.
+        charts.append(
+            {
+                "id": "governanca",
+                "chip": "Governança",
+                "title": "Governança e segurança",
+                "caption": (
+                    "A varredura semanal do OpenSSF Scorecard mede a higiene "
+                    "do repositório: proteção do branch, revisão de código, "
+                    "releases assinadas, dependências fixadas."
+                ),
+                "svg": (
+                    '<p class="muted small">'
+                    f"{_escape(missing)}.</p>"
+                ),
+                "insight": "",
+            }
+        )
+
     files = governance.get("files") or []
     if files:
         detail = []

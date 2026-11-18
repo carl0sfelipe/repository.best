@@ -495,6 +495,35 @@ with TestClient(create_app()) as client:
         if wanted not in page.text:
             print(f"FAIL: the panel does not show {wanted!r}", file=sys.stderr)
             sys.exit(1)
+    # A varredura que não alcançou o repositório se declara: nenhum número,
+    # nenhum zero, e a frase que diz o que houve.
+    store.save(
+        Maturity(
+            full_name="anomalyco/opencode",
+            collected_at="2026-11-18T10:00:00Z",
+            stars=100,
+            commits_total=100,
+            commits_weeks=tuple([10] * 52),
+        )
+    )
+    store.save_scorecard(
+        Scorecard(
+            full_name="anomalyco/opencode",
+            date="",
+            score=None,
+            checks=(),
+            missing="o OpenSSF ainda não examinou este repositório",
+        )
+    )
+    unscanned = client.get("/repos/anomalyco/opencode")
+    if unscanned.status_code != 200:
+        print(f"FAIL: /repos/anomalyco/opencode returned "
+              f"{unscanned.status_code}", file=sys.stderr)
+        sys.exit(1)
+    if "ainda não examinou este repositório" not in unscanned.text:
+        print("FAIL: the panel hides the fact that the OpenSSF scan did not "
+              "reach this repository", file=sys.stderr)
+        sys.exit(1)
 print("ok: the panel shows the governance of the project")
 PYGOV
 

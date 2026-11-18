@@ -384,6 +384,35 @@ def test_the_panel_shows_the_governance(client, maturity_db):
     assert "Modelo de issue" in response.text
 
 
+def test_the_panel_declares_a_scan_that_did_not_reach_the_repository(
+    client, maturity_db
+):
+    """Um repositório que o OpenSSF não examinou diz isso: não mostra zero."""
+    from rb.governance import Scorecard
+    from rb.maturity import MaturityStore
+
+    _collect(maturity_db)
+    store = MaturityStore(maturity_db)
+    store.save_scorecard(
+        Scorecard(
+            full_name="coollabsio/coolify",
+            date="",
+            score=None,
+            checks=(),
+            missing="o OpenSSF ainda não examinou este repositório",
+        )
+    )
+
+    response = client.get("/repos/coollabsio/coolify")
+
+    assert response.status_code == 200
+    # A frase que diz o que houve: a ausência da resposta, declarada.
+    assert "ainda não examinou este repositório" in response.text
+    # E nenhum número inventado no lugar da varredura.
+    assert "Governança e segurança" in response.text
+    assert "OpenSSF Scorecard" in response.text
+
+
 def test_the_compare_page_answers_with_the_two_projects(client, maturity_db):
     """Two repositories side by side, number by number."""
     _collect(maturity_db, "grafana/grafana")
