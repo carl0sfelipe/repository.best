@@ -1,0 +1,52 @@
+# category_slug	owner/name	saas_replaced
+observability	grafana/grafana	Datadog
+observability	netdata/netdata	Datadog
+observability	ClickHouse/ClickStack	Datadog
+observability	SigNoz/signoz	Datadog
+observability	apache/skywalking	Datadog
+observability	openobserve/openobserve	Datadog
+paas	coollabsio/coolify	Heroku
+paas	caprover/caprover	Heroku
+paas	dokku/dokku	Heroku
+analytics	plausible/analytics	Mixpanel
+analytics	posthog/posthog	Mixpanel
+analytics	matomo-org/matomo	Google Analytics
+analytics	umami-software/umami	Plausible
+analytics	openpanel-dev/openpanel	Plausible
+video	CapSoftware/Cap	Loom
+video	Owncast/owncast	Loom
+scraping	firecrawl/firecrawl	Browserbase
+scraping	apify/crawlee	Apify
+scraping	browserbase/stagehand	Browserbase
+scraping	unclecode/crawl4ai	Browserbase
+agents	All-Hands-AI/OpenHands	Devin
+agents	sst/opencode	Claude Code
+agents	Aider-AI/aider	Claude Code
+agents	dyad-sh/dyad	Lovable
+agents	cline/cline	Cursor
+agents	continuedev/continue	Cursor
+forms	formbricks/formbricks	Typeform
+forms	surveyjs/survey-library	Typeform
+forms	formsmd/formsmd	Typeform
+docs	outline/outline	Notion
+docs	docmost/docmost	Notion
+docs	AppFlowy-IO/AppFlowy	Notion
+docs	squidfunk/mkdocs-material	Notion
+passwords	dani-garcia/vaultwarden	1Password
+passwords	keepassxreboot/keepassx	1Password
+workflows	n8n-io/n8n	Zapier
+workflows	activepieces/activepieces	Zapier
+workflows	kestra-io/kestra	Zapier
+workflows	windmill-labs/windmill	Zapier
+apps	appwrite/appwrite	Supabase
+apps	directus/directus	Supabase
+apps	pocketbase/pocketbase	Supabase
+apps	nocodb/nocodb	Airtable
+apps	strapi/strapi	Contentful
+apps	TwentyHQ/twenty	Salesforce
+mailing	knadh/listmonk	Mailchimp
+mailing	mailhog/MailHog	Mailchimp
+mailing	maildev/maildev	Mailchimp
+design	excalidraw/excalidraw	Figma
+design	penpot/penpot	Figma
+design	tldraw/tldraw	Figma

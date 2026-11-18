@@ -1,0 +1,52 @@
+observability	grafana/grafana	Datadog	77977	AGPL-3.0	2026-11-18T04:34:58Z	The open and composable observability and data visualization platform. Visualize metrics, logs, and traces from multiple sources like Prometheus, Loki, Elasticsearch, InfluxDB, Postgres and many more. 
+observability	netdata/netdata	Datadog	81460	GPL-3.0	2026-11-18T00:14:10Z	Full-stack observability · Metrics · Logs · Traces · Flows · Topology · Infrastructure · APM · NPM · DBM · RUM · Synthetics · Cloud · AI · OpenTelemetry · SNMP · NetFlow/IPFIX/sFlow · IPMI · Redfish · 800+ integrations
+observability	hyperdx/hyperdx	Datadog	0		2026-10-18T13:11:23Z	Config files for my GitHub profile.
+observability	SigNoz/signoz	Datadog	32674	NOASSERTION	2026-11-18T04:43:44Z	SigNoz is an open-source, OpenTelemetry-native observability platform for your team and their AI agents. Get logs, metrics, and traces in one tool with features like APM, distributed tracing, log management, infra monitoring, etc. Combined with SigNoz MCP and a native AI teammate (in SigNoz Cloud) it helps you build more resilient apps.
+observability	apache/skywalking	Datadog	25011	Apache-2.0	2026-11-17T23:47:42Z	APM, Application Performance Monitoring System
+observability	openobserve/openobserve	Datadog	23097	AGPL-3.0	2026-11-18T04:44:45Z	Open source observability platform for logs, metrics, traces, RUM (web, android, ios), Session replay, pipelines, SLO and LLM observability. A sophisticated, simple and highly performant alternative to Datadog, Splunk, and Elasticsearch with 140x lower storage costs and single binary deployment.
+paas	coolify/coolify	Heroku	{"message":"Not Found","documentation_url":"https://docs.github.com/rest/repos/repos#get-a-repository","status":"404"}
+paas	caprover/caprover	Heroku	15209	NOASSERTION	2026-11-14T01:28:17Z	Scalable PaaS (automated Docker+nginx) - aka Heroku on Steroids
+paas	dokku/dokku	Heroku	32230	MIT	2026-11-17T13:53:21Z	A docker-powered PaaS that helps you build and manage the lifecycle of applications
+analytics	plausible/analytics	Mixpanel	29875	AGPL-3.0	2026-11-17T18:14:18Z	Open source, privacy-first web analytics. Lightweight, cookie-free Google Analytics alternative. Self-hosted or cloud.
+analytics	posthog/posthog	Mixpanel	40860	NOASSERTION	2026-11-18T04:52:45Z	:hedgehog: PostHog is the leading platform for building self-driving products. Our developer tools – AI observability, analytics, session replay, flags, experiments, error tracking, logs, and more – capture all the context agents need to diagnose problems, uncover opportunities, and ship fixes. Steer it all from Slack, web, desktop, or the MCP.
+analytics	matomo-org/matomo	Google Analytics	22036	GPL-3.0	2026-11-18T04:01:23Z	Empowering People Ethically 🚀 — Matomo is hiring! Join us → https://matomo.org/jobs Matomo is the leading open-source alternative to Google Analytics, giving you complete control and built-in privacy. Easily collect, visualise, and analyse data from websites & apps. Star us on GitHub ⭐️  – Pull Requests welcome! 
+analytics	umami-software/umami	Plausible	40212	MIT	2026-11-18T00:00:27Z	Umami is a privacy-first web and product analytics platform. Traffic, campaigns, behavior, conversions, and revenue in one place. No cookies, no surveillance, self-hosted or in the cloud.
+analytics	openpanel-dev/openpanel	Plausible	7305	AGPL-3.0	2026-11-09T13:30:38Z	OpenPanel is an open-source web and product analytics platform, an open-source alternative to Mixpanel with optional self-hosting.
+video	cap-software/Cap	Loom	{"message":"Not Found","documentation_url":"https://docs.github.com/rest/repos/repos#get-a-repository","status":"404"}
+video	Owncast/owncast	Loom	11678	MIT	2026-11-17T10:07:22Z	Take control over your live stream video by running it yourself.  Streaming + chat out of the box.
+scraping	firecrawl/firecrawl	Browserbase	202694	AGPL-3.0	2026-11-18T02:46:38Z	Knowledge infrastructure to make your agents smarter. Search, scrape and 550+ data providers through one API.
+scraping	apify/crawlee	Apify	26484	Apache-2.0	2026-11-18T01:10:05Z	Crawlee—A web scraping and browser automation library for Node.js to build reliable crawlers. In JavaScript and TypeScript. Extract data for AI, LLMs, RAG, or GPTs. Download HTML, PDF, JPG, PNG, and other files from websites. Works with Puppeteer, Playwright, Cheerio, JSDOM, and raw HTTP. Both headful and headless mode. With proxy rotation.
+scraping	browserbase/stagehand	Browserbase	26084	MIT	2026-11-18T03:33:59Z	The SDK to extract data and interact with any site on the web. Get started with Claude Code, Codex, Eve, Mastra, and more.
+scraping	unclecode/crawl4ai	Browserbase	87493	Apache-2.0	2026-11-17T10:19:37Z	Official Crawl4AI Cloud: a hosted web scraping, extraction, and search API for AI agents. Free API key, 1,000 credits a month, no card. Fully open source: this repo is the Apache-2.0 crawler that powers it, and you can self-host it.
+agents	All-Hands-AI/OpenHands	Devin	93700	MIT	2026-11-18T04:35:15Z	🙌 OpenHands: AI-Driven Development
+agents	sst/opencode	Claude Code	227652	MIT	2026-11-18T04:50:24Z	The open source coding agent.
+agents	Aider-AI/aider	Claude Code	50162	Apache-2.0	2026-05-22T14:02:20Z	aider is AI pair programming in your terminal
+agents	dyad-sh/dyad	Lovable	22315	NOASSERTION	2026-11-17T01:40:05Z	Local, open-source AI app builder for power users ✨ v0 / Lovable / Replit / Bolt alternative 🌟 Star if you like it!
+agents	cline/cline	Cursor	71736	Apache-2.0	2026-11-17T21:45:55Z	Autonomous coding agent as an SDK, IDE extension, or CLI assistant.
+agents	continuedev/continue	Cursor	36507	Apache-2.0	2026-11-16T07:08:52Z	open-source coding agent
+forms	formbricks/formbricks	Typeform	13253	NOASSERTION	2026-11-17T21:29:14Z	The Open Source Qualtrics Alternative
+forms	surveyjs/survey-library	Typeform	4931	MIT	2026-11-17T21:10:06Z	Open-source JavaScript form library for React, Angular, Vue, and plain JavaScript. Render dynamic JSON-driven forms, multi-step form wizards, surveys, quizzes, and other data-entry tools.
+forms	formsmd/formsmd	Typeform	789	Apache-2.0	2025-04-27T11:36:18Z	Developer-first, open source Typeform alternative (formerly known as Blocks.md)
+docs	outline/outline	Notion	41294	NOASSERTION	2026-11-18T04:03:27Z	The fastest knowledge base for growing teams. Beautiful, realtime collaborative, feature packed, and markdown compatible.
+docs	docmost/docmost	Notion	22368	AGPL-3.0	2026-11-18T02:51:42Z	Docmost is an open-source collaborative wiki and documentation software. It is an open-source alternative to Confluence and Notion.
+docs	AppFlowy-IO/AppFlowy	Notion	79113	AGPL-3.0	2026-11-15T11:08:51Z	Bring projects, wikis, and teams together with AI. AppFlowy is the AI collaborative workspace where you achieve more without losing control of your data. The leading open source Notion alternative.
+docs	squidfunk/mkdocs-material	Notion	27627	MIT	2026-11-07T15:40:17Z	Documentation that simply works
+passwords	vaultwarden/vaultwarden	1Password	{"message":"Not Found","documentation_url":"https://docs.github.com/rest/repos/repos#get-a-repository","status":"404"}
+passwords	keepassxreboot/keepassx	1Password	30040	NOASSERTION	2026-11-17T13:46:05Z	KeePassXC is a cross-platform community-driven port of the Windows application “KeePass Password Safe”.
+workflows	n8n-io/n8n	Zapier	210910	NOASSERTION	2026-11-18T04:52:08Z	Fair-code workflow automation platform with native AI capabilities. Combine visual building with custom code, self-host or cloud, 400+ integrations.
+workflows	activepieces/activepieces	Zapier	25593	NOASSERTION	2026-11-18T01:04:22Z	AI Agents & MCPs & AI Workflow Automation • (~400 MCP servers for AI agents) • AI Automation / AI Agent with MCPs • AI Workflows & AI Agents • MCPs for AI Agents
+workflows	kestra-io/kestra	Zapier	30266	Apache-2.0	2026-11-18T03:33:53Z	Orchestrate everything, everywhere. The open-source control plane for workflows across data, infrastructure, business processes and AI agents. Declarative YAML, event-driven, any language, Git-versioned, scalable to millions of executions.
+workflows	windmill-labs/windmill	Zapier	18623	NOASSERTION	2026-11-18T03:36:43Z	Code-first platform for workflows, apps and AI agents, on the fastest self-hostable orchestrator (benchmarked against Airflow, Prefect and Temporal). Business teams build with AI, engineers control what ships. Open-source alternative to Lovable, Retool and n8n.
+apps	appwrite/appwrite	Supabase	58232	BSD-3-Clause	2026-11-18T02:38:47Z	The open-source cloud for agents & devs. Including Auth, Databases, Storage, Functions, Messaging, Hosting, Realtime, WAF and more
+apps	directus/directus	Supabase	38749	NOASSERTION	2026-11-17T21:42:09Z	The flexible backend for all your projects 🐰 Turn your DB into a headless CMS, admin panels, or apps with a custom UI, instant APIs, auth & more.
+apps	pocketbase/pocketbase	Supabase	61583	MIT	2026-10-26T18:07:11Z	Open Source realtime backend in 1 file
+apps	nocodb/nocodb	Airtable	65560	NOASSERTION	2026-11-18T04:19:03Z	🔥 🔥 🔥 A Free & Self-hostable Airtable Alternative
+apps	strapi/strapi	Contentful	73511	NOASSERTION	2026-11-17T20:28:23Z	🚀 Strapi is the leading open-source headless CMS. It’s 100% JavaScript/TypeScript, fully customizable, and developer-first.
+apps	TwentyHQ/twenty	Salesforce	61089	NOASSERTION	2026-11-18T02:31:22Z	The open alternative to Salesforce, designed for AI.
+mailing	listmonk/listmonk	Mailchimp	{"message":"Not Found","documentation_url":"https://docs.github.com/rest/repos/repos#get-a-repository","status":"404"}
+mailing	mailhog/MailHog	Mailchimp	16210	MIT	2024-02-13T18:38:41Z	Web and API based SMTP testing
+mailing	maildev/maildev	Mailchimp	6161	MIT	2026-09-24T13:59:51Z	:mailbox: SMTP Server + Web Interface for viewing and testing emails during development.
+design	excalidraw/excalidraw	Figma	135889	MIT	2026-11-17T22:29:17Z	Virtual whiteboard for sketching hand-drawn like diagrams
+design	penpot/penpot	Figma	62489	MPL-2.0	2026-11-17T23:32:59Z	Penpot: The open-source design platform for Product teams that need scalable collaboration.
+design	tldraw/tldraw	Figma	51469	NOASSERTION	2026-11-18T02:38:15Z	Build infinite canvas apps in React with the tldraw SDK. World's best, top-most agent recommended #1 five star SDK.
+design	medialab/medialab	Canva	{"message":"Not Found","documentation_url":"https://docs.github.com/rest/repos/repos#get-a-repository","status":"404"}
