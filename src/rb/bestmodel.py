@@ -10,6 +10,13 @@ module computes.
 When the API has no data for the intent, it answers with an empty `picks`
 list and the confidence floor it declared. The client reports that floor as
 it came, and reports no pick at all.
+
+Two things come from the source besides the numbers, and both are followed
+here. The `source` of a pick is a path on the source's own site, so it
+becomes a link the reader can open, not a string to guess. And a pool with
+no measurement for the reader's machine is not the end of the answer: it is
+the place where the reader can produce the measurement, so the widget says
+so and says how.
 """
 
 from dataclasses import dataclass
@@ -17,6 +24,18 @@ from dataclasses import dataclass
 import httpx
 
 API_URL = "https://api.bestmodel.run/v1/pick"
+
+# The site the source lives on. The paths the source declares in its
+# `evidence.source` are relative to it.
+SOURCE_SITE = "https://www.bestmodel.run"
+
+# Where the reader goes to measure a machine the pool has not measured.
+# The probe is the door that needs no account: it signs what it measures
+# and uploads it. The capture page is the door for a number that came
+# from somewhere else, which the community then votes on.
+CLI_URL = f"{SOURCE_SITE}/cli"
+CAPTURE_URL = f"{SOURCE_SITE}/submit"
+HARDWARE_URL = f"{SOURCE_SITE}/hardware"
 
 VALID_INTENTS = ("audio", "chat", "image.generate", "vision")
 
@@ -54,6 +73,21 @@ class PickResult:
     snapshot_at: str | None
     picks: tuple[ModelPick, ...]
     confidence_floor: str | None
+
+
+def source_url(source: str | None) -> str | None:
+    """The address of the source's page about a measurement.
+
+    The source declares where each number came from as a path on its own
+    site (`/m/<model-id>?as=agent`). That path is turned into an address
+    the reader can open. A path that is not one of the source's own is
+    not turned into a link: the widget does not guess an address, and it
+    does not send the reader to a host it cannot vouch for.
+    """
+    text = str(source or "").strip()
+    if not text.startswith("/"):
+        return None
+    return SOURCE_SITE + text
 
 
 def _as_float(value: object) -> float | None:

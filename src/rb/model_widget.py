@@ -90,19 +90,26 @@ def intent_label(intent: str) -> str:
 #
 # The key of a machine is the rig key the bestmodel API accepts: the
 # source answers "unknown gpu" when it gets anything else, and it points
-# to its own hardware page for the full list of 185 machines. This is a
-# short list of the ones a person is most likely to have, and the field
-# of memory is still free: the reader can type what their card really
-# has.
+# to its own hardware page for the full list. This is a short list of the
+# ones a person is most likely to have, and the field of memory is still
+# free: the reader can type what their card really has.
+#
+# Every key here is one the pool has actually run on. The list came from
+# the source's own hardware page (the agent view), not from memory: the
+# pool runs on the 48 GB A6000 as a *pair*, so `rtx-a6000-48gb` is not a
+# rig the source knows, and offering it would have sent a request the
+# source answers with a 400 — a machine that looks listed and is not.
 RIGS: tuple[tuple[str, str, float], ...] = (
     ("rtx-3090-24gb", "RTX 3090", 24.0),
     ("rtx-4090-24gb", "RTX 4090", 24.0),
     ("rtx-5090-32gb", "RTX 5090", 32.0),
     ("rtx-3080-12gb", "RTX 3080", 12.0),
     ("rtx-4070-12gb", "RTX 4070", 12.0),
-    ("rtx-a6000-48gb", "RTX A6000", 48.0),
+    ("rtx-3060-12gb", "RTX 3060", 12.0),
+    ("rtx-a6000-48gb-x2", "RTX A6000 (2×)", 96.0),
     ("m4-16gb", "Mac mini M4", 16.0),
     ("m4-pro-24gb", "MacBook Pro M4 Pro", 24.0),
+    ("m5-pro-24gb", "MacBook Pro M5 Pro", 24.0),
     ("cmp-170hx-64gb", "CMP 170HX", 64.0),
 )
 

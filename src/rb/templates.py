@@ -20,7 +20,7 @@ import html
 from typing import TYPE_CHECKING, Any, Mapping, Sequence
 from urllib.parse import quote
 
-from . import model_widget
+from . import bestmodel, model_widget
 
 if TYPE_CHECKING:  # pragma: no cover - imported for the type checkers only.
     from .verdict import SearchResult
@@ -315,6 +315,25 @@ dl.meta dd { margin: 0; overflow-wrap: anywhere; }
 .no-data {
   padding: 1rem 1.15rem; border-radius: var(--radius);
   background: var(--surface-2); border: 1px dashed var(--line); color: var(--muted);
+}
+/* A lacuna do pool: a parte que diz como a lacuna fecha. */
+.measure-cta {
+  margin-top: .9rem; padding: 1.1rem 1.2rem 1.2rem;
+  border: 1px solid var(--line); border-left: 3px solid var(--accent);
+  border-radius: var(--radius); background: var(--surface);
+}
+.measure-cta-title { margin: 0 0 .4rem; font-weight: 700; color: var(--ink); }
+.measure-cta-body { margin: 0 0 .8rem; color: var(--muted); font-size: .92rem; }
+.measure-cta-doors { margin: 0 0 .8rem; padding-left: 1.1rem; }
+.measure-cta-doors li { margin-bottom: .5rem; color: var(--muted); font-size: .9rem; }
+.measure-cta-doors strong { color: var(--ink); }
+.measure-cta-note { margin: 0; color: var(--faint); font-size: .82rem; }
+.measure-cta-cmd {
+  display: inline-block; margin: .2rem 0;
+  padding: .18rem .45rem; border: 1px solid var(--line); border-radius: 4px;
+  background: var(--bg); color: var(--ink);
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  font-size: .82rem;
 }
 
 /* ── footer + toast ─────────────────────────────────────────────────────── */
@@ -2143,6 +2162,79 @@ def _plural(number: int, singular: str, plural: str) -> str:
     return f"{_thousands(number)} {word}"
 
 
+def _source_link(source: object) -> str:
+    """The place the measurement came from, as a link the reader can open.
+
+    The source declares where each number came from as a path on its own
+    site. That path becomes a link. When the source declared no place, the
+    page says so, and when it declared something this module cannot turn
+    into an address, the text is shown as it came — the widget does not
+    invent a destination.
+    """
+    text = str(source or "").strip()
+    if not text:
+        return "sem dado"
+    url = bestmodel.source_url(text)
+    if url is None:
+        return _escape(text)
+    return (
+        f'<a href="{_escape(url)}" target="_blank" rel="noopener">'
+        f"{_escape(text)}</a>"
+    )
+
+
+def _measure_cta(widget: Mapping[str, Any]) -> str:
+    """The way out of a pool that has no measurement for this machine.
+
+    A pool with no number is not the end of the answer: it is the place
+    where the answer can be produced. The reader measures the machine and
+    the number joins the pool, and from then on the page answers for
+    everybody.
+
+    Two doors, and the difference matters. The probe measures the machine
+    and signs what it measured, so the number it publishes is the number
+    it read. The capture page is for a number that came from somewhere
+    else, which the community then weighs.
+
+    The rig of the reader goes with the CTA, in the form the source's own
+    quickstart uses: `benchmark-probe plan --gpu <rig>`. The rig key is
+    the one the reader chose on the form, so the command that comes out
+    of the page is the command for their machine and not for another one.
+    """
+    rig = str(widget.get("rig") or "")
+    command = (
+        f'<code class="measure-cta-cmd">benchmark-probe plan --gpu {_escape(rig)}</code>'
+        if rig
+        else ""
+    )
+    return (
+        '<div class="measure-cta">'
+        '<p class="measure-cta-title">O pool ainda não mediu esta máquina.</p>'
+        '<p class="measure-cta-body">A ausência de número aqui não é um '
+        "veredito: é uma lacuna. A resposta existe, e a forma de ela "
+        "aparecer é medindo.</p>"
+        '<ul class="measure-cta-doors">'
+        '<li><strong>Meça e publique.</strong> O probe do bestmodel detecta '
+        "a máquina, roda o modelo e assina o que mediu — o número que entra "
+        "no pool é o número que ele leu. "
+        + command
+        + " "
+        f'<a href="{_escape(bestmodel.CLI_URL)}" target="_blank" '
+        'rel="noopener">bestmodel.run/cli</a>.</li>'
+        '<li><strong>Ou publique um número que você viu.</strong> A página '
+        "de captura guarda a origem, e a comunidade pesa o que foi "
+        "declarado. "
+        f'<a href="{_escape(bestmodel.CAPTURE_URL)}" target="_blank" '
+        'rel="noopener">bestmodel.run/submit</a>.</li>'
+        "</ul>"
+        f'<p class="measure-cta-note">A lista completa das máquinas que o '
+        "pool mediu está em "
+        f'<a href="{_escape(bestmodel.HARDWARE_URL)}" target="_blank" '
+        'rel="noopener">bestmodel.run/hardware</a>.</p>'
+        "</div>"
+    )
+
+
 def _pick_card(pick: Any) -> str:
     """One model of the widget, as a card.
 
@@ -2162,7 +2254,6 @@ def _pick_card(pick: Any) -> str:
     n_runs = getattr(pick, "n_runs", None)
     runs_text = _plural(int(n_runs), "execução", "execuções") if n_runs else "sem dado"
     source = getattr(pick, "source", None)
-    source_text = _escape(source) if source else "sem dado"
     confidence = getattr(pick, "confidence", "") or "sem dado"
 
     bits = getattr(pick, "bits", None)
@@ -2206,7 +2297,7 @@ def _pick_card(pick: Any) -> str:
         + row("Qualidade", _escape(quality_text))
         + row("Evidência", _escape(runs_text))
         + "</dl>"
-        f'<p class="pick-source">fonte: {source_text}</p>'
+        f'<p class="pick-source">fonte: {_source_link(source)}</p>'
         "</div>"
     )
 
@@ -2321,9 +2412,13 @@ def _widget_card(widget: Mapping[str, Any]) -> str:
         cards = "".join(_pick_card(pick) for pick in model_picks)
         widget_table = f'<div class="picks">{cards}</div>'
     else:
+        # A pool with no measurement is a gap, not a verdict. The page
+        # says so, and it says how the gap is closed: the reader measures
+        # the machine, and the number joins the pool.
         widget_table = (
             '<p class="no-data">A API do bestmodel não tem medição para esta '
             "máquina: sem dado, e nenhum número é inventado aqui.</p>"
+            + _measure_cta(widget)
         )
 
     switch = ""
