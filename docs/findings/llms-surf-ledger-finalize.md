@@ -128,14 +128,71 @@ correta: ela mede o comando, não o diretório de produção.
 
 ---
 
-## Por que os dois só apareceram agora
+## Achado 3 — o ledger registra `cost_usd: 0.0` para uma execução que custou US$ 5,67
+
+### O que acontece
+
+A entrada do `spec-02-api-mcp` no ledger tem:
+
+```json
+ "duration_seconds": 1507,
+ "cost_usd": 0.0,
+```
+
+O dispatch consumiu **US$ 5,67** — a cifra está no `cost-state` da sessão do
+Claude Code (`~/.claude/projects/<projeto>/<session>.jsonl`), que o adapter
+`claude-code` grava. O `ledger-finalize.sh` não lê esse arquivo: ele lê o
+`DB_PATH` do CLI ativo, que para o adapter `claude-code` é
+`$HOME/.claude/projects` — **um diretório de JSONL, não um banco SQLite**.
+
+O próprio adapter avisa disso:
+
+```
+# TODO-VERIFICAR: claude CLI não expõe um DB sqlite de sessões (diferente de
+# opencode) — `find $HOME/.claude -iname '*.db'` não encontrou nada; sessões
+# ficam em `$HOME/.claude/projects/*.jsonl`. DB_PATH abaixo aponta para esse
+# diretório só para não deixar a env vazia; scripts em bin/ que fazem query
+# sqlite (bin/new-session.sh, bin/attach.sh) degradam para "?" nas métricas
+# quando o arquivo não é um DB válido — comportamento já previsto nesses scripts,
+# não uma nova degradação silenciosa deste adapter.
+```
+
+Ou seja: a degradação para `"?"` está **prevista** nos scripts que consultam
+sessões. O `cost_usd: 0.0` é a mesma degradação chegando ao ledger como
+**zero** — que é pior que `"?"`, porque zero parece um número medido.
+
+### Consequência
+
+Quem lê o ledger para saber quanto custa um dispatch vê `0.0` e conclui que
+o Anthropic foi de graça. A noite do `repository.best` custou **US$ 10,65**
+(SPEC-01R US$ 2,13 + SPEC-02 US$ 5,67 + SPEC-03 US$ 2,85), e o ledger
+registrou `0.0` nas três.
+
+### Correção
+
+Duas, complementares:
+
+1. **No `ledger-finalize.sh`**: quando `DB_PATH` apontar para um diretório de
+   JSONL (adapter claude-code), ler o `cost-state` da sessão mais recente
+   daquele `task_name` e usar o `totalCostUSD`. O `claude` grava o
+   `session_id` no log do runner, então o cruzamento é possível.
+2. **No ledger**: quando o custo não puder ser lido, gravar `null` (ou `"?"`),
+   **nunca `0.0`**. Um `0.0` é uma afirmação; um `null` é a ausência dela.
+
+A opção 2 é a mais importante e a mais barata: ela troca um número falso por
+uma ausência verdadeira. A regra do dono é exatamente essa — número sem
+comando é invenção.
+
+---
+
+## Por que os três só apareceram agora
 
 Os dois são **silenciosos**: o dispatch termina com "✅ Despachado", o log
 mostra o modelo trabalhando, o código aparece no repo, e o único sinal é o
 ledger vazio — que só se nota quando alguém vai procurar a entrada depois.
 Nenhum dos dois imprime erro no console do `dispatch.sh`.
 
-A noite do `repository.best` pegou os dois porque o oráculo do `repository.best`
+A noite do `repository.best` pegou os três. Os dois primeiros porque o oráculo do `repository.best`
 é **relativo ao repo-alvo** (`bash bin/oracle.sh core`, com o script dentro do
 repo). Uma spec cujo oráculo é absoluto — `/caminho/absoluto/oracle.sh` — não
 sofperia o achado 2. O achado 1 não tem contorno.
