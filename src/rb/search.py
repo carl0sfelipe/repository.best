@@ -214,6 +214,11 @@ def search_intents(
     topics, saas_replaced, category). A repo that was archived or whose last
     push is older than the staleness window scores lower but is never hidden.
 
+    Ties on the score are broken by popularity (stars, descending), and only
+    then alphabetically by full name. The query "heroku alternative to deploy
+    docker apps" matches two PaaS repositories with the same score of 1.000,
+    and the alphabetical tie-break would put the less used one first.
+
     Returns a `SearchResult` whose `candidates` are the scored repositories
     sorted by score, best first.
     """
@@ -225,7 +230,7 @@ def search_intents(
         score, matched_terms = _score(repo, terms, reference)
         scored.append(_to_candidate(repo, score, matched_terms))
 
-    scored.sort(key=lambda c: (-c.score, c.full_name))
+    scored.sort(key=lambda c: (-c.score, -c.stars, c.full_name))
     result = classify(query, scored, match_threshold, fusion_threshold)
     return SearchResult(
         query=result.query,

@@ -2,6 +2,8 @@
 
 import dataclasses
 
+import pytest
+
 from rb.verdict import Candidate, SearchResult, classify
 
 
