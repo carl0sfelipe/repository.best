@@ -2,6 +2,13 @@
 
 Data: 2026-11-18. Branch: `feat/painel-maturidade`. Onde: `~/Projects/github/repository.best`.
 
+> **A parte do inglês tem handoff próprio:** [`docs/HANDOFF-i18n.md`](HANDOFF-i18n.md).
+> A internacionalização foi especificada, instrumentada e portada (o
+> instrumento `bin/extract-i18n.py`, o portão no `bin/oracle.sh` e a
+> `docs/specs/SPEC-04-i18n.md`), e o despacho morreu num 429 da conta sem
+> escrever código. A seção "O que falta: o inglês" abaixo descreve o
+> estado anterior a esse trabalho e foi superada pelo handoff novo.
+
 ## Onde a coisa parou
 
 O pedido do dono foi: em partes, focar na independência de tokens, tirar o

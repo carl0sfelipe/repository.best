@@ -614,6 +614,10 @@ if [ "$STAGE" = "i18n" ] || [ "$STAGE" = "all" ]; then
   # code and not the content of the catalog.
   "$PY" bin/extract-i18n.py --gate || fail "the English page still shows Portuguese"
 
+  # The second language is an addition, never a rewrite: the page in
+  # Portuguese reads exactly as it read before the translation.
+  "$PY" bin/check-i18n-pt.py || fail "the Portuguese reading changed"
+
   "$PY" - <<'PYLANG' || exit 1
 import sys
 sys.path.insert(0, "src")
