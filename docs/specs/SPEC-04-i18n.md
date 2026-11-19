@@ -242,6 +242,27 @@ site de outro: ele **não** ganha o link de troca. As demais funções recebem
 
 ## 6. O que fazer
 
+### 6.0 A ordem do trabalho (leia isto antes de começar)
+
+O arquivo `src/rb/templates.py` tem 3136 linhas e a lista de frases a traduzir
+tem 183 entradas. Um despacho anterior desta mesma tarefa gastou 27 turnos
+lendo e pensando e **não escreveu arquivo nenhum** antes de a janela de uso da
+conta estourar. A lição é operacional, não de conteúdo:
+
+1. **Escreva o arquivo antes de ter tudo lido.** Comece pela seção 6.1
+   (o catálogo em `src/rb/i18n.py`), que é um dicionário: dá para escrever
+   entrada por entrada, sem precisar do resto da página na cabeça.
+2. **A lista de trabalho já está medida.** A instrumentação existe e não
+   precisa ser reinventada: rode `.venv/bin/python bin/extract-i18n.py --literals`
+   para a lista de frases a traduzir e `--leaks` para o que ainda escapa em
+   português. As duas saídas são o painel do trabalho.
+3. **Um arquivo por vez, e o oráculo depois de cada.** `bash bin/oracle.sh all`
+   é lento (roda a suíte inteira). Para o passo a passo, use os dois comandos
+   do ponto 2 e a suíte; o oráculo completo roda no fim.
+4. **Se o orçamento apertar, deixe o trabalho escrito.** Um arquivo meio
+   terminado no disco vale mais do que um plano na cabeça: o próximo despacho
+   encontra o arquivo e termina. Nada de segurar a edição para o fim.
+
 ### 6.1 O catálogo (`src/rb/i18n.py`)
 
 1. **Toda frase de prosa da página entra no catálogo.** A chave é o literal
