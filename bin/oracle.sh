@@ -16,8 +16,8 @@ cd "$(dirname "$0")/.."
 
 STAGE="${1:-core}"
 case "$STAGE" in
-  core|api|all) ;;
-  *) echo "unknown stage: $STAGE (core|api|all)" >&2; exit 3 ;;
+  core|api|all|i18n) ;;
+  *) echo "unknown stage: $STAGE (core|api|all|i18n)" >&2; exit 3 ;;
 esac
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
@@ -602,6 +602,71 @@ with TestClient(create_app()) as client:
 print("ok: the comparison of two repositories answers")
 PYCOMPARE
   rm -rf "$MATURITY_DIR"
+fi
+
+# ── 9. the site answers in the language of the reader ───────────────────────
+if [ "$STAGE" = "i18n" ] || [ "$STAGE" = "all" ]; then
+  test -f bin/extract-i18n.py || fail "bin/extract-i18n.py missing"
+
+  # The English reading of the pages has no Portuguese left in it, and the
+  # numbers and the dates follow the language of the reader. The pages are
+  # rendered with controlled data, so what is measured is the text of the
+  # code and not the content of the catalog.
+  "$PY" bin/extract-i18n.py --gate || fail "the English page still shows Portuguese"
+
+  "$PY" - <<'PYLANG' || exit 1
+import sys
+sys.path.insert(0, "src")
+try:
+    from fastapi.testclient import TestClient
+except Exception as exc:
+    print(f"FAIL: cannot import fastapi TestClient: {exc}", file=sys.stderr)
+    sys.exit(1)
+from rb.api import create_app
+
+with TestClient(create_app()) as client:
+    default = client.get("/")
+    if default.status_code != 200:
+        print(f"FAIL: / returned {default.status_code}", file=sys.stderr)
+        sys.exit(1)
+    if '<html lang="pt-BR">' not in default.text:
+        print("FAIL: the page without a language is not pt-BR", file=sys.stderr)
+        sys.exit(1)
+    # The link that changes the language is in both readings.
+    if "lang=en" not in default.text:
+        print("FAIL: the Portuguese page has no link to the English one",
+              file=sys.stderr)
+        sys.exit(1)
+
+    english = client.get("/", params={"lang": "en"})
+    if english.status_code != 200:
+        print(f"FAIL: /?lang=en returned {english.status_code}", file=sys.stderr)
+        sys.exit(1)
+    if '<html lang="en">' not in english.text:
+        print("FAIL: the page asked for English does not answer in English",
+              file=sys.stderr)
+        sys.exit(1)
+    if "lang=pt" not in english.text:
+        print("FAIL: the English page has no link to the Portuguese one",
+              file=sys.stderr)
+        sys.exit(1)
+
+    # The choice of the reader stays: the cookie carries it to the next page.
+    again = client.get("/unanswered", cookies={"rb_lang": "en"})
+    if '<html lang="en">' not in again.text:
+        print("FAIL: the cookie does not carry the language of the reader",
+              file=sys.stderr)
+        sys.exit(1)
+
+    # A language that does not exist is not a crash: the page answers in
+    # the default language.
+    unknown = client.get("/", params={"lang": "xx"})
+    if unknown.status_code != 200 or '<html lang="pt-BR">' not in unknown.text:
+        print("FAIL: an unknown language does not fall back to the default",
+              file=sys.stderr)
+        sys.exit(1)
+print("ok: the page answers in the language of the reader")
+PYLANG
 fi
 
 ok "repository.best oracle [$STAGE]: all checks green"
