@@ -27,7 +27,7 @@ def thresholds() -> tuple[float, float]:
 
 
 def test_catalog_loads_the_real_seed(catalog: Catalog) -> None:
-    assert len(catalog.repos) == 70
+    assert len(catalog.repos) == 72
     assert catalog.fetched_at == "2026-11-18T04:57:10+00:00"
 
 
@@ -154,7 +154,7 @@ def test_search_is_deterministic(catalog: Catalog, thresholds: tuple[float, floa
 
 def test_labeled_queries_are_present() -> None:
     payload = json.loads(LABELED_PATH.read_text(encoding="utf-8"))
-    assert len(payload["rows"]) == 59
+    assert len(payload["rows"]) == 61
 
 
 BOOKMARKS = {
@@ -177,11 +177,13 @@ BOOKMARKS = {
     "syv-ai/HyperQwen",
     "Zagitta/gpu-unlock",
     "cobanov/PS5LM",
+    "Leonxlnx/cinetic",
+    "algorithmicsuperintelligence/optillm",
 }
 
 
 def test_bookmark_imports_keep_github_metadata_and_provenance(catalog: Catalog) -> None:
-    """The nineteen bookmark repositories carry real GitHub fields plus the
+    """The bookmark repositories carry real GitHub fields plus the
     cataloguing metadata, and the original fifty-one stay untouched."""
     by_name = {repo["full_name"]: repo for repo in catalog.repos}
     assert BOOKMARKS <= set(by_name)

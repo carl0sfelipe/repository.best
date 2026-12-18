@@ -133,6 +133,20 @@
       "status_ativo": "ativo",
       "descricao_curta": "Port do llama.cpp para rodar modelos GGUF nativamente em um PlayStation 5 com jailbreak.",
       "post_url": "https://x.com/i/status/2110503258997346342"
+    },
+    "Leonxlnx/cinetic": {
+      "origem": "bookmark-x",
+      "data_catalogacao": "2026-12-18",
+      "status_ativo": "ativo",
+      "descricao_curta": "Skill open source de motion design e vídeos de lançamento a partir de código para agentes de programação (Codex, Claude Code), gerando roteiro, animação, áudio e código editável.",
+      "post_url": "https://x.com/i/status/2133970550858916310"
+    },
+    "algorithmicsuperintelligence/optillm": {
+      "origem": "bookmark-x",
+      "data_catalogacao": "2026-12-18",
+      "status_ativo": "ativo",
+      "descricao_curta": "Proxy de inferência compatível com a API da OpenAI com 20+ técnicas de test-time compute (Best-of-N, MCTS, MoA, CePO) para elevar em 2–10x a acurácia de LLMs sem fine-tuning.",
+      "post_url": "https://x.com/i/status/2133737363767726555"
     }
   }
 }
