@@ -8,6 +8,7 @@ of the element, for whoever wants the raw figure.
 from .i18n import is_english
 
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+MONTHS_PT = ("jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez")
 
 
 def br_number(value: object) -> str:
@@ -123,3 +124,11 @@ def date_time(value: object) -> str:
 def month(value: object) -> str:
     """A month in the language of the reader."""
     return en_month(value) if is_english() else br_month(value)
+
+
+def month_name(value: object) -> str:
+    """The short name of the month of an ISO date, in the language of the reader."""
+    english = _month_name(str(value or ""))
+    if is_english() or not english:
+        return english
+    return MONTHS_PT[MONTHS.index(english)]

@@ -20,7 +20,7 @@ import html
 from typing import TYPE_CHECKING, Any, Mapping, Sequence
 from urllib.parse import quote
 
-from . import bestmodel, model_widget, numbers
+from . import bestmodel, charts, model_widget, numbers
 from .i18n import category_label, is_english, language_urls, t
 
 if TYPE_CHECKING:  # pragma: no cover - imported for the type checkers only.
@@ -64,7 +64,7 @@ STYLE = """
     --faint: #6d7684;
     --line: #262c37;
     --accent: #748ffc;
-    --series-2: #ffa94d;
+    --series-2: #f0883e;
     --accent-ink: #0d0f14;
     --accent-soft: #1c2333;
     --ok: #38d9a9;
@@ -391,71 +391,126 @@ pre {
   background: var(--warn-soft); color: var(--warn);
   border-color: color-mix(in srgb, var(--warn) 28%, transparent);
 }
-.facts {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(7.2rem, 1fr));
-  gap: .55rem; margin: .9rem 0 1.35rem;
+.maturity > .muted { margin: .1rem 0 0; }
+/* The four questions: one number each, and the shape of its last year. */
+.asks { display: grid; grid-template-columns: repeat(4, 1fr); gap: .8rem; margin: 1.1rem 0; }
+.ask {
+  display: flex; flex-direction: column; gap: .35rem; padding: 1.05rem 1.1rem;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  color: var(--ink); text-decoration: none;
 }
-.fact {
-  background: var(--surface-2); border: 1px solid var(--line);
-  border-radius: var(--radius-sm); padding: .55rem .7rem;
+.ask:hover { border-color: var(--accent); text-decoration: none; }
+.ask:focus-visible, .tc-plot:focus-visible, .ranges button:focus-visible, .chartset .chip:focus-visible,
+.maturity summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ask .q { font-size: .84rem; color: var(--muted); }
+.ask .v { font-size: 1.55rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; }
+.ask .delta { font-size: .84rem; letter-spacing: 0; margin-left: .45rem; color: var(--muted); white-space: nowrap; }
+.ask .delta.up { color: var(--ok); }
+.ask .delta.down { color: var(--danger); }
+.ask .d { font-size: .8rem; line-height: 1.4; color: var(--muted); }
+.ask .spark { height: 30px; } .ask .meter { margin: 11px 0; }
+.spark { width: 100%; display: block; overflow: visible; }
+.meter { display: block; height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--tone, var(--accent)) 20%, transparent); overflow: hidden; }
+.meter i { display: block; height: 100%; min-width: 2px; border-radius: 999px; background: var(--tone, var(--accent)); }
+.meter[data-tone="ok"] { --tone: var(--ok); } .meter[data-tone="warn"] { --tone: var(--warn); } .meter[data-tone="danger"] { --tone: var(--danger); }
+/* The raw counts: a line of reference, not a wall of boxes. */
+.facts { display: flex; flex-wrap: wrap; gap: .7rem 1.9rem; margin: 0 0 1.2rem; padding: .2rem .1rem; }
+.facts dt { font-size: .78rem; color: var(--muted); }
+.facts dd { margin: 0; font-weight: 600; }
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
+.tile {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  padding: 1.2rem 1.25rem; min-width: 0; scroll-margin-top: 5rem;
 }
-.fact .k {
-  display: block; font-size: .72rem; text-transform: uppercase;
-  letter-spacing: .06em; color: var(--faint);
+.tile--wide { grid-column: 1 / -1; }
+.tile h3 { margin: 0 0 .3rem; font-size: 1.05rem; }
+.tile h4, .chart h3 { margin: 0 0 .2rem; font-size: .9rem; }
+.insight, .cap { font-size: .86rem; line-height: 1.5; color: var(--muted); margin: 0 0 .9rem; }
+.pair section { margin: 0; padding: 0; min-width: 0; }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.8rem; }
+.stack { display: grid; gap: 1.5rem; margin-top: .7rem; } .stack .insight { margin: .6rem 0 0; }
+.split { display: flex; justify-content: space-between; gap: 1rem; font-size: .88rem; margin: .55rem 0 .35rem; }
+.split b { font-size: 1.15rem; margin-right: .2rem; }
+.ranges { display: inline-flex; padding: 3px; margin: 0 0 1.1rem; background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; }
+.ranges button {
+  font: inherit; font-size: .82rem; font-weight: 600; min-height: 32px; padding: 0 .95rem; cursor: pointer;
+  border: 0; border-radius: 999px; background: transparent; color: var(--muted);
 }
-.fact .v { display: block; font-size: 1.12rem; font-weight: 700; letter-spacing: -.02em; }
-.signals {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(13.5rem, 1fr));
-  gap: .6rem; margin-top: .7rem;
+.ranges button:hover { color: var(--ink); }
+.ranges button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+[data-ranges].js [data-off] { display: none; }
+/* A chart over time. The marks stretch; the text is HTML and does not. */
+.tc { padding: 1.4rem 0 2.5rem 3rem; position: relative; }
+.tc-plot { position: relative; height: 190px; touch-action: pan-y; border-radius: 4px; cursor: crosshair; }
+.tc-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.tc-grid { position: absolute; left: 0; right: 0; border-top: 1px solid var(--line); }
+.tc-grid b { position: absolute; right: 100%; top: 0; transform: translateY(-50%); padding-right: .55rem; white-space: nowrap; }
+.tc-grid b, .tc-x span, .tc-mark { font: 500 .74rem/1 inherit; font-family: inherit; font-size: .74rem; line-height: 1; font-weight: 500; font-style: normal; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tc-x { position: relative; height: 0; }
+.tc-x span { position: absolute; top: .6rem; transform: translateX(-50%); white-space: nowrap; text-align: center; line-height: 1.3; }
+.tc-x [data-edge="start"] { transform: none; margin-left: -.2rem; } .tc-x [data-edge="end"] { transform: translateX(-85%); }
+path.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+path.s1 { stroke: var(--accent); } path.s2 { stroke: var(--series-2); }
+path.area { fill: var(--accent); opacity: .1; }
+.tc-dot { position: absolute; width: 10px; height: 10px; margin: 0 0 -5px -5px; border-radius: 50%; border: 2px solid var(--surface); background: var(--accent); }
+.tc-dot.s2, .tc-legend .s2 { background: var(--series-2); }
+.tc-bars { position: absolute; inset: 0; display: flex; gap: 2px; align-items: flex-end; } .tc-bars--dense { gap: 1px; }
+.tc-bars s { flex: 1 1 0; height: 100%; display: flex; align-items: flex-end; justify-content: center; text-decoration: none; }
+.tc-bars u { width: 100%; max-width: 24px; min-height: 1px; border-radius: 3px 3px 0 0; background: var(--accent); }
+.tc-bars .off u { background: color-mix(in srgb, var(--accent) 45%, var(--surface)); }
+.tc-bars .running u { background: color-mix(in srgb, var(--accent) 22%, var(--surface)); box-shadow: inset 0 0 0 1px var(--accent); }
+.tc-bars s.at u { background: var(--ink); }
+.tc-mark { position: absolute; transform: translate(-50%, -.4rem); color: var(--ink); }
+.tc-mark[data-edge="start"] { transform: translate(0, -.4rem); } .tc-mark[data-edge="end"] { transform: translate(-85%, -.4rem); }
+.tc-cross { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--muted); pointer-events: none; }
+.tc-tip {
+  position: absolute; z-index: 5; top: -.6rem; pointer-events: none; min-width: 8.5rem; padding: .5rem .7rem;
+  background: var(--surface-2); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius-sm);
+  box-shadow: var(--shadow); font-size: .8rem; line-height: 1.45; white-space: nowrap;
 }
-.signal {
-  background: var(--surface-2); border: 1px solid var(--line);
-  border-radius: var(--radius-sm); padding: .65rem .8rem;
-}
-.signal .k { display: block; font-size: .78rem; color: var(--muted); }
-.signal .v {
-  display: flex; align-items: baseline; gap: .35rem;
-  font-size: 1.28rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.25;
-}
-.signal .v .trend { font-size: .9rem; }
-.signal .v .trend.up { color: var(--ok); }
-.signal .v .trend.down { color: var(--danger); }
-.signal .v .trend.flat { color: var(--faint); }
-.signal .d { display: block; font-size: .79rem; color: var(--muted); }
-.signal .src { display: block; font-size: .72rem; color: var(--faint); margin-top: .2rem; }
-.charts { display: grid; gap: 1.4rem; margin-top: 1.5rem; }
-.chart h4 { margin: 0 0 .2rem; font-size: .95rem; }
-.chart .cap { font-size: .8rem; color: var(--muted); margin: 0 0 .6rem; }
-.chart .sample-note { font-size: .78rem; color: var(--faint); margin: .55rem 0 0; }
-.chart .insight {
-  margin: .7rem 0 0; padding: .55rem .75rem; font-size: .84rem; line-height: 1.45;
-  color: var(--ink); background: var(--accent-soft);
-  border: 1px solid color-mix(in srgb, var(--accent) 18%, transparent);
-  border-radius: var(--radius-sm);
-}
-.chartset { margin-top: 1.6rem; }
-.chartset .chips { display: flex; gap: .4rem; flex-wrap: wrap; margin: 0 0 1.1rem; }
+.tc-tip[hidden], .tc-cross[hidden] { display: none; }
+.tc-tip b { font-size: .98rem; } .tc-tip div { color: var(--muted); } .tc-tip small { display: block; color: var(--muted); }
+.tc-tip i, .tc-legend i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: .45rem; vertical-align: middle; background: var(--accent); }
+.tc-tip i.s2 { background: var(--series-2); }
+.tc-legend { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; margin: 0; font-size: .84rem; }
+.maturity summary, .tc-table summary { cursor: pointer; font-size: .8rem; color: var(--muted); width: fit-content; padding: .25rem 0; }
+.maturity summary:hover, .tc-table summary:hover { color: var(--ink); }
+.tc-table > div { max-height: 17rem; overflow: auto; border: 1px solid var(--line); border-radius: var(--radius-sm); margin: .3rem 0 .6rem; }
+.tc-table table { font-size: .82rem; } .tc-table th, .tc-table td { padding: .35rem .7rem; }
+.tc-table tbody th { font-weight: 500; text-align: left; } .tc-table td { text-align: right; font-variant-numeric: tabular-nums; }
+.tc-table small { color: var(--muted); } .tc-table .cap { margin: .2rem 0 .4rem; }
+.checks { list-style: none; margin: 0 0 .9rem; padding: 0; display: grid; gap: .75rem; }
+.checks li { display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr) 2.8rem; gap: .1rem .8rem; align-items: center; font-size: .88rem; }
+.checks b { text-align: right; font-variant-numeric: tabular-nums; } .checks b small { color: var(--muted); font-weight: 500; }
+.checks .why { grid-column: 1 / -1; font-size: .78rem; color: var(--muted); }
+.checks-rest { font-size: .84rem; color: var(--muted); margin: 0 0 .5rem; } .checks-rest b { color: var(--ink); font-weight: 600; }
+.sources { margin-top: 1rem; } .sources td, .sources th { font-size: .82rem; }
+.charts { display: grid; gap: 1.4rem; }
+.chartset { margin-top: 1rem; padding: 1.2rem 1.25rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.chartset .chips { display: flex; gap: .4rem; flex-wrap: wrap; }
 .chartset .chip {
-  font-family: inherit; font-size: .8rem; font-weight: 600; cursor: pointer;
-  padding: .32rem .78rem; border-radius: 999px;
+  font-family: inherit; font-size: .82rem; font-weight: 600; cursor: pointer; min-height: 32px;
+  padding: 0 .85rem; border-radius: 999px;
   border: 1px solid var(--line); background: var(--surface-2); color: var(--muted);
 }
 .chartset .chip:hover { border-color: var(--accent); color: var(--ink); }
-.chartset .chip[aria-pressed="true"] {
-  background: var(--accent); color: var(--accent-ink); border-color: transparent;
-}
-.chartset .chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chartset .chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
 .chartset .chart[hidden] { display: none; }
+@media (max-width: 60rem) { .asks { grid-template-columns: repeat(2, 1fr); } .tiles, .pair { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 40rem) {
+  .asks { gap: .55rem; } .ask { padding: .8rem .85rem; } .ask .v { font-size: 1.22rem; } .ask .delta { display: block; margin: .15rem 0 0; }
+  .tile, .chartset { padding: 1rem; } .tc-plot { height: 165px; } .tc-x [data-minor] { display: none; }
+  .checks li { grid-template-columns: minmax(0, 1fr) 6rem 2.6rem; }
+}
 .checklist { list-style: none; margin: .3rem 0 0; padding: 0; display: grid; gap: .4rem; }
 .checklist li { display: flex; align-items: baseline; gap: .6rem; font-size: .92rem; }
 .checklist .mark { font-weight: 700; width: 1rem; text-align: center; }
 .checklist li.yes .mark { color: var(--ok); }
 .checklist li.no .mark { color: var(--faint); }
 .checklist li.no .what { color: var(--faint); }
-svg.chart-svg { width: 100%; height: auto; display: block; }
 .legend { display: flex; gap: 1rem; flex-wrap: wrap; font-size: .76rem; color: var(--muted); margin-top: .45rem; }
 .legend .sw { display: inline-block; width: .65rem; height: .65rem; border-radius: 3px; margin-right: .3rem; vertical-align: -1px; }
-.panel-note { font-size: .78rem; color: var(--faint); margin: 1.1rem 0 0; }
+.panel-note { font-size: .78rem; color: var(--muted); margin: 1.1rem 0 0; }
 .compare-check { display: flex; align-items: flex-start; padding-top: .15rem; }
 .compare-check input { width: 1rem; height: 1rem; accent-color: var(--accent); cursor: pointer; }
 .compare-bar { display: flex; gap: .8rem; align-items: center; flex-wrap: wrap; margin-top: .9rem; }
@@ -471,6 +526,7 @@ svg.chart-svg { width: 100%; height: auto; display: block; }
 .compare-form label { font-size: .82rem; font-weight: 600; color: var(--muted); }
 .compare-form select { width: 100%; }
 .compare-head { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); margin-top: 1.4rem; }
+.compare-head .compare-card { margin-top: 0; }
 .compare-card h3 { margin: 0 0 .35rem; font-size: 1rem; word-break: break-word; }
 .compare-card h3 a { text-decoration: none; }
 .compare-actions { margin-top: .9rem; }
@@ -478,7 +534,9 @@ svg.chart-svg { width: 100%; height: auto; display: block; }
 .compare-table td { text-align: right; font-variant-numeric: tabular-nums; }
 .compare-table td.lead { color: var(--ok); font-weight: 700; }
 .compare-table td.ratio { color: var(--faint); font-size: .82rem; }
-.compare-table thead th { font-size: .74rem; text-transform: uppercase; letter-spacing: .04em; color: var(--faint); }
+.compare-table th[scope="row"] { text-transform: none; letter-spacing: 0; font-size: .9rem; }
+.compare-table thead th { font-size: .82rem; text-transform: none; letter-spacing: 0; color: var(--muted); }
+.compare-table thead th + th { text-align: right; }
 .widget-section { margin-top: 2.2rem; }
 /* A parte de IA local é uma seção como outra: a pergunta é forte, mas a
    página não grita. O vermelho dizia "cuidado"; o que a seção diz é
@@ -542,13 +600,17 @@ svg.chart-svg { width: 100%; height: auto; display: block; }
 .intent-switch a:hover { text-decoration: none; border-color: var(--accent); }
 
 @media (max-width: 40rem) {
+  /* One line for the brand and one for the menu, which slides sideways. */
+  header.top .shell { flex-direction: column; align-items: stretch; gap: .2rem; padding-top: .55rem; padding-bottom: .35rem; }
+  nav.top-nav { margin: 0 -.4rem; flex-wrap: nowrap; overflow-x: auto; gap: 0; scrollbar-width: none; }
+  nav.top-nav { justify-content: space-between; }
+  nav.top-nav a { white-space: nowrap; font-size: .82rem; padding-left: .4rem; padding-right: .4rem; }
   .search { flex-direction: column; }
   .search .btn { width: 100%; }
   .score { min-width: 5rem; }
   dl.meta { grid-template-columns: 1fr; gap: .1rem; }
   dl.meta dt { margin-top: .5rem; }
   .cand { flex-direction: column; gap: .6rem; }
-  .facts { grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr)); }
 }
 """
 
@@ -650,6 +712,92 @@ SCRIPT = """
     apply(start.getAttribute('data-chart'), start);
   });
 
+  // The range of the stars: one view at a time.
+  document.querySelectorAll('[data-ranges]').forEach(function (box) {
+    var buttons = box.querySelectorAll('[data-range]');
+    if (!buttons.length) { return; }
+    box.classList.add('js');
+    buttons.forEach(function (button) {
+      button.addEventListener('click', function () {
+        buttons.forEach(function (one) { one.setAttribute('aria-pressed', one === button ? 'true' : 'false'); });
+        box.querySelectorAll('[data-view]').forEach(function (view) {
+          view.toggleAttribute('data-off', view.getAttribute('data-view') !== button.getAttribute('data-range'));
+        });
+      });
+    });
+  });
+
+  // The readout of a chart: the nearest date under the pointer, or the one
+  // the arrow keys choose. The same numbers are in the table below it.
+  document.querySelectorAll('[data-tc]').forEach(function (chart) {
+    var data = JSON.parse(chart.getAttribute('data-tc'));
+    var plot = chart.querySelector('.tc-plot');
+    var tip = chart.querySelector('.tc-tip');
+    var cross = chart.querySelector('.tc-cross');
+    var bars = chart.querySelectorAll('.tc-bars s');
+    var at = -1;
+    var hide = function () {
+      tip.hidden = cross.hidden = true;
+      if (bars[at]) { bars[at].classList.remove('at'); }
+      at = -1;
+    };
+    var show = function (index) {
+      if (index === at) { return; }
+      if (bars[at]) { bars[at].classList.remove('at'); }
+      at = index;
+      var row = data.rows[index];
+      tip.textContent = '';
+      var when = document.createElement('div');
+      when.textContent = row[1];
+      tip.appendChild(when);
+      row[2].forEach(function (value, number) {
+        var line = document.createElement('div');
+        if (data.names.length > 1) {
+          var key = document.createElement('i');
+          key.className = 's' + (number + 1);
+          line.appendChild(key);
+        }
+        var strong = document.createElement('b');
+        strong.textContent = value;
+        strong.style.color = 'var(--ink)';
+        line.appendChild(strong);
+        line.appendChild(document.createTextNode(' ' + data.names[number]));
+        tip.appendChild(line);
+      });
+      if (row[3]) {
+        var note = document.createElement('small');
+        note.textContent = row[3];
+        tip.appendChild(note);
+      }
+      tip.hidden = false;
+      if (bars[index]) { bars[index].classList.add('at'); } else { cross.hidden = false; cross.style.left = row[0] + '%'; }
+      var x = row[0] / 100 * plot.clientWidth;
+      var left = x + 14 + tip.offsetWidth > plot.clientWidth ? x - 14 - tip.offsetWidth : x + 14;
+      tip.style.left = Math.max(-40, left) + 'px';
+    };
+    var follow = function (event) {
+      var box = plot.getBoundingClientRect();
+      var x = (event.clientX - box.left) / box.width * 100;
+      var best = 0;
+      data.rows.forEach(function (row, index) {
+        if (Math.abs(row[0] - x) < Math.abs(data.rows[best][0] - x)) { best = index; }
+      });
+      show(best);
+    };
+    plot.addEventListener('pointermove', follow);
+    plot.addEventListener('pointerdown', follow);
+    plot.addEventListener('pointerleave', function (event) { if (event.pointerType === 'mouse') { hide(); } });
+    plot.addEventListener('blur', hide);
+    plot.addEventListener('keydown', function (event) {
+      var last = data.rows.length - 1;
+      var next = { ArrowLeft: at < 0 ? last : at - 1, ArrowRight: at < 0 ? 0 : at + 1, Home: 0, End: last }[event.key];
+      if (event.key === 'Escape') { hide(); return; }
+      if (next === undefined) { return; }
+      event.preventDefault();
+      show(Math.max(0, Math.min(last, next)));
+    });
+  });
+
   // The form of the machine: choosing a rig writes its memory in the
   // field, so the reader only has to correct it when their card is not
   // the full one.
@@ -721,6 +869,13 @@ def _field(item: Any, key: str) -> str:
     if isinstance(item, Mapping):
         return str(item.get(key) or "")
     return str(getattr(item, key, "") or "")
+
+
+def _license_text(spdx: object) -> str:
+    """The license in words. NOASSERTION is GitHub saying it did not recognize it."""
+    if not spdx:
+        return t("sem licença declarada")
+    return t("licença não identificada") if spdx == "NOASSERTION" else str(spdx)
 
 
 def _catalog_badges(item: Any) -> str:
@@ -1006,7 +1161,7 @@ def render_home(
 def _candidate_card(candidate: Any, summary: Mapping[str, Any] | None = None) -> str:
     """One ranked candidate as a card."""
     license_spdx = getattr(candidate, "license_spdx", None)
-    license_text = license_spdx if license_spdx else t("sem licença declarada")
+    license_text = _license_text(license_spdx)
     matched = getattr(candidate, "matched_terms", ()) or ()
     score = float(getattr(candidate, "score", 0.0) or 0.0)
     percent = max(0.0, min(100.0, round(score * 100)))
@@ -1219,431 +1374,6 @@ def render_search(
     )
 
 
-def _svg_activity(weeks: Sequence[int]) -> str:
-    """The commits of each of the last weeks, as bars.
-
-    The last four weeks are the accent color: they are the period the
-    panel compares with the four weeks before them.
-    """
-    if not weeks:
-        return ""
-    width = 660.0
-    height = 132.0
-    top = 24.0
-    bottom = 26.0
-    plot = height - top - bottom
-    count = len(weeks)
-    gap = 2.0
-    bar = (width - gap * (count - 1)) / count
-    peak = max(weeks) or 1
-    floor = height - bottom
-
-    parts = [
-        f'<svg class="chart-svg" viewBox="0 0 {width:.0f} {height:.0f}'
-        '" role="img" aria-label="'
-        f'{t("Commits por semana nas últimas {count} semanas", count=count)}">',
-        f'<line x1="0" y1="{floor:.1f}" x2="{width:.1f}" y2="{floor:.1f}" '
-        'stroke="var(--line)" stroke-width="1" />',
-        '<text x="0" y="12" font-size="10" fill="var(--faint)">'
-        f'{t("pico de {peak} commits numa semana", peak=peak)}</text>',
-    ]
-    for index, value in enumerate(weeks):
-        x = index * (bar + gap)
-        height_of_bar = (value / peak) * plot
-        y = floor - height_of_bar
-        recent = index >= count - 4
-        color = "var(--accent)" if recent else "var(--muted)"
-        opacity = 0.3 + 0.7 * (value / peak if peak else 0)
-        parts.append(
-            f'<rect x="{x:.1f}" y="{y:.1f}" width="{bar:.1f}" height="'
-            f'{max(height_of_bar, 0.9):.1f}" rx="1.5" fill="{color}" opacity="{opacity:.2f}'
-            f'"><title>{t("{value} commits", value=value)}</title></rect>'
-        )
-    parts.append(
-        f'<text x="0" y="{height - 8}" font-size="10" fill="var(--faint)">{t("mais antigo")}'
-        '</text>'
-    )
-    parts.append(
-        f'<text x="{width:.0f}" y="{height - 8}'
-        f'" font-size="10" fill="var(--faint)" text-anchor="end">{t("mais recente")}</text>'
-    )
-    parts.append("</svg>")
-    return "".join(parts)
-
-
-def _svg_merged(months: Sequence[Mapping[str, Any]]) -> str:
-    """The pull requests merged in each month, as bars."""
-    if not months:
-        return ""
-    width = 660.0
-    height = 176.0
-    top = 26.0
-    bottom = 34.0
-    plot = height - top - bottom
-    count = len(months)
-    gap = 14.0
-    bar = (width - gap * (count - 1)) / count
-    peak = max((int(item.get("count") or 0) for item in months), default=0) or 1
-    floor = height - bottom
-
-    parts = [
-        f'<svg class="chart-svg" viewBox="0 0 {width:.0f} {height:.0f}'
-        '" role="img" aria-label="'
-        f'{t("Pull requests mesclados por mês nos últimos {count} meses", count=count)}">',
-        f'<line x1="0" y1="{floor:.1f}" x2="{width:.1f}" y2="{floor:.1f}" '
-        'stroke="var(--line)" stroke-width="1" />',
-    ]
-    for index, item in enumerate(months):
-        value = int(item.get("count") or 0)
-        x = index * (bar + gap)
-        height_of_bar = (value / peak) * plot
-        y = floor - height_of_bar
-        partial = bool(item.get("partial"))
-        color = "var(--warn)" if partial else "var(--accent)"
-        month = str(item.get("month") or "")
-        short = f"{month[5:7]}/{month[2:4]}" if len(month) >= 7 else month
-        parts.append(
-            f'<rect x="{x:.1f}" y="{y:.1f}" width="{bar:.1f}" height="'
-            f'{max(height_of_bar, 0.9):.1f}" rx="2" fill="{color}" opacity="'
-            f'{0.45 if partial else 0.9:.2f}"><title>'
-            f'{t("{value} PRs mesclados em {month}", value=value, month=month)}</title></rect>'
-        )
-        parts.append(
-            f'<text x="{x + bar / 2:.1f}" y="{max(y - 5, 11):.1f}" font-size="9.5" '
-            f'fill="var(--muted)" text-anchor="middle">{value}</text>'
-        )
-        parts.append(
-            f'<text x="{x + bar / 2:.1f}" y="{height - 12}" font-size="9.5" '
-            f'fill="var(--faint)" text-anchor="middle">{_escape(short)}</text>'
-        )
-    parts.append("</svg>")
-    return "".join(parts)
-
-
-def _svg_merge_time(months: Sequence[Mapping[str, Any]]) -> str:
-    """The median time from the opening to the merge of a pull request.
-
-    One point per month, in hours. The volume of PRs says how much
-    code moved; this says how fast the project answers its own
-    contributors, which is a different question.
-    """
-    points = [
-        (
-            str(item.get("month") or ""),
-            float(item.get("median")),
-            bool(item.get("sampled")),
-            int(item.get("sample") or 0),
-        )
-        for item in months
-        if item.get("median") is not None
-        # The month in progress is left out: it holds only the pull
-        # requests merged so far, which are the fast ones.
-        and not item.get("partial")
-    ]
-    if len(points) < 2:
-        return ""
-    width = 660.0
-    height = 150.0
-    top = 26.0
-    bottom = 30.0
-    plot = height - top - bottom
-    left = 30.0
-    usable = width - 2 * left
-    highest = max(hours for _, hours, _, _ in points) or 1.0
-    sampled_here = [point for point in points if point[2]]
-    sample_size = max((point[3] for point in sampled_here), default=0)
-
-    coordinates: list[tuple[float, float]] = []
-    for index, (_, hours, _, _) in enumerate(points):
-        x = left + index * usable / (len(points) - 1)
-        y = top + plot - (hours / highest) * (plot - 22)
-        coordinates.append((x, y))
-
-    parts = [
-        f'<svg class="chart-svg" viewBox="0 0 {width:.0f} {height:.0f}'
-        f'" role="img" aria-label="{t("Tempo mediano até o merge, por mês")}">',
-        f'<line x1="{left:.1f}" y1="{top + plot:.1f}" x2="{width - left:.1f}" '
-        f'y2="{top + plot:.1f}" stroke="var(--line)" stroke-width="1" />',
-        f'<polyline fill="none" stroke="var(--accent)" stroke-width="2" '
-        f'points="{" ".join(f"{x:.1f},{y:.1f}" for x, y in coordinates)}" />',
-    ]
-    for index, ((x, y), (month, hours, sampled, _sample)) in enumerate(
-        zip(coordinates, points)
-    ):
-        short = f"{month[5:7]}/{month[2:4]}" if len(month) >= 7 else month
-        label = f"{_decimal(hours)} h"
-        # A month with more merged pull requests than one search answer
-        # holds is measured on a sample. The point is hollow, so the line
-        # is not read as more precise than it is.
-        paint = (
-            'fill="none" stroke="var(--accent)" stroke-width="1.6"'
-            if sampled
-            else 'fill="var(--accent)"'
-        )
-        title = t("mediana de {label} em {month}", label=label, month=month)
-        if sampled:
-            title += f' {t("— medida numa amostra de {sample} PRs", sample=_thousands(_sample))}'
-        parts.append(
-            f'<circle cx="{x:.1f}" cy="{y:.1f}" r="3.5" {paint}>'
-            f"<title>{_escape(title)}</title></circle>"
-        )
-        if index in (0, len(points) - 1) or index % 3 == 0:
-            parts.append(
-                f'<text x="{x:.1f}" y="{max(y - 8, 11):.1f}" font-size="9.5" '
-                f'fill="var(--muted)" text-anchor="middle">{label}</text>'
-            )
-        parts.append(
-            f'<text x="{x:.1f}" y="{height - 10}" font-size="9.5" '
-            f'fill="var(--faint)" text-anchor="middle">{_escape(short)}</text>'
-        )
-    parts.append(
-        f'<text x="4" y="{top + 4:.1f}" font-size="9.5" fill="var(--faint)">'
-        f"{_decimal(highest)} h</text>"
-    )
-    if sampled_here:
-        legend = (
-            f'<circle cx="{{cx:.1f}}" cy="{{cy:.1f}}" r="3.5" fill="none" stroke="var(--accent)" stroke-width="1.6" /><text x="{{tx:.1f}}" y="{{ty:.1f}}" font-size="9.5" fill="var(--faint)">'
-            f'{t("medida numa amostra de {sample_size} PRs", sample_size=_thousands(sample_size))}'
-            '</text>'
-        ).format(
-            cx=width - left - 178,
-            cy=top - 8,
-            tx=width - left - 168,
-            ty=top - 5,
-        )
-        parts.append(legend)
-    parts.append("</svg>")
-    return "".join(parts)
-
-
-def _svg_compare(series: Sequence[Mapping[str, Any]]) -> str:
-    """Two series in one chart, on the same scale.
-
-    The point of a comparison is the scale: two charts side by side,
-    each with its own maximum, do not compare anything.
-    """
-    if len(series) < 2:
-        return ""
-    values_all: list[float] = []
-    for entry in series:
-        for value in entry.get("values") or []:
-            if value is not None:
-                values_all.append(float(value))
-    if not values_all:
-        return ""
-    width = 660.0
-    height = 200.0
-    top = 28.0
-    bottom = 36.0
-    left = 46.0
-    plot = height - top - bottom
-    usable = width - left - 20.0
-    highest = max(values_all) or 1.0
-
-    parts = [
-        f'<svg class="chart-svg" viewBox="0 0 {width:.0f} {height:.0f}'
-        f'" role="img" aria-label="{t("Comparação de duas séries")}">',
-    ]
-    # The grid and the scale, shared by both series.
-    for step in (0.0, 0.5, 1.0):
-        y = top + plot - step * plot
-        parts.append(
-            f'<line x1="{left:.1f}" y1="{y:.1f}" x2="{width - 12:.1f}" '
-            f'y2="{y:.1f}" stroke="var(--line)" stroke-width="1" />'
-        )
-        label = f"{highest * step:.0f}"
-        parts.append(
-            f'<text x="{left - 8:.1f}" y="{y + 3:.1f}" font-size="10" '
-            f'fill="var(--faint)" text-anchor="end">{label}</text>'
-        )
-
-    for entry in series:
-        values = [v for v in (entry.get("values") or []) if v is not None]
-        if not values:
-            continue
-        color = str(entry.get("color") or "var(--accent)")
-        points = []
-        for index, value in enumerate(values):
-            x = (
-                left + index * usable / (len(values) - 1)
-                if len(values) > 1
-                else left + usable / 2
-            )
-            y = top + plot - (float(value) / highest) * plot
-            points.append((x, y))
-        parts.append(
-            f'<polyline fill="none" stroke="{color}" stroke-width="2" '
-            f'points="{" ".join(f"{x:.1f},{y:.1f}" for x, y in points)}" />'
-        )
-        for (x, y), value in zip(points, values):
-            parts.append(
-                f'<circle cx="{x:.1f}" cy="{y:.1f}" r="3" fill="{color}">'
-                f"<title>{_escape(entry.get('label') or '')}: "
-                f"{_escape(value)}</title></circle>"
-            )
-
-    # The labels of the x axis, taken from the first series.
-    labels = [str(label) for label in (series[0].get("labels") or [])]
-    if labels:
-        step = max(1, len(labels) // 6)
-        # The last label is always written, but only when it does not sit
-        # on top of the one before it.
-        last = len(labels) - 1
-        drawn = [index for index in range(0, len(labels), step)]
-        if last not in drawn:
-            if last - drawn[-1] < step * 0.7:
-                drawn.pop()
-            drawn.append(last)
-        for index in drawn:
-            label = labels[index]
-            if not label:
-                continue
-            x = (
-                left + index * usable / (len(labels) - 1)
-                if len(labels) > 1
-                else left + usable / 2
-            )
-            parts.append(
-                f'<text x="{x:.1f}" y="{height - 12:.1f}" font-size="10" '
-                f'fill="var(--faint)" text-anchor="middle">{_escape(label)}</text>'
-            )
-
-    # The legend: which line is which.
-    legend_x = left
-    for entry in series:
-        color = str(entry.get("color") or "var(--accent)")
-        parts.append(
-            f'<circle cx="{legend_x + 4:.1f}" cy="{top - 12:.1f}" r="4" '
-            f'fill="{color}" />'
-        )
-        parts.append(
-            f'<text x="{legend_x + 14:.1f}" y="{top - 8:.1f}" font-size="10.5" '
-            f'fill="var(--muted)">{_escape(entry.get("label") or "")}</text>'
-        )
-        legend_x += 22 + len(str(entry.get("label") or "")) * 6
-    parts.append("</svg>")
-    return "".join(parts)
-
-
-def _svg_concentration(concentration: Mapping[str, Any]) -> str:
-    """How the work is spread between the biggest contributor and the rest.
-
-    One bar, in two pieces. It answers the question a person asks before
-    adopting a tool: if the person who wrote most of it leaves, does the
-    project stop?
-    """
-    share = concentration.get("share")
-    if share is None:
-        return ""
-    share = max(0.0, min(100.0, float(share)))
-    width = 660.0
-    height = 74.0
-    left = 4.0
-    usable = width - 2 * left
-    bar_height = 26.0
-    top = 8.0
-    first = usable * share / 100.0
-    second = usable - first
-    who = str(concentration.get("top_contributor") or t("o maior contribuidor"))
-    share_label = str(concentration.get("share_label") or "")
-    others_label = str(concentration.get("others_label") or "")
-
-    parts = [
-        f'<svg class="chart-svg" viewBox="0 0 {width:.0f} {height:.0f}'
-        '" role="img" aria-label="'
-        f'{t("Concentração do trabalho: {share_label}% de {who}", share_label=share_label, who=who)}'
-        '">',
-        f'<rect x="{left:.1f}" y="{top:.1f}" width="{first:.1f}" height="{bar_height}" '
-        'rx="6" fill="var(--accent)" />',
-    ]
-    if second > 0.5:
-        parts.append(
-            f'<rect x="{left + first:.1f}" y="{top:.1f}" width="{second:.1f}" '
-            f'height="{bar_height}" rx="6" fill="var(--surface-2)" '
-            'stroke="var(--line)" stroke-width="1" />'
-        )
-    parts.append(
-        f'<text x="{left:.1f}" y="{top + bar_height + 18:.1f}" font-size="11" '
-        f'fill="var(--ink)">{_escape(who)}: {_escape(share_label)}%</text>'
-    )
-    parts.append(
-        f'<text x="{left + first:.1f}" y="{top + bar_height + 18:.1f}'
-        '" font-size="11" fill="var(--muted)">'
-        f'{t("os outros: {others_label}%", others_label=_escape(others_label))}</text>'
-    )
-    parts.append(
-        f'<text x="{left:.1f}" y="{top + bar_height + 34:.1f}'
-        f'" font-size="10" fill="var(--faint)">{t("participação no total de commits")}</text>'
-    )
-    parts.append("</svg>")
-    return "".join(parts)
-
-
-def _svg_backlog(backlog: Mapping[str, Any]) -> str:
-    """The queue of pull requests against the rhythm of the merges.
-
-    Two bars in the same unit. The one on the left is what waits for a
-    review today; the one on the right is what the project closes in a
-    month. The reader compares them.
-    """
-    open_count = backlog.get("open")
-    per_month = backlog.get("per_month")
-    if not open_count or not per_month:
-        return ""
-    width = 660.0
-    height = 150.0
-    top = 30.0
-    bottom = 34.0
-    plot = height - top - bottom
-    baseline = top + plot
-    highest = max(float(open_count), float(per_month)) or 1.0
-    bars = [
-        (
-            t("abertos hoje"),
-            float(open_count),
-            str(backlog.get("open_label") or ""),
-            "var(--warn)",
-        ),
-        (
-            t("mesclados por mês"),
-            float(per_month),
-            str(backlog.get("per_month_label") or ""),
-            "var(--accent)",
-        ),
-    ]
-    gap = 90.0
-    bar_width = (width - 2 * gap) / len(bars)
-
-    parts = [
-        f'<svg class="chart-svg" viewBox="0 0 {width:.0f} {height:.0f}'
-        '" role="img" aria-label="'
-        f'{t("Pull requests abertos hoje contra pull requests mesclados por mês")}">',
-        f'<line x1="{gap / 2:.1f}" y1="{baseline:.1f}" x2="{width - gap / 2:.1f}" '
-        f'y2="{baseline:.1f}" stroke="var(--line)" stroke-width="1" />',
-    ]
-    for index, (label, value, value_label, color) in enumerate(bars):
-        bar_height = (value / highest) * (plot - 12)
-        x = gap / 2 + index * (bar_width + gap)
-        y = baseline - bar_height
-        parts.append(
-            f'<rect x="{x:.1f}" y="{y:.1f}" width="{bar_width:.1f}" '
-            f'height="{bar_height:.1f}" rx="6" fill="{color}">'
-            f"<title>{_escape(label)}: {_escape(value_label)}</title></rect>"
-        )
-        parts.append(
-            f'<text x="{x + bar_width / 2:.1f}" y="{max(y - 8, 12):.1f}" '
-            f'font-size="13" fill="var(--ink)" text-anchor="middle">'
-            f"{_escape(value_label)}</text>"
-        )
-        parts.append(
-            f'<text x="{x + bar_width / 2:.1f}" y="{height - 12:.1f}" '
-            f'font-size="10.5" fill="var(--faint)" text-anchor="middle">'
-            f"{_escape(label)}</text>"
-        )
-    parts.append("</svg>")
-    return "".join(parts)
-
-
 def _community_list(files: Sequence[Mapping[str, Any]]) -> str:
     """The files the project keeps, as a checklist.
 
@@ -1663,220 +1393,18 @@ def _community_list(files: Sequence[Mapping[str, Any]]) -> str:
     return f'<ul class="checklist">{"".join(items)}</ul>'
 
 
-def _svg_scorecard(checks: Sequence[Mapping[str, Any]]) -> str:
-    """The checks of the OpenSSF Scorecard, as horizontal bars.
-
-    Each check is a number from 0 to 10 that the OpenSSF gave. A check
-    that could not run comes back as -1 and is drawn as a dash: it is
-    the absence of an answer, not a zero.
-    """
-    if not checks:
-        return ""
-    row = 19.0
-    width = 660.0
-    top = 10.0
-    bottom = 22.0
-    height = top + len(checks) * row + bottom
-    label_width = 150.0
-    value_width = 34.0
-    usable = width - label_width - value_width - 16
-
-    parts = [
-        f'<svg class="chart-svg" viewBox="0 0 {width:.0f} {height:.0f}'
-        f'" role="img" aria-label="{t("Verificações do OpenSSF Scorecard")}">'
-    ]
-    for index, check in enumerate(checks):
-        y = top + index * row
-        name = str(check.get("name") or "")
-        reason = str(check.get("reason") or "")
-        score = check.get("score")
-        try:
-            value = int(score)
-        except (TypeError, ValueError):
-            value = -1
-        if value < 0:
-            parts.append(
-                f'<text x="0" y="{y + 12:.1f}" font-size="10.5" fill="var(--faint)">'
-                f"{_escape(name)}</text>"
-            )
-            parts.append(
-                f'<text x="{label_width + usable + 16:.1f}" y="{y + 12:.1f}" '
-                f'font-size="10.5" fill="var(--faint)">—</text>'
-            )
-            parts.append(
-                '<title>'
-                f'{t("{name}: o OpenSSF não conseguiu avaliar esta verificação", name=_escape(name))}'
-                '</title>'
-            )
-            continue
-        bar = max(2.0, (value / 10.0) * usable)
-        color = (
-            "var(--ok)" if value >= 7
-            else "var(--warn)" if value >= 4
-            else "var(--danger)"
-        )
-        parts.append(
-            f'<text x="0" y="{y + 12:.1f}" font-size="10.5" fill="var(--muted)">'
-            f"{_escape(name)}</text>"
-        )
-        parts.append(
-            f'<rect x="{label_width:.1f}" y="{y + 3:.1f}" width="{usable:.1f}" '
-            f'height="9" rx="2" fill="var(--line)" />'
-        )
-        parts.append(
-            f'<rect x="{label_width:.1f}" y="{y + 3:.1f}" width="{bar:.1f}'
-            f'" height="9" rx="2" fill="{color}"><title>'
-            f'{t("{name}: {value} de 10 — {reason}", name=_escape(name), value=value, reason=_escape(reason))}'
-            '</title></rect>'
-        )
-        parts.append(
-            f'<text x="{label_width + usable + 10:.1f}" y="{y + 12:.1f}" '
-            f'font-size="10.5" fill="var(--ink)">{value}</text>'
-        )
-    parts.append(
-        f'<text x="0" y="{height - 6:.1f}" font-size="9.5" fill="var(--faint)">'
-        f'{t("0 = a prática não existe · 10 = a prática existe e é verificada")}</text>'
-    )
-    parts.append("</svg>")
-    return "".join(parts)
-
-
-def _svg_stars(points: Sequence[Mapping[str, Any]]) -> str:
-    """The accumulated star count, as a line.
-
-    When the API of the star history was read, the points are the sum of
-    the stars of each week since the beginning of the project. When it
-    was not, the points are the ones the directory measured itself, one
-    per collection.
-    """
-    if len(points) < 2:
-        return ""
-    width = 660.0
-    height = 130.0
-    top = 26.0
-    bottom = 30.0
-    plot = height - top - bottom
-    values = [int(point.get("stars") or 0) for point in points]
-    highest = max(values) or 1
-    left = 24.0
-    usable = width - 2 * left
-
-    coordinates: list[tuple[float, float]] = []
-    for index, value in enumerate(values):
-        x = left + (index * usable / (len(values) - 1) if len(values) > 1 else usable / 2)
-        # The axis starts at zero: a curve that starts at the lowest
-        # point would turn a small growth into a steep line.
-        y = top + plot - (value / highest) * (plot - 22)
-        coordinates.append((x, y))
-
-    parts = [
-        f'<svg class="chart-svg" viewBox="0 0 {width:.0f} {height:.0f}'
-        f'" role="img" aria-label="{t("Curva de estrelas do repositório")}">',
-        f'<polyline fill="none" stroke="var(--accent)" stroke-width="2" '
-        f'points="{" ".join(f"{x:.1f},{y:.1f}" for x, y in coordinates)}" />',
-    ]
-    # A point per week is a lot of points: the circles and the numbers
-    # only appear when the series is short enough to be read.
-    dense = len(points) > 60
-    for index, ((x, y), value) in enumerate(zip(coordinates, values)):
-        label = str(points[index].get("label") or "")
-        last = index == len(points) - 1
-        if not dense or last:
-            parts.append(
-                f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4" fill="var(--accent)"><title>'
-                f'{t("{value} estrelas em {label}", value=_thousands(value), label=label)}'
-                '</title></circle>'
-            )
-        if not dense or last:
-            parts.append(
-                f'<text x="{x:.1f}" y="{max(y - 9, 11):.1f}" font-size="9.5" '
-                f'fill="var(--muted)" text-anchor="middle">{_thousands(value)}</text>'
-            )
-        if index in (0, len(points) - 1):
-            parts.append(
-                f'<text x="{x:.1f}" y="{height - 8}" font-size="9.5" '
-                f'fill="var(--faint)" text-anchor="middle">{_escape(label)}</text>'
-            )
-    parts.append("</svg>")
-    return "".join(parts)
-
-
-def _svg_stars_weekly(weeks: Sequence[Mapping[str, Any]]) -> str:
-    """The stars of each week, as bars.
-
-    The curve says how many stars the project has; this says how fast
-    they come — the difference between a project that grew and one that
-    is still remembered.
-    """
-    if not weeks:
-        return ""
-    width = 660.0
-    height = 130.0
-    top = 22.0
-    bottom = 26.0
-    plot = height - top - bottom
-    values = [int(week.get("stars") or 0) for week in weeks]
-    highest = max(values) or 1
-    left = 24.0
-    usable = width - 2 * left
-    slot = usable / len(weeks)
-    bar = max(2.0, slot * 0.62)
-
-    parts = [
-        f'<svg class="chart-svg" viewBox="0 0 {width:.0f} {height:.0f}'
-        f'" role="img" aria-label="{t("Estrelas por semana")}">'
-    ]
-    # The line of zero, so the bars have something to stand on.
-    parts.append(
-        f'<line x1="{left:.1f}" y1="{top + plot:.1f}" x2="{width - left:.1f}" '
-        f'y2="{top + plot:.1f}" stroke="var(--line)" stroke-width="1" />'
-    )
-    for index, week in enumerate(weeks):
-        value = int(week.get("stars") or 0)
-        height_of_bar = (value / highest) * (plot - 16)
-        x = left + index * slot + (slot - bar) / 2
-        y = top + plot - height_of_bar
-        label = str(week.get("label") or "")
-        parts.append(
-            f'<rect x="{x:.1f}" y="{y:.1f}" width="{bar:.1f}" height="'
-            f'{max(height_of_bar, 1.0):.1f}" rx="1.5" fill="var(--accent)" opacity=".85"><title>'
-            f'{t("{value} estrelas em {label}", value=_thousands(value), label=label)}'
-            '</title></rect>'
-        )
-    # The biggest week, said out loud.
-    if values:
-        biggest = max(range(len(values)), key=lambda index: values[index])
-        x = left + biggest * slot + slot / 2
-        parts.append(
-            f'<text x="{x:.1f}" y="{max(top + plot - (values[biggest] / highest) * (plot - 16) - 6, 11):.1f}" '
-            f'font-size="9.5" fill="var(--muted)" text-anchor="middle">'
-            f"{_thousands(values[biggest])}</text>"
-        )
-    for index in (0, len(weeks) - 1):
-        label = str(weeks[index].get("label") or "")
-        x = left + index * slot + slot / 2
-        parts.append(
-            f'<text x="{x:.1f}" y="{height - 6}" font-size="9.5" '
-            f'fill="var(--faint)" text-anchor="middle">{_escape(label)}</text>'
-        )
-    parts.append("</svg>")
-    return "".join(parts)
-
-
-def _chart_set(charts: Sequence[Mapping[str, Any]]) -> str:
+def _chart_set(blocks: Sequence[Mapping[str, Any]]) -> str:
     """The charts of the panel, with the switcher that chooses one.
 
-    The reader asks a different question of each metric, so the page
-    offers the choice instead of stacking six graphs and letting the
-    reader guess which one matters. The switcher is a row of buttons
-    with a small script; without JavaScript every chart stays on the
-    page, stacked.
+    One metric at a time, with room for two lines. The switcher is a row
+    of buttons with a small script; without JavaScript every chart stays
+    on the page, stacked.
     """
-    if not charts:
+    if not blocks:
         return ""
     chips = []
     panels = []
-    for index, chart in enumerate(charts):
+    for index, chart in enumerate(blocks):
         chart_id = str(chart.get("id") or f"c{index}")
         chips.append(
             f'<button type="button" class="chip" data-chart="{_escape(chart_id)}" '
@@ -1886,16 +1414,12 @@ def _chart_set(charts: Sequence[Mapping[str, Any]]) -> str:
         insight = str(chart.get("insight") or "")
         panels.append(
             f'<div class="chart" data-chart-panel="{_escape(chart_id)}">'
-            f"<h4>{_escape(chart.get('title') or '')}</h4>"
+            f"<h3>{_escape(chart.get('title') or '')}</h3>"
             f'<p class="cap">{_escape(chart.get("caption") or "")}</p>'
             f"{chart.get('svg') or ''}"
             + (f'<p class="insight">{_escape(insight)}</p>' if insight else "")
             + "</div>"
         )
-    chips.append(
-        '<button type="button" class="chip" data-chart="todos" aria-pressed="false">'
-        f'{t("Todos")}</button>'
-    )
     return (
         '<div class="charts chartset" data-chartset>'
         f'<div class="chips">{"".join(chips)}</div>'
@@ -1904,276 +1428,311 @@ def _chart_set(charts: Sequence[Mapping[str, Any]]) -> str:
     )
 
 
+def _details_note(*parts: str) -> str:
+    """How a chart was measured, for who wants to check it."""
+    text = " ".join(part for part in parts if part)
+    if not text:
+        return ""
+    return (
+        f'<details class="tc-table"><summary>{t("Como é medido")}</summary>'
+        f'<p class="cap">{_escape(text)}</p></details>'
+    )
+
+
+def _tile(chart_id: str, title: str, insight: str, body: str, note: str = "", wide: bool = False) -> str:
+    """One block of the dashboard: the title, what the numbers say, the chart."""
+    return (
+        f'<article class="tile{" tile--wide" if wide else ""}" id="{chart_id}">'
+        f"<h3>{_escape(title)}</h3>"
+        + (f'<p class="insight">{_escape(insight)}</p>' if insight else "")
+        + f"{body}{note}</article>"
+    )
+
+
+def _headline_cards(cards: Sequence[Mapping[str, Any]]) -> str:
+    """The four questions of who is about to adopt the project."""
+    html = []
+    for card in cards:
+        delta = card.get("delta") or ""
+        shape = ""
+        if card.get("spark"):
+            shape = charts.sparkline(card["spark"])
+        elif card.get("share") is not None:
+            shape = charts.meter(float(card["share"]), str(card.get("tone") or "accent"))
+        html.append(
+            f'<a class="ask" href="#{_escape(card["target"])}">'
+            f'<span class="q">{_escape(card["question"])}</span>'
+            f'<span class="v">{_escape(card["value"])}'
+            + (
+                f'<small class="delta {_escape(card.get("delta_tone") or "flat")}">{_escape(delta)}</small>'
+                if delta else ""
+            )
+            + f'</span>{shape}<span class="d">{_escape(card["detail"])}</span></a>'
+        )
+    return f'<div class="asks">{"".join(html)}</div>'
+
+
+def _stars_tile(panel: Mapping[str, Any]) -> str:
+    """The stars: the total and the new ones, over a range the reader picks."""
+    curve = panel.get("stars_curve") or {}
+    weekly = panel.get("stars_weekly") or {}
+    points = curve.get("points") or []
+    title = t("Curva de estrelas")
+    note = _details_note(str(curve.get("note") or ""))
+    if len(points) < 2:
+        body = (
+            '<p class="muted small">'
+            f'{t("Estrelas agora: {stars}.", stars=_thousands(points[-1].get("stars") if points else 0))}</p>'
+        )
+        return _tile("estrelas", title, "", body, note, wide=True)
+    if not curve.get("measured"):
+        body = charts.time_chart(
+            [{"name": t("Estrelas"), "points": [(p["at"], p["stars"]) for p in points]}],
+            label=title, period="day", from_zero=False,
+        )
+        return _tile(
+            "estrelas", title, str((panel.get("insights") or {}).get("stars") or ""),
+            body, note, wide=True,
+        )
+
+    weeks = [(str(p["at"]), int(p["added"])) for p in points]
+    total = [(str(p["at"]), int(p["stars"])) for p in points]
+    # A range longer than the project is the whole project, and it says so.
+    ranges = [
+        (key, name, size)
+        for key, name, size in (("1a", t("1 ano"), 52), ("3a", t("3 anos"), 156))
+        if len(points) > size * 1.15
+    ]
+    ranges.append(("tudo", t("Desde o início"), len(points)))
+    start = ranges[-1][0]
+    views = []
+    for key, name, size in ranges:
+        # A bar has to be wide enough to be seen: weeks, then months, then years.
+        period = "week" if size <= 60 else "month" if size <= 270 else "year"
+        gained = weeks[-size:] if period == "week" else charts.added_up(weeks[-size:], period)
+        if period == "month" and size < len(weeks):
+            # The first month of a cut range is a piece of a month.
+            gained = gained[1:]
+        gained_title = {
+            "week": t("Estrelas por semana"),
+            "month": t("Estrelas novas por mês"),
+            "year": t("Estrelas novas por ano"),
+        }[period]
+        shown = total[-size:]
+        views.append(
+            f'<div data-view="{key}"{"" if key == start else " data-off"}>'
+            f'<div class="pair"><section><h4>{t("Total de estrelas")}</h4>'
+            + charts.time_chart(
+                [{"name": t("Estrelas"), "points": shown}],
+                label=f'{t("Total de estrelas")}, {name}', from_zero=size == len(points),
+            )
+            + f'</section><section><h4>{gained_title}</h4>'
+            + charts.time_chart(
+                [{"name": t("Estrelas novas"), "points": gained}],
+                label=f'{t("Estrelas novas")}, {name}', kind="bar",
+                period=period, running=True,
+            )
+            + "</section></div></div>"
+        )
+    buttons = "".join(
+        f'<button type="button" data-range="{key}" aria-pressed="{"true" if key == start else "false"}">'
+        f"{_escape(name)}</button>"
+        for key, name, _ in ranges
+    )
+    switch = (
+        f'<div class="ranges" role="group" aria-label="{t("Período")}">{buttons}</div>'
+        if len(ranges) > 1 else ""
+    )
+    body = f'<div data-ranges>{switch}{"".join(views)}</div>'
+    return _tile("estrelas", title, str(weekly.get("insight") or ""), body, _details_note(
+        str(weekly.get("curve_insight") or ""), str(curve.get("note") or ""),
+    ), wide=True)
+
+
+def _scorecard_list(checks: Sequence[Mapping[str, Any]]) -> str:
+    """The checks of the OpenSSF: the weak ones first, the perfect ones folded.
+
+    A `-1` means the check could not run. It is not a zero, and it has no bar.
+    """
+    weak, strong, unknown = [], [], []
+    for check in checks:
+        score = int(check.get("score") or 0)
+        name = _escape(check.get("name"))
+        if check.get("unknown"):
+            unknown.append(name)
+            continue
+        if score >= 10:
+            strong.append(name)
+            continue
+        tone = "danger" if score < 4 else "warn" if score < 7 else "ok"
+        weak.append(
+            f'<li><span class="what">{name}</span>{charts.meter(score * 10, tone)}'
+            f'<b>{score}<small>/10</small></b>'
+            f'<span class="why" lang="en">{_escape(check.get("reason"))}</span></li>'
+        )
+    out = f'<ul class="checks">{"".join(weak)}</ul>' if weak else ""
+    if strong:
+        out += f'<p class="checks-rest"><b>{t("Nota 10 em:")}</b> {", ".join(strong)}.</p>'
+    if unknown:
+        out += f'<p class="checks-rest"><b>{t("O OpenSSF não conseguiu avaliar:")}</b> {", ".join(unknown)}.</p>'
+    return out
+
+
 def render_maturity(panel: Mapping[str, Any]) -> str:
     """The maturity panel: the numbers that answer "is this project ready?".
 
-    The panel receives plain data, already formatted. It computes
-    nothing: the state, the comparisons and the periods are decided in
-    `rb.maturity`, where the rules are written.
+    It reads from the top down: the state of the project, four questions with
+    their answers, and then the charts that prove them. The panel receives
+    plain data; the rules are in `rb.maturity`.
     """
     state = panel.get("state") or {}
-    facts = panel.get("facts") or []
-    signals = panel.get("signals") or []
-    activity = panel.get("activity") or {}
-    merged = panel.get("merged") or []
-    curve = panel.get("stars_curve") or {}
-
-    facts_html = "".join(
-        '<div class="fact">'
-        f'<span class="k">{_escape(fact.get("label"))}</span>'
-        f'<span class="v">{_escape(fact.get("value"))}</span>'
-        "</div>"
-        for fact in facts
-    )
-
-    signals_html = ""
-    for signal in signals:
-        trend = signal.get("trend")
-        trend_class = {1: "up", -1: "down", 0: "flat"}.get(trend, "")
-        arrow = (
-            f'<span class="trend {trend_class}">{_escape(signal.get("trend_text"))}</span>'
-            if trend is not None
-            else ""
-        )
-        signals_html += (
-            f'<div class="signal"><span class="k">{_escape(signal.get("label"))}'
-            f'</span><span class="v">{_escape(signal.get("value"))}{arrow}</span><span class="d">'
-            f'{_escape(signal.get("detail"))}</span><span class="src">'
-            f'{t("fonte: {source}", source=_escape(signal.get("source")))}</span></div>'
-        )
-
-    charts: list[dict[str, Any]] = []
     insights = panel.get("insights") or {}
+    activity = panel.get("activity") or {}
+    # The newest month comes first in the record; a chart runs the other way.
+    merged = list(reversed(panel.get("merged") or []))
+    tiles = [_stars_tile(panel)]
 
-    activity_svg = _svg_activity(list(activity.get("weeks") or []))
-    if activity_svg:
-        weeks = len(activity.get("weeks") or [])
-        charts.append(
-            {
-                "id": "ritmo",
-                "chip": t("Ritmo do código"),
-                "title": t("Commits por semana"),
-                "caption": (
-                    t("As {weeks} últimas semanas, em commits por semana. As quatro últimas estão destacadas: são o período comparado com as quatro anteriores.", weeks=weeks)
-                ),
-                "svg": activity_svg,
-                "insight": insights.get("activity", ""),
-            }
-        )
+    weeks = list(activity.get("weeks") or [])
+    if weeks:
+        tiles.append(_tile(
+            "ritmo", t("Commits por semana"), insights.get("activity", ""),
+            charts.time_chart(
+                [{"name": "Commits", "points": list(zip(activity["starts"], weeks))}],
+                label=t("Commits por semana"), kind="bar", highlight=4, running=True,
+            ),
+            _details_note(
+                t("As {weeks} últimas semanas. As quatro últimas semanas completas estão em destaque: são elas que a página compara com as quatro anteriores. A semana em andamento fica fora da conta.", weeks=len(weeks))
+            ),
+        ))
 
-    merged_svg = _svg_merged(merged)
-    if merged_svg:
-        charts.append(
-            {
-                "id": "prs",
-                "chip": t("PRs mesclados"),
-                "title": t("Pull requests mesclados por mês"),
-                "caption": (
-                    t("O que a API de busca do GitHub conta como mesclado, mês a mês. O mês em andamento aparece em amarelo: ele ainda não acabou.")
-                ),
-                "svg": merged_svg,
-                "insight": insights.get("merged", ""),
-            }
-        )
+    if merged:
+        tiles.append(_tile(
+            "prs", t("Pull requests mesclados por mês"), insights.get("merged", ""),
+            charts.time_chart(
+                [{"name": t("PRs mesclados"), "points": [(m["month"], m["count"]) for m in merged]}],
+                label=t("Pull requests mesclados por mês"), kind="bar", period="month",
+                running=bool(merged[-1].get("partial")),
+            ) if any(m["count"] for m in merged) else "",
+            _details_note(
+                t("O que a API de busca do GitHub conta como mesclado, mês a mês. O mês em andamento aparece mais claro: ele ainda não acabou.")
+            ),
+        ))
 
-    merge_time_svg = _svg_merge_time(merged)
-    if merge_time_svg:
-        # A month with more merged pull requests than one search answer
-        # holds is measured on a sample. The chart says which months, so
-        # the line is not read as more precise than it is.
-        sampled = [
-            item
-            for item in merged
-            if item.get("sampled") and not item.get("partial")
-        ]
+    closed = [m for m in merged if not m.get("partial")]
+    if len([m for m in closed if m.get("median") is not None]) >= 2:
+        sampled = [m for m in closed if m.get("sampled") and m.get("median") is not None]
         sample_note = ""
         if sampled:
-            months = len(sampled)
-            page_size = panel.get("search_page") or 100
-            sample_note = (
-                '<p class="sample-note">'
-                f'{t("Nos meses fechados com mais de {page_size} PRs mesclados ({months} {deles}), a mediana foi medida numa amostra: a API de busca devolve no máximo {page_size2} pull requests por consulta, e o diretório mede os {page_size3} criados mais recentemente dentro do mês. São os pontos vazados do gráfico.", page_size=_thousands(page_size), months=_thousands(months), deles='dele' if months == 1 else 'deles', page_size2=_thousands(page_size), page_size3=_thousands(page_size))}'
-                '</p>'
-            )
-        charts.append(
-            {
-                "id": "merge",
-                "chip": t("Tempo até o merge"),
-                "title": t("Tempo até o merge"),
-                "caption": (
-                    t("A mediana das horas entre abrir e mesclar um pull request, mês a mês. O volume diz quanto código andou; isto diz quanto o projeto responde a quem contribui. O mês em andamento fica de fora: só tem os PRs já mesclados, que são os rápidos.")
-                ),
-                "svg": merge_time_svg + sample_note,
-                "insight": insights.get("merge_time", ""),
-            }
-        )
+            page_size = _thousands(panel.get("search_page") or 100)
+            sample_note = t("Nos meses fechados com mais de {page_size} PRs mesclados ({months} {deles}), a mediana foi medida numa amostra: a API de busca devolve no máximo {page_size2} pull requests por consulta, e o diretório mede os {page_size3} criados mais recentemente dentro do mês.", page_size=page_size, months=_thousands(len(sampled)), deles=t("dele") if len(sampled) == 1 else t("deles"), page_size2=page_size, page_size3=page_size)
+        # A median of days in hours is a number nobody reads.
+        in_days = max(float(m["median"] or 0) for m in closed) >= 72
+        scale = 24.0 if in_days else 1.0
+        suffix = " d" if in_days else " h"
+        tiles.append(_tile(
+            "merge", t("Tempo até o merge"), insights.get("merge_time", ""),
+            charts.time_chart(
+                [{"name": t("Mediana"), "points": [
+                    (m["month"], None if m.get("median") is None else float(m["median"]) / scale)
+                    for m in closed
+                ]}],
+                label=t("Tempo mediano até o merge, por mês"), period="month",
+                unit=lambda value: f"{_decimal(value)}{suffix}", axis_unit=suffix,
+                notes={
+                    m["month"]: t("medida numa amostra de {sample_size} PRs", sample_size=_thousands(m["sample"]))
+                    for m in sampled
+                },
+            ),
+            _details_note(
+                t("A mediana do tempo entre abrir e mesclar um pull request, mês a mês. O mês em andamento fica de fora: só tem os PRs já mesclados, que são os rápidos."),
+                sample_note,
+            ),
+        ))
 
+    people = []
     concentration = panel.get("concentration") or {}
-    concentration_svg = _svg_concentration(concentration)
-    if concentration_svg:
-        charts.append(
-            {
-                "id": "concentracao",
-                "chip": t("Concentração"),
-                "title": t("Concentração do trabalho"),
-                "caption": (
-                    t("A fatia do maior contribuidor no total de commits. É a pergunta de quem vai adotar a ferramenta: se essa pessoa sair, o projeto para?")
-                ),
-                "svg": concentration_svg,
-                "insight": insights.get("concentration", ""),
-            }
+    if concentration:
+        people.append(
+            f'<div id="concentracao"><div class="split"><span><b>{_escape(concentration["share_label"])}%</b> '
+            f'{_escape(concentration["top_contributor"])}</span><span class="muted">'
+            f'{t("os outros: {others_label}%", others_label=_escape(concentration["others_label"]))}</span></div>'
+            f'{charts.meter(float(concentration["share"]))}'
+            f'<p class="insight">{_escape(insights.get("concentration", ""))}</p></div>'
         )
-
     backlog = panel.get("backlog") or {}
-    backlog_svg = _svg_backlog(backlog)
-    if backlog_svg:
-        charts.append(
-            {
-                "id": "fila",
-                "chip": t("Fila de pull requests"),
-                "title": t("A fila e o ritmo"),
-                "caption": (
-                    t("Quantos pull requests esperam revisão hoje e quantos o projeto mescla em um mês. As duas barras são a mesma coisa em unidades diferentes: o tempo.")
-                ),
-                "svg": backlog_svg,
-                "insight": insights.get("backlog", ""),
-            }
+    if backlog:
+        top = max(float(backlog["open"]), float(backlog["per_month"]))
+        people.append(
+            f'<div id="fila"><div class="split"><span><b>{_escape(backlog["open_label"])}</b> '
+            f'{t("PRs abertos hoje")}</span></div>{charts.meter(float(backlog["open"]) / top * 100, "warn")}'
+            f'<div class="split"><span><b>{_escape(backlog["per_month_label"])}</b> '
+            f'{t("mesclados por mês")}</span></div>{charts.meter(float(backlog["per_month"]) / top * 100)}'
+            f'<p class="insight">{_escape(insights.get("backlog", ""))}</p></div>'
         )
+    if people:
+        tiles.append(_tile("pessoas", t("Quem segura o projeto"), "", f'<div class="stack">{"".join(people)}</div>'))
 
     governance = panel.get("governance") or {}
     checks = governance.get("checks") or []
-    scorecard_svg = _svg_scorecard(checks)
     missing = str(governance.get("missing") or "")
-    if scorecard_svg:
-        caption = (
-            t("As verificações do OpenSSF Scorecard, a varredura semanal que mede a higiene do repositório: proteção do branch, revisão de código, releases assinadas, dependências fixadas.")
-        )
+    caption = t("As verificações do OpenSSF Scorecard, a varredura semanal que mede a higiene do repositório: proteção do branch, revisão de código, releases assinadas, dependências fixadas.")
+    if checks:
         if governance.get("date_label"):
-            caption += f' {t("Resultado de {date_label}.", date_label=governance['date_label'])}'
-        charts.append(
-            {
-                "id": "governanca",
-                "chip": t("Governança"),
-                "title": t("Governança e segurança"),
-                "caption": caption,
-                "svg": scorecard_svg,
-                "insight": str(governance.get("insight") or ""),
-            }
-        )
-
+            caption += f' {t("Resultado de {date_label}.", date_label=governance["date_label"])}'
+        tiles.append(_tile(
+            "governanca", t("Governança e segurança"), str(governance.get("insight") or ""),
+            _scorecard_list(checks), _details_note(caption),
+        ))
     elif missing:
-        # A varredura não alcançou este repositório: a página diz isso, em
-        # vez de esconder o gráfico. Sem número, sem zero — a ausência da
-        # resposta, declarada.
-        charts.append(
-            {
-                "id": "governanca",
-                "chip": t("Governança"),
-                "title": t("Governança e segurança"),
-                "caption": (
-                    t("A varredura semanal do OpenSSF Scorecard mede a higiene do repositório: proteção do branch, revisão de código, releases assinadas, dependências fixadas.")
-                ),
-                "svg": (
-                    '<p class="muted small">'
-                    f"{_escape(missing)}.</p>"
-                ),
-                "insight": "",
-            }
-        )
+        # The scan did not reach this repository: the page says so, instead
+        # of hiding the block. No number, and no zero.
+        tiles.append(_tile(
+            "governanca", t("Governança e segurança"), "",
+            f'<p class="muted small">{_escape(missing[:1].upper() + missing[1:])}.</p>',
+            _details_note(caption),
+        ))
 
     files = governance.get("files") or []
     if files:
         detail = []
         if governance.get("health") is not None:
-            detail.append(
-                t("O GitHub dá {health}% de saúde a este projeto.", health=governance['health'])
-            )
+            detail.append(t("O GitHub dá {health}% de saúde a este projeto.", health=governance["health"]))
         if governance.get("license"):
-            detail.append(t("Licença: {license}.", license=governance['license']))
+            detail.append(t("Licença: {license}.", license=governance["license"]))
         if governance.get("rulesets"):
             detail.append(
-                t("{rulesets_active} de {rulesets} regras de proteção ativas.", rulesets_active=governance['rulesets_active'], rulesets=governance['rulesets'])
+                t("{rulesets_active} de {rulesets} regras de proteção ativas.", rulesets_active=governance["rulesets_active"], rulesets=governance["rulesets"])
             )
-        charts.append(
-            {
-                "id": "comunidade",
-                "chip": t("Saúde do projeto"),
-                "title": t("A saúde do projeto"),
-                "caption": (
-                    t("Os arquivos que o projeto mantém e as regras que ele mesmo criou para proteger o branch principal. É a pergunta de quem quer contribuir: aqui se acha como entrar?")
-                ),
-                "svg": _community_list(files),
-                "insight": " ".join(detail),
-            }
-        )
+        tiles.append(_tile(
+            "comunidade", t("A saúde do projeto"), " ".join(detail), _community_list(files),
+            _details_note(t("Os arquivos que o projeto mantém e as regras que ele mesmo criou para proteger o branch principal. É a pergunta de quem quer contribuir: aqui se acha como entrar?")),
+        ))
 
-    points = curve.get("points") or []
-    weekly = panel.get("stars_weekly") or {}
-    weeks = weekly.get("weeks") or []
-    weekly_svg = _svg_stars_weekly(weeks)
-    if weekly_svg:
-        charts.append(
-            {
-                "id": "estrelas-semana",
-                "chip": t("Estrelas por semana"),
-                "title": t("Estrelas por semana"),
-                "caption": str(weekly.get("note") or ""),
-                "svg": weekly_svg,
-                "insight": str(weekly.get("insight") or ""),
-            }
-        )
-
-    stars_svg = _svg_stars(points)
-    curve_insight = (
-        str(weekly.get("curve_insight") or "") or insights.get("stars", "")
+    facts = "".join(
+        f'<div><dt>{_escape(fact.get("label"))}</dt><dd>{_escape(fact.get("value"))}</dd></div>'
+        for fact in panel.get("facts") or []
     )
-    if stars_svg:
-        charts.append(
-            {
-                "id": "estrelas",
-                "chip": t("Curva de estrelas"),
-                "title": t("Curva de estrelas"),
-                "caption": str(curve.get("note") or ""),
-                "svg": stars_svg,
-                "insight": curve_insight,
-            }
-        )
-    elif points:
-        charts.append(
-            {
-                "id": "estrelas",
-                "chip": t("Curva de estrelas"),
-                "title": t("Curva de estrelas"),
-                "caption": str(curve.get("note") or ""),
-                "svg": (
-                    '<p class="muted small">'
-                    f'{t("Estrelas agora: {stars}.", stars=_escape(points[-1].get("stars")))}</p>'
-                ),
-                "insight": curve_insight,
-            }
-        )
-
-    charts_html = _chart_set(charts)
-
+    signals = "".join(
+        f'<tr><th scope="row">{_escape(signal.get("label"))}</th><td><b>{_escape(signal.get("value"))}</b></td>'
+        f'<td>{_escape(signal.get("detail"))}</td><td><code>{_escape(signal.get("source"))}</code></td></tr>'
+        for signal in panel.get("signals") or []
+    )
     return f"""
-<section>
-<div class="panel">
+<section class="maturity">
 <div class="panel-head">
 <h2>{t("Maturidade do projeto")}</h2>
 <span class="state-pill" data-state="{_escape(state.get("label"))}">{_escape(t(str(state.get("label") or "")))}</span>
 </div>
-<p class="muted small" style="margin:.1rem 0 0">{_escape(state.get("detail"))}</p>
-<div class="facts">{facts_html}</div>
-<h3>{t("Pulso")}</h3>
-<p class="muted small" style="margin:.1rem 0 0">
-{t("Cada indicador traz o período que ele compara. Nenhum deles é uma nota composta: o número e a comparação são a informação.")}
-</p>
-<div class="signals">{signals_html}</div>
-<div class="charts">{charts_html}</div>
+<p class="muted">{_escape(state.get("detail"))}</p>
+{_headline_cards(panel.get("headline") or [])}
+<dl class="facts">{facts}</dl>
+<div class="tiles">{"".join(tiles)}</div>
+<details class="sources"><summary>{t("De onde vem cada número")}</summary>
+<div class="table-wrap"><table><thead><tr><th scope="col">{t("Métrica")}</th><th scope="col">{t("Valor")}</th><th scope="col">{t("O que ele compara")}</th><th scope="col">{t("Fonte")}</th></tr></thead><tbody>{signals}</tbody></table></div>
+</details>
 <p class="panel-note">
 {t("Fonte: API do GitHub, coletada em {collected_label}. Todo número acima é o que a API respondeu; o que ela não respondeu não aparece.", collected_label=_escape(panel.get("collected_label")))}
 </p>
-</div>
 </section>
 """
 
@@ -2497,7 +2056,7 @@ def render_repo(
     topics = repo.get("topics") or ()
     topics_text = ", ".join(str(topic) for topic in topics)
     license_spdx = repo.get("license_spdx")
-    license_text = license_spdx if license_spdx else t("sem licença declarada")
+    license_text = _license_text(license_spdx)
     html_url = repo.get("html_url") or ""
     source_link = (
         f'<a href="{_escape(html_url)}">{_escape(html_url)}</a>' if html_url else t("sem dado")
@@ -2723,174 +2282,69 @@ def render_compare(
             "</tr>"
         )
 
-    charts: list[dict[str, Any]] = []
+    blocks: list[dict[str, Any]] = []
 
-    def series_of(values: Sequence[Any], labels: Sequence[str], color: str, label: str):
-        return {
-            "label": label,
-            "color": color,
-            "values": [None if v is None else float(v) for v in values],
-            "labels": list(labels),
-        }
-
-    weeks_a = list((panel_a.get("activity") or {}).get("weeks") or [])
-    weeks_b = list((panel_b.get("activity") or {}).get("weeks") or [])
-    if weeks_a and weeks_b:
-        count = min(len(weeks_a), len(weeks_b))
-        charts.append(
+    def compare_chart(
+        chart_id: str, title: str, caption: str, points_a: Sequence[Any], points_b: Sequence[Any], **how: Any
+    ) -> None:
+        """Two projects on the same dates and the same scale."""
+        # Only the stretch both have: a project is not behind before it exists.
+        first = max(points_a[0][0], points_b[0][0]) if points_a and points_b else None
+        points_a = [one for one in points_a if first and one[0] >= first]
+        points_b = [one for one in points_b if first and one[0] >= first]
+        if len(points_a) < 2 or len(points_b) < 2:
+            return
+        blocks.append(
             {
-                "id": "commits",
-                "chip": t("Commits por semana"),
-                "title": t("Commits por semana"),
-                "caption": (
-                    t("As 52 últimas semanas de cada projeto, na mesma escala. A linha de cima é o primeiro repositório; a de baixo, o segundo.")
+                "id": chart_id,
+                "chip": title,
+                "title": title,
+                "caption": caption,
+                "svg": charts.time_chart(
+                    [{"name": name_a, "points": points_a}, {"name": name_b, "points": points_b}],
+                    label=title,
+                    **how,
                 ),
-                "svg": _svg_compare(
-                    [
-                        series_of(
-                            weeks_a[-count:],
-                            [""] * count,
-                            "var(--accent)",
-                            name_a,
-                        ),
-                        series_of(
-                            weeks_b[-count:],
-                            [""] * count,
-                            "var(--series-2)",
-                            name_b,
-                        ),
-                    ]
-                ),
-                "insight": "",
             }
         )
 
-    def merged_series(panel: Mapping[str, Any]):
-        items = [
-            item
-            for item in (panel.get("merged") or [])
+    def weeks_of(panel: Mapping[str, Any]) -> list[Any]:
+        activity = panel.get("activity") or {}
+        # The week in progress is a piece of a week.
+        return list(zip(activity.get("starts") or [], activity.get("weeks") or []))[:-1]
+
+    def months_of(panel: Mapping[str, Any], key: str) -> list[Any]:
+        return [
+            (str(item["month"]), item.get(key))
+            for item in reversed(panel.get("merged") or [])
             if not item.get("partial")
         ]
-        return (
-            [float(item.get("count") or 0) for item in items],
-            [str(item.get("label") or "") for item in items],
-        )
 
-    counts_a, labels_a = merged_series(panel_a)
-    counts_b, labels_b = merged_series(panel_b)
-    if counts_a and counts_b:
-        size = min(len(counts_a), len(counts_b))
-        charts.append(
-            {
-                "id": "prs",
-                "chip": t("PRs mesclados"),
-                "title": t("Pull requests mesclados por mês"),
-                "caption": (
-                    t("Quantos pull requests entraram em cada mês, nos dois projetos, na mesma escala.")
-                ),
-                "svg": _svg_compare(
-                    [
-                        series_of(
-                            counts_a[-size:],
-                            labels_a[-size:],
-                            "var(--accent)",
-                            name_a,
-                        ),
-                        series_of(
-                            counts_b[-size:],
-                            labels_b[-size:],
-                            "var(--series-2)",
-                            name_b,
-                        ),
-                    ]
-                ),
-                "insight": "",
-            }
-        )
-
-    def merge_time_series(panel: Mapping[str, Any]):
-        items = [
-            item
-            for item in (panel.get("merged") or [])
-            if not item.get("partial") and item.get("median") is not None
-        ]
-        return (
-            [float(item.get("median")) for item in items],
-            [str(item.get("label") or "") for item in items],
-        )
-
-    times_a, time_labels_a = merge_time_series(panel_a)
-    times_b, time_labels_b = merge_time_series(panel_b)
-    if times_a and times_b:
-        size = min(len(times_a), len(times_b))
-        charts.append(
-            {
-                "id": "merge",
-                "chip": t("Tempo até o merge"),
-                "title": t("Tempo mediano até o merge"),
-                "caption": (
-                    t("As horas entre abrir e mesclar um pull request, mês a mês, nos dois projetos. A linha mais baixa é a que responde mais rápido a quem contribui.")
-                ),
-                "svg": _svg_compare(
-                    [
-                        series_of(
-                            times_a[-size:],
-                            time_labels_a[-size:],
-                            "var(--accent)",
-                            name_a,
-                        ),
-                        series_of(
-                            times_b[-size:],
-                            time_labels_b[-size:],
-                            "var(--series-2)",
-                            name_b,
-                        ),
-                    ]
-                ),
-                "insight": "",
-            }
-        )
-
-    def weekly_stars(panel: Mapping[str, Any]):
+    def stars_of(panel: Mapping[str, Any]) -> list[Any]:
         weeks = (panel.get("stars_weekly") or {}).get("weeks") or []
-        return {str(item.get("week") or ""): int(item.get("stars") or 0) for item in weeks}
+        return [(str(item["week"]), int(item.get("stars") or 0)) for item in weeks][:-1]
 
-    def week_label(week: str) -> str:
-        return _date(week)
-
-    weeks_a = weekly_stars(panel_a)
-    weeks_b = weekly_stars(panel_b)
-    if weeks_a and weeks_b:
-        # The two series are put on the same weeks: the axis is the
-        # calendar, not the position in the list.
-        dates = sorted(set(weeks_a) | set(weeks_b))[-52:]
-        charts.append(
-            {
-                "id": "estrelas",
-                "chip": t("Estrelas por semana"),
-                "title": t("Estrelas por semana"),
-                "caption": (
-                    t("As estrelas de cada semana nos dois projetos, na mesma escala. A fonte é a API de histórico de estrelas do GitHub, a mesma que o star-history.com lê.")
-                ),
-                "svg": _svg_compare(
-                    [
-                        series_of(
-                            [float(weeks_a.get(date, 0)) for date in dates],
-                            [week_label(date) for date in dates],
-                            "var(--accent)",
-                            name_a,
-                        ),
-                        series_of(
-                            [float(weeks_b.get(date, 0)) for date in dates],
-                            [week_label(date) for date in dates],
-                            "var(--series-2)",
-                            name_b,
-                        ),
-                    ]
-                ),
-                "insight": "",
-            }
-        )
+    compare_chart(
+        "estrelas", t("Estrelas por semana"),
+        t("As estrelas de cada semana nos dois projetos, na mesma escala. A fonte é a API de histórico de estrelas do GitHub, a mesma que o star-history.com lê."),
+        stars_of(panel_a), stars_of(panel_b),
+    )
+    compare_chart(
+        "commits", t("Commits por semana"),
+        t("As últimas semanas completas de cada projeto, na mesma escala."),
+        weeks_of(panel_a), weeks_of(panel_b),
+    )
+    compare_chart(
+        "prs", t("Pull requests mesclados por mês"),
+        t("Quantos pull requests entraram em cada mês, nos dois projetos, na mesma escala."),
+        months_of(panel_a, "count"), months_of(panel_b, "count"), period="month",
+    )
+    compare_chart(
+        "merge", t("Tempo mediano até o merge"),
+        t("As horas entre abrir e mesclar um pull request, mês a mês, nos dois projetos. A linha mais baixa é a que responde mais rápido a quem contribui."),
+        months_of(panel_a, "median"), months_of(panel_b, "median"), period="month",
+        unit=lambda value: f"{_decimal(value)} h", axis_unit=" h",
+    )
 
     swap = (
         '<a class="btn btn--ghost" href="'
@@ -2934,7 +2388,7 @@ def render_compare(
 
 <section>
 <h2>{t("Curvas lado a lado")}</h2>
-{_chart_set(charts)}
+{_chart_set(blocks)}
 </section>
 """
     return _layout(

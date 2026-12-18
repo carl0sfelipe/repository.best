@@ -33,7 +33,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
-from . import numbers
+from . import charts, numbers
 from .github import SEARCH_PAGE
 from .i18n import t
 
@@ -383,6 +383,14 @@ def _trend(current: int | None, previous: int | None) -> int | None:
     return 0
 
 
+def _steady(current: float, previous: float) -> bool:
+    """Whether two periods are too close to call it a movement.
+
+    10% or less is noise, and so is a handful: 5 stars after 4 is not a rise.
+    """
+    return abs(current - previous) <= max(4, 0.1 * max(current, previous))
+
+
 def _trend_text(trend: int | None) -> str:
     """The arrow of a trend."""
     if trend is None:
@@ -419,7 +427,7 @@ def state_of(maturity: Maturity) -> tuple[str, str]:
         )
     return (
         "com atividade",
-        f'{t("Push {hoje} e", hoje=t("há {days} dias", days=numbers.number(days)) if days else t("hoje"))}'
+        f'{t("Último push em {date} e", date=numbers.date(maturity.pushed_at))}'
         ' '
         + (
             t("{m} releases em 12 meses.", m=numbers.number(maturity.releases_12m))
@@ -473,12 +481,13 @@ def signals_of(
         )
 
     # The commits of the last four weeks against the four before them.
-    if len(weeks) >= TREND_WEEKS * 2:
-        recent = sum(weeks[-TREND_WEEKS:])
-        previous = sum(weeks[-TREND_WEEKS * 2 : -TREND_WEEKS])
+    if len(weeks) > TREND_WEEKS * 2:
+        closed_weeks = weeks[:-1]
+        recent = sum(closed_weeks[-TREND_WEEKS:])
+        previous = sum(closed_weeks[-TREND_WEEKS * 2 : -TREND_WEEKS])
         signals.append(
             Signal(
-                label=t("Commits nas últimas 4 semanas"),
+                label=t("Commits nas últimas 4 semanas completas"),
                 value=numbers.number(recent),
                 detail=t("as 4 semanas anteriores: {previous}", previous=numbers.number(previous)),
                 trend=_trend(recent, previous),
@@ -620,17 +629,18 @@ def insights_of(
     out: dict[str, str] = {}
 
     # The rhythm of the code: the last four weeks against the four before.
-    if len(weeks) >= TREND_WEEKS * 2:
-        recent = sum(weeks[-TREND_WEEKS:])
-        previous = sum(weeks[-TREND_WEEKS * 2 : -TREND_WEEKS])
-        if recent == previous:
-            movement = t("o ritmo é o mesmo")
+    if len(weeks) > TREND_WEEKS * 2:
+        closed_weeks = weeks[:-1]
+        recent = sum(closed_weeks[-TREND_WEEKS:])
+        previous = sum(closed_weeks[-TREND_WEEKS * 2 : -TREND_WEEKS])
+        if _steady(recent, previous):
+            movement = t("o ritmo é quase o mesmo")
         elif recent > previous:
-            movement = "o ritmo subiu"
+            movement = t("o ritmo subiu")
         else:
-            movement = "o ritmo caiu"
+            movement = t("o ritmo caiu")
         out["activity"] = (
-            t("Nas últimas {trend_weeks} semanas foram {recent} commits; nas {trend_weeks2} anteriores, {previous} — {movement}.", trend_weeks=TREND_WEEKS, recent=numbers.number(recent), trend_weeks2=TREND_WEEKS, previous=numbers.number(previous), movement=movement)
+            t("Nas últimas {trend_weeks} semanas completas foram {recent} commits; nas {trend_weeks2} anteriores, {previous} — {movement}.", trend_weeks=TREND_WEEKS, recent=numbers.number(recent), trend_weeks2=TREND_WEEKS, previous=numbers.number(previous), movement=movement)
         )
 
     # The volume of pull requests, and the month it happened in.
@@ -665,7 +675,7 @@ def insights_of(
         others = 100 - share
         who = maturity.top_contributor or t("o maior contribuidor")
         sentence = (
-            t("{who} responde por {share}% dos commits; os outros {contributors_total} contribuidores respondem pelos outros {others}%.", who=who, share=numbers.decimal(share, 1), contributors_total=numbers.number(maturity.contributors_total or 0), others=numbers.decimal(others, 1))
+            t("{who} responde por {share}% dos commits; os outros {contributors_total} contribuidores respondem pelos outros {others}%.", who=who, share=numbers.decimal(share, 1), contributors_total=numbers.number(max(0, (maturity.contributors_total or 1) - 1)), others=numbers.decimal(others, 1))
         )
         if share >= 40:
             sentence += f' {t("Um projeto assim depende de uma pessoa.")}'
@@ -778,10 +788,7 @@ def _governance_of(scorecard: Any, community: Any) -> dict[str, Any]:
             t("O OpenSSF Scorecard deu {score} de 10 em {date}.", score=numbers.decimal(score, 1), date=numbers.date(scorecard.date))
         )
         if worst:
-            sentence += (
-                ' '
-                f'{t("O que mais pesa para baixo é {lower} ({score}): {reason}.", lower=worst[0]['name'].lower(), score=worst[0]['score'], reason=worst[0]['reason'].rstrip('.'))}'
-            )
+            sentence += " " + t("O ponto mais fraco é {name}, com {score}.", name=worst[0]["name"], score=worst[0]["score"])
         insight = sentence
     elif scorecard is not None and scorecard.missing:
         insight = t(scorecard.missing)
@@ -822,20 +829,22 @@ def _governance_of(scorecard: Any, community: Any) -> dict[str, Any]:
 
 def _stars_insight(weeks: Sequence[Mapping[str, Any]]) -> str:
     """What the stars of the last weeks say about the attention."""
+    # The last week has not finished: counting it would always look like a fall.
+    weeks = weeks[:-1]
     if len(weeks) < TREND_WEEKS * 2:
         return ""
     recent = sum(int(item.get("stars") or 0) for item in weeks[-TREND_WEEKS:])
     previous = sum(
         int(item.get("stars") or 0) for item in weeks[-TREND_WEEKS * 2 : -TREND_WEEKS]
     )
-    if recent == previous:
-        movement = t("a atenção é a mesma")
+    if _steady(recent, previous):
+        movement = t("a atenção é quase a mesma")
     elif recent > previous:
         movement = t("a atenção subiu")
     else:
         movement = t("a atenção caiu")
     return (
-        t("Nas últimas {trend_weeks} semanas o projeto ganhou {recent} estrelas; nas {trend_weeks2} anteriores, {previous} — {movement}.", trend_weeks=TREND_WEEKS, recent=numbers.number(recent), trend_weeks2=TREND_WEEKS, previous=numbers.number(previous), movement=movement)
+        t("Nas últimas {trend_weeks} semanas completas o projeto ganhou {recent} estrelas; nas {trend_weeks2} anteriores, {previous} — {movement}.", trend_weeks=TREND_WEEKS, recent=numbers.number(recent), trend_weeks2=TREND_WEEKS, previous=numbers.number(previous), movement=movement)
     )
 
 
@@ -896,6 +905,70 @@ def _backlog_of(maturity: Maturity, merged: Sequence[Mapping[str, Any]]) -> dict
     }
 
 
+def _headline_of(
+    maturity: Maturity, weeks: Sequence[int], merged: Sequence[Mapping[str, Any]], scorecard: Any
+) -> list[dict[str, Any]]:
+    """The four questions a person asks before adopting a project.
+
+    Each one has one number, and the number is measured. A question without
+    an answer says so: the card stays, so the gap is visible.
+    """
+    cards: list[dict[str, Any]] = []
+
+    closed = list(weeks[:-1])
+    card: dict[str, Any] = {"question": t("O projeto está andando?"), "target": "ritmo", "value": "—",
+                            "detail": t("o GitHub ainda não devolveu os commits por semana")}
+    if len(closed) >= TREND_WEEKS * 2:
+        recent = sum(closed[-TREND_WEEKS:])
+        previous = sum(closed[-TREND_WEEKS * 2 : -TREND_WEEKS])
+        card |= {
+            "value": numbers.number(recent),
+            "detail": t("commits nas últimas 4 semanas completas; nas 4 anteriores, {previous}", previous=numbers.number(previous)),
+            "spark": [sum(closed[i : i + TREND_WEEKS]) for i in range(len(closed) % TREND_WEEKS, len(closed), TREND_WEEKS)],
+        }
+        if previous:
+            change = round((recent - previous) / previous * 100)
+            card["delta"] = f"{'+' if change > 0 else '−' if change < 0 else ''}{numbers.number(abs(change))}%"
+            card["delta_tone"] = "flat" if _steady(recent, previous) else "up" if change > 0 else "down"
+    cards.append(card)
+
+    medians = [float(m["median"]) for m in reversed(merged) if not m["partial"] and m["median"] is not None]
+    card = {"question": t("Responde a quem contribui?"), "target": "merge", "value": "—",
+            "detail": t("sem pull request mesclado nos meses medidos")}
+    if medians:
+        card |= {
+            "value": _duration_text(sorted(medians)[len(medians) // 2]),
+            "detail": t("é o tempo mediano para aceitar um pull request"),
+            "spark": medians,
+        }
+    cards.append(card)
+
+    card = {"question": t("Depende de uma pessoa só?"), "target": "pessoas", "value": "—",
+            "detail": t("o GitHub não devolveu os contribuidores")}
+    if maturity.top_contributor_share is not None:
+        share = maturity.top_contributor_share * 100
+        card |= {
+            "value": f"{numbers.decimal(share, 1)}%",
+            "detail": t("dos commits são de {top_contributor}", top_contributor=maturity.top_contributor or t("o maior contribuidor")),
+            "share": share,
+            "tone": "warn" if share >= 40 else "accent",
+        }
+    cards.append(card)
+
+    card = {"question": t("Segue práticas de segurança?"), "target": "governanca", "value": "—",
+            "detail": t("o OpenSSF ainda não examinou este repositório")}
+    score = scorecard.score if scorecard is not None else None
+    if score is not None:
+        card |= {
+            "value": t("{score} de 10", score=numbers.decimal(score, 1)),
+            "detail": t("na varredura do OpenSSF de {date}", date=numbers.date(scorecard.date)),
+            "share": score * 10,
+            "tone": "danger" if score < 4 else "warn" if score < 7 else "ok",
+        }
+    cards.append(card)
+    return cards
+
+
 # The rows of the comparison table: what is compared, and which way is
 # better. A row without a direction only says which is bigger.
 COMPARE_ROWS: tuple[tuple[str, str, str], ...] = (
@@ -921,8 +994,12 @@ def _compare_values(
     maturity: Maturity,
     star_weeks: Sequence[tuple[str, int]] = (),
     scorecard: Any = None,
-) -> dict[str, float]:
-    """The numbers of one repository, for the comparison table."""
+) -> dict[str, float | None]:
+    """The numbers of one repository, for the comparison table.
+
+    What was not measured is `None`, never zero: a zero would win every row
+    where less is better.
+    """
     age_days = _days_since(maturity.created_at)
     weeks = list(maturity.commits_weeks)
     closed = list(maturity.merged_months[1:])
@@ -933,8 +1010,8 @@ def _compare_values(
     average = sum(merged_counts) / len(merged_counts) if merged_counts else 0.0
     backlog_days = (
         maturity.prs_open / average * 30.44
-        if maturity.prs_open and average
-        else 0.0
+        if maturity.prs_open is not None and average
+        else None
     )
     return {
         "stars": float(maturity.stars or 0),
@@ -952,16 +1029,18 @@ def _compare_values(
             else 0.0
         ),
         "stars_per_month": _stars_per_month(maturity, star_weeks),
-        "concentration_share": float(
-            (maturity.top_contributor_share or 0.0) * 100
+        "concentration_share": (
+            maturity.top_contributor_share * 100
+            if maturity.top_contributor_share is not None
+            else None
         ),
         "backlog_days": backlog_days,
         "merge_median_hours": (
-            sorted(medians)[len(medians) // 2] if medians else 0.0
+            sorted(medians)[len(medians) // 2] if medians else None
         ),
         "governance_score": float(scorecard.score) if (
             scorecard is not None and scorecard.score is not None
-        ) else 0.0,
+        ) else None,
     }
 
 
@@ -1006,8 +1085,20 @@ def comparison(
     right = _compare_values(second, second_weeks, second_scorecard)
     rows: list[dict[str, Any]] = []
     for key, label, direction in COMPARE_ROWS:
-        a = left.get(key) or 0.0
-        b = right.get(key) or 0.0
+        a = left.get(key)
+        b = right.get(key)
+        if a is None or b is None:
+            rows.append(
+                {
+                    "label": t(label),
+                    "a": "—" if a is None else numbers.decimal(a, 1),
+                    "b": "—" if b is None else numbers.decimal(b, 1),
+                    "ratio": "",
+                    "leader": "",
+                    "direction": direction,
+                }
+            )
+            continue
         if key in ("commits_per_year", "stars_per_month",
                    "concentration_share", "backlog_days", "merge_median_hours",
                    "governance_score"):
@@ -1090,6 +1181,7 @@ def view_model(
         "pushed_at": maturity.pushed_at,
         "pushed_label": _date_text(maturity.pushed_at),
         "state": {"label": state_label, "detail": state_detail},
+        "headline": _headline_of(maturity, weeks, merged, scorecard),
         "signals": [
             {
                 "label": signal.label,
@@ -1114,6 +1206,8 @@ def view_model(
         ],
         "activity": {
             "weeks": weeks,
+            # The Sunday each week starts on, counted back from the collection.
+            "starts": charts.week_starts(maturity.collected_at, len(weeks)) if weeks else [],
             "max": max(weeks) if weeks else 0,
         },
         "merged": merged,
