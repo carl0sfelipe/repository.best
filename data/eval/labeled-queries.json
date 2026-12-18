@@ -67,6 +67,7 @@
     {"q": "orchestrator harness for spec code qa review", "expect": "MATCH", "category": "agents"},
     {"q": "cinematic launch video from code with a coding agent", "expect": "MATCH", "category": "video"},
     {"q": "openai compatible inference proxy with test time compute", "expect": "MATCH", "category": "ai-inference"},
-    {"q": "agents.md setup for gpt astra in codex", "expect": "MATCH", "category": "agents"}
+    {"q": "agents.md setup for gpt astra in codex", "expect": "MATCH", "category": "agents"},
+    {"q": "image to 3d gaussian splatting on apple silicon", "expect": "MATCH", "category": "gamedev-3d"}
   ]
 }

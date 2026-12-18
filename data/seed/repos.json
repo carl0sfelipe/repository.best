@@ -1,7 +1,7 @@
 {
   "fetched_at": "2026-11-18T04:57:10+00:00",
   "source": "https://api.github.com/repos/{owner}/{repo}",
-  "count": 73,
+  "count": 74,
   "repos": [
     {
       "category": "observability",
@@ -2207,6 +2207,35 @@
       "status_ativo": "ativo",
       "descricao_curta": "Pacote open source com 16 Agent Skills, 10 regras de AGENTS.md e perfil codex -p astra para configurar o GPT-6.3 Astra no Codex conforme recomendações da OpenAI.",
       "post_url": "https://x.com/i/status/2133668581871177842"
+    },
+    {
+      "category": "gamedev-3d",
+      "saas_replaced": "Meshy",
+      "full_name": "apple-aiml-research/ml-flito",
+      "stars": 283,
+      "forks": 10,
+      "open_issues": 0,
+      "license_spdx": "NOASSERTION",
+      "pushed_at": "2026-12-17T07:52:48Z",
+      "created_at": "2026-12-15T17:19:01Z",
+      "description": "fast image-to-3D on Mac or GPU",
+      "html_url": "https://github.com/apple-aiml-research/ml-flito",
+      "archived": false,
+      "topics": [
+        "image-to-3d",
+        "gaussian-splatting",
+        "3d-generation",
+        "mlx",
+        "apple-silicon",
+        "pbr",
+        "cuda"
+      ],
+      "default_branch": "main",
+      "origem": "bookmark-x",
+      "data_catalogacao": "2026-12-18",
+      "status_ativo": "ativo",
+      "descricao_curta": "Modelo image-to-3D em um único passo da Apple via 3D Gaussian Splatting (e malhas SDF/PBR) a partir de uma única imagem, rodando localmente em Apple Silicon (MLX) ou GPUs NVIDIA CUDA 12.8.",
+      "post_url": "https://x.com/i/status/2133752554219823600"
     }
   ]
 }

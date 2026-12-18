@@ -162,6 +162,22 @@
         "openai",
         "coding-agent"
       ]
+    },
+    "apple-aiml-research/ml-flito": {
+      "origem": "bookmark-x",
+      "data_catalogacao": "2026-12-18",
+      "status_ativo": "ativo",
+      "descricao_curta": "Modelo image-to-3D em um único passo da Apple via 3D Gaussian Splatting (e malhas SDF/PBR) a partir de uma única imagem, rodando localmente em Apple Silicon (MLX) ou GPUs NVIDIA CUDA 12.8.",
+      "post_url": "https://x.com/i/status/2133752554219823600",
+      "topics": [
+        "image-to-3d",
+        "gaussian-splatting",
+        "3d-generation",
+        "mlx",
+        "apple-silicon",
+        "pbr",
+        "cuda"
+      ]
     }
   }
 }
