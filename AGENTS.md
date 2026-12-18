@@ -61,7 +61,7 @@ bash bin/oracle.sh api     # HTTP API and MCP
 python bin/check-i18n-pt.py  # the Portuguese pages did not change by accident
 ```
 
-`bash bin/oracle.sh i18n` fails today: the English version of the site is unfinished (`docs/HANDOFF-i18n.md`).
+`bash bin/oracle.sh i18n` must pass too: no Portuguese is left on the English pages.
 
 | Path | What it is |
 |---|---|
@@ -71,4 +71,4 @@ python bin/check-i18n-pt.py  # the Portuguese pages did not change by accident
 | `src/rb/calibrate.py` | measures the limits with the labelled searches |
 | `docs/` | specs and work notes, in Portuguese; history, not rules |
 
-Code, comments and commits are in English. Text shown on the pages is in Portuguese.
+Code, comments and commits are in English. Text shown on a page is written as `t("frase em português")`, and its English goes in `EN`, in `src/rb/i18n.py`. Keep the same `{placeholders}` in both.

@@ -33,8 +33,9 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Iterable, Mapping, Sequence
 
+from . import numbers
 from .github import SEARCH_PAGE
-from .numbers import br_date, br_date_time, br_decimal, br_month, br_number
+from .i18n import t
 
 # The file that holds the cached maturity of the catalog.
 DEFAULT_DB = Path(__file__).resolve().parents[2] / "data" / "maturity.sqlite3"
@@ -398,33 +399,32 @@ def state_of(maturity: Maturity) -> tuple[str, str]:
     """
     days = _days_since(maturity.pushed_at)
     if maturity.stars and maturity.commits_total == 0:
-        return ("inativo", "O repositório tem estrelas, mas nenhum commit no histórico.")
+        return ("inativo", t("O repositório tem estrelas, mas nenhum commit no histórico."))
     if days is None:
-        return ("desconhecido", "A API não disse quando foi o último push.")
+        return ("desconhecido", t("A API não disse quando foi o último push."))
     if days > 365:
         return (
             "abandonado",
-            f"Sem push há {br_number(days)} dias. O código está lá, mas ninguém mexeu nele "
-            "no último ano.",
+            t("Sem push há {days} dias. O código está lá, mas ninguém mexeu nele no último ano.", days=numbers.number(days)),
         )
     if days > 180:
         return (
             "movimento baixo",
-            f"Sem push há {br_number(days)} dias. O código está lá, mas o ritmo "
-            "do projeto caiu: ninguém mexeu nele há mais de meio ano.",
+            t("Sem push há {days} dias. O código está lá, mas o ritmo do projeto caiu: ninguém mexeu nele há mais de meio ano.", days=numbers.number(days)),
         )
     if maturity.releases_12m is not None and maturity.releases_12m == 0:
         return (
             "sem release recente",
-            "Teve commits nos últimos meses, mas nenhum release em 12 meses.",
+            t("Teve commits nos últimos meses, mas nenhum release em 12 meses."),
         )
     return (
         "com atividade",
-        f"Push {f'há {br_number(days)} dias' if days else 'hoje'} e "
+        f'{t("Push {hoje} e", hoje=t("há {days} dias", days=numbers.number(days)) if days else t("hoje"))}'
+        ' '
         + (
-            f"{br_number(maturity.releases_12m)} releases em 12 meses."
+            t("{m} releases em 12 meses.", m=numbers.number(maturity.releases_12m))
             if maturity.releases_12m is not None
-            else "atividade recente."
+            else t("atividade recente.")
         ),
     )
 
@@ -451,11 +451,10 @@ def signals_of(
         average = sum(count for _, count in window) / len(window)
         signals.append(
             Signal(
-                label="Estrelas por mês",
-                value=br_decimal(average, 1),
+                label=t("Estrelas por mês"),
+                value=numbers.decimal(average, 1),
                 detail=(
-                    f"média dos últimos {br_number(len(window))} meses fechados "
-                    f"— a API do GitHub conta as estrelas semana a semana"
+                    t("média dos últimos {window} meses fechados — a API do GitHub conta as estrelas semana a semana", window=numbers.number(len(window)))
                 ),
                 source="stargazers/history",
             )
@@ -464,13 +463,12 @@ def signals_of(
         per_month = maturity.stars / (age_days / 30.44)
         signals.append(
             Signal(
-                label="Estrelas por mês",
-                value=br_decimal(per_month, 1),
+                label=t("Estrelas por mês"),
+                value=numbers.decimal(per_month, 1),
                 detail=(
-                    f"média desde a criação, em {br_number(max(1, round(age_days / 30.44)))} "
-                    "meses"
+                    t("média desde a criação, em {age_days} meses", age_days=numbers.number(max(1, round(age_days / 30.44))))
                 ),
-                source="stargazers_count ÷ idade",
+                source=t("stargazers_count ÷ idade"),
             )
         )
 
@@ -480,9 +478,9 @@ def signals_of(
         previous = sum(weeks[-TREND_WEEKS * 2 : -TREND_WEEKS])
         signals.append(
             Signal(
-                label="Commits nas últimas 4 semanas",
-                value=br_number(recent),
-                detail=f"as 4 semanas anteriores: {br_number(previous)}",
+                label=t("Commits nas últimas 4 semanas"),
+                value=numbers.number(recent),
+                detail=t("as 4 semanas anteriores: {previous}", previous=numbers.number(previous)),
                 trend=_trend(recent, previous),
                 source="stats/commit_activity",
             )
@@ -497,9 +495,9 @@ def signals_of(
         last_month = maturity.merged_months[1][0]
         signals.append(
             Signal(
-                label="PRs mesclados",
-                value=br_number(last_count),
-                detail=f"em {br_month(last_month)} — o mês anterior: {br_number(before_count)}",
+                label=t("PRs mesclados"),
+                value=numbers.number(last_count),
+                detail=t("em {last_month} — o mês anterior: {before_count}", last_month=numbers.month(last_month), before_count=numbers.number(before_count)),
                 trend=_trend(last_count, before_count),
                 source="search/issues (is:merged)",
             )
@@ -510,9 +508,9 @@ def signals_of(
         active = sum(1 for week in weeks if week > 0)
         signals.append(
             Signal(
-                label="Semanas com commit",
-                value=f"{br_number(active)} de {br_number(len(weeks))}",
-                detail="nas últimas 52 semanas",
+                label=t("Semanas com commit"),
+                value=t("{active} de {weeks}", active=numbers.number(active), weeks=numbers.number(len(weeks))),
+                detail=t("nas últimas 52 semanas"),
                 source="stats/commit_activity",
             )
         )
@@ -522,14 +520,14 @@ def signals_of(
         share = maturity.top_contributor_share * 100
         signals.append(
             Signal(
-                label="Concentração do trabalho",
-                value=f"{br_decimal(share, 1)}%",
+                label=t("Concentração do trabalho"),
+                value=f"{numbers.decimal(share, 1)}%",
                 detail=(
-                    f"dos commits são de {maturity.top_contributor}"
+                    t("dos commits são de {top_contributor}", top_contributor=maturity.top_contributor)
                     + (
-                        " — projeto com pouca gente no leme"
+                        f' {t("— projeto com pouca gente no leme")}'
                         if share >= 40
-                        else " — o trabalho está distribuído"
+                        else f' {t("— o trabalho está distribuído")}'
                     )
                 ),
                 source="contributors",
@@ -546,17 +544,15 @@ def signals_of(
         # A month with more merged pull requests than one search answer
         # holds is measured on a sample. The indicator says so.
         sampled = [month for month, count, _ in closed_months if count > SEARCH_PAGE]
-        detail = "mediana dos PRs mesclados de cada mês fechado"
+        detail = t("mediana dos PRs mesclados de cada mês fechado")
         if sampled:
             detail += (
-                f" — em {br_number(len(sampled))} "
-                f"{'mês houve' if len(sampled) == 1 else 'meses houve'} mais de "
-                f"{br_number(SEARCH_PAGE)} PRs mesclados, e a mediana foi "
-                f"medida numa amostra de {br_number(SEARCH_PAGE)}"
+                ' '
+                f'{t("— em {sampled} {houve} mais de {search_page} PRs mesclados, e a mediana foi medida numa amostra de {search_page2}", sampled=numbers.number(len(sampled)), houve=t("mês houve") if len(sampled) == 1 else t("meses houve"), search_page=numbers.number(SEARCH_PAGE), search_page2=numbers.number(SEARCH_PAGE))}'
             )
         signals.append(
             Signal(
-                label="Tempo até o merge",
+                label=t("Tempo até o merge"),
                 value=_duration_text(median),
                 detail=detail,
                 source="search/issues (is:merged)",
@@ -569,10 +565,10 @@ def signals_of(
         per_year = maturity.commits_total / (age_days / 365.25)
         signals.append(
             Signal(
-                label="Commits por ano",
-                value=br_number(int(round(per_year))),
-                detail="média desde a criação — compara projetos de idades diferentes",
-                source="commits ÷ idade",
+                label=t("Commits por ano"),
+                value=numbers.number(int(round(per_year))),
+                detail=t("média desde a criação — compara projetos de idades diferentes"),
+                source=t("commits ÷ idade"),
             )
         )
 
@@ -580,12 +576,12 @@ def signals_of(
     if maturity.releases_12m is not None:
         signals.append(
             Signal(
-                label="Releases em 12 meses",
-                value=br_number(maturity.releases_12m),
+                label=t("Releases em 12 meses"),
+                value=numbers.number(maturity.releases_12m),
                 detail=(
-                    f"último release: {_date_text(maturity.last_release_at)}"
+                    t("último release: {last_release_at}", last_release_at=_date_text(maturity.last_release_at))
                     if maturity.last_release_at
-                    else "o repositório não tagga release"
+                    else t("o repositório não publica releases")
                 ),
                 source="releases",
             )
@@ -597,15 +593,15 @@ def signals_of(
 def _duration_text(hours: float) -> str:
     """A duration in hours, said the way a person says it."""
     if hours < 1:
-        return f"{br_number(int(round(hours * 60)))} min"
+        return f"{numbers.number(int(round(hours * 60)))} min"
     if hours < 48:
-        return f"{br_decimal(hours, 1)} h"
-    return f"{br_decimal(hours / 24, 1)} dia(s)"
+        return f"{numbers.decimal(hours, 1)} h"
+    return t("{hours} dia(s)", hours=numbers.decimal(hours / 24, 1))
 
 
 def _date_text(value: str) -> str:
-    """An ISO instant as a Brazilian date."""
-    return br_date(value)
+    """An ISO instant as a date in the language of the reader."""
+    return numbers.date(value)
 
 
 def insights_of(
@@ -628,15 +624,13 @@ def insights_of(
         recent = sum(weeks[-TREND_WEEKS:])
         previous = sum(weeks[-TREND_WEEKS * 2 : -TREND_WEEKS])
         if recent == previous:
-            movement = "o ritmo é o mesmo"
+            movement = t("o ritmo é o mesmo")
         elif recent > previous:
             movement = "o ritmo subiu"
         else:
             movement = "o ritmo caiu"
         out["activity"] = (
-            f"Nas últimas {TREND_WEEKS} semanas foram {br_number(recent)} "
-            f"commits; nas {TREND_WEEKS} anteriores, {br_number(previous)} — "
-            f"{movement}."
+            t("Nas últimas {trend_weeks} semanas foram {recent} commits; nas {trend_weeks2} anteriores, {previous} — {movement}.", trend_weeks=TREND_WEEKS, recent=numbers.number(recent), trend_weeks2=TREND_WEEKS, previous=numbers.number(previous), movement=movement)
         )
 
     # The volume of pull requests, and the month it happened in.
@@ -645,9 +639,7 @@ def insights_of(
         last = closed[0]
         before = closed[1]
         out["merged"] = (
-            f"Em {last.get('label')} foram mesclados "
-            f"{br_number(last.get('count'))} pull requests; em "
-            f"{before.get('label')}, {br_number(before.get('count'))}."
+            t("Em {label} foram mesclados {count} pull requests; em {label2}, {count2}.", label=last.get('label'), count=numbers.number(last.get('count')), label2=before.get('label'), count2=numbers.number(before.get('count')))
         )
 
     # The time to the merge: the median of the closed months, and the
@@ -663,9 +655,7 @@ def insights_of(
         fastest = min(medians, key=lambda pair: pair[1])
         slowest = max(medians, key=lambda pair: pair[1])
         sentence = (
-            f"A mediana dos meses fechados foi de {_duration_text(middle)}; "
-            f"o mais rápido foi {fastest[0]} ({_duration_text(fastest[1])}) e o "
-            f"mais lento, {slowest[0]} ({_duration_text(slowest[1])})."
+            t("A mediana dos meses fechados foi de {middle}; o mais rápido foi {fastest} ({fastest2}) e o mais lento, {slowest} ({slowest2}).", middle=_duration_text(middle), fastest=fastest[0], fastest2=_duration_text(fastest[1]), slowest=slowest[0], slowest2=_duration_text(slowest[1]))
         )
         out["merge_time"] = sentence
 
@@ -673,28 +663,23 @@ def insights_of(
     if maturity.top_contributor_share is not None:
         share = maturity.top_contributor_share * 100
         others = 100 - share
-        who = maturity.top_contributor or "o maior contribuidor"
+        who = maturity.top_contributor or t("o maior contribuidor")
         sentence = (
-            f"{who} responde por {br_decimal(share, 1)}% dos commits; os outros "
-            f"{br_number(maturity.contributors_total or 0)} contribuidores "
-            f"respondem pelos outros {br_decimal(others, 1)}%."
+            t("{who} responde por {share}% dos commits; os outros {contributors_total} contribuidores respondem pelos outros {others}%.", who=who, share=numbers.decimal(share, 1), contributors_total=numbers.number(maturity.contributors_total or 0), others=numbers.decimal(others, 1))
         )
         if share >= 40:
-            sentence += " Um projeto assim depende de uma pessoa."
+            sentence += f' {t("Um projeto assim depende de uma pessoa.")}'
         elif share >= 20:
-            sentence += " O trabalho ainda pesa numa pessoa, mas não é só ela."
+            sentence += f' {t("O trabalho ainda pesa numa pessoa, mas não é só ela.")}'
         else:
-            sentence += " O trabalho está distribuído."
+            sentence += f' {t("O trabalho está distribuído.")}'
         out["concentration"] = sentence
 
     # The queue of pull requests against the rhythm of the merges.
     backlog = _backlog_of(maturity, merged)
     if backlog:
         out["backlog"] = (
-            f"Há {backlog['open_label']} pull requests abertos hoje. O projeto "
-            f"mesclou {backlog['per_month_label']} por mês em média nos "
-            f"{backlog['months']} meses fechados: a fila de hoje equivale a "
-            f"{backlog['days_label']} dias de trabalho no ritmo atual."
+            t("Há {open_label} pull requests abertos hoje. O projeto mesclou {per_month_label} por mês em média nos {months} meses fechados: a fila de hoje equivale a {days_label} dias de trabalho no ritmo atual.", open_label=backlog['open_label'], per_month_label=backlog['per_month_label'], months=backlog['months'], days_label=backlog['days_label'])
         )
 
     # The stars the directory measured itself.
@@ -703,11 +688,11 @@ def insights_of(
         last = int(points[-1].get("stars") or 0)
         difference = last - first
         out["stars"] = (
-            f"{br_number(last)} estrelas na última coleta"
+            t("{last} estrelas na última coleta", last=numbers.number(last))
             + (
-                f", {br_number(difference)} a mais que na primeira."
+                t(", {difference} a mais que na primeira.", difference=numbers.number(difference))
                 if difference
-                else ", as mesmas da primeira coleta."
+                else t(", as mesmas da primeira coleta.")
             )
         )
 
@@ -729,7 +714,7 @@ def star_curve(weeks: Sequence[tuple[str, int]]) -> list[dict[str, Any]]:
     for week, stars in weeks:
         running += int(stars)
         points.append(
-            {"at": week, "stars": running, "label": br_date(week), "added": int(stars)}
+            {"at": week, "stars": running, "label": numbers.date(week), "added": int(stars)}
         )
     return points
 
@@ -739,7 +724,7 @@ def star_weekly(
 ) -> list[dict[str, Any]]:
     """The stars of each of the last weeks, newest last."""
     return [
-        {"week": week, "stars": int(stars), "label": br_date(week)}
+        {"week": week, "stars": int(stars), "label": numbers.date(week)}
         for week, stars in weeks[-limit:]
     ]
 
@@ -776,7 +761,7 @@ def _governance_of(scorecard: Any, community: Any) -> dict[str, Any]:
         for name, value, reason in scorecard.checks:
             checks.append(
                 {
-                    "name": CHECK_NAMES.get(name, name),
+                    "name": t(CHECK_NAMES.get(name, name)),
                     "source_name": name,
                     "score": value,
                     "unknown": value < 0,
@@ -790,17 +775,16 @@ def _governance_of(scorecard: Any, community: Any) -> dict[str, Any]:
     if score is not None:
         worst = [item for item in checks if not item["unknown"] and item["score"] < 6]
         sentence = (
-            f"O OpenSSF Scorecard deu {br_decimal(score, 1)} de 10 em "
-            f"{br_date(scorecard.date)}."
+            t("O OpenSSF Scorecard deu {score} de 10 em {date}.", score=numbers.decimal(score, 1), date=numbers.date(scorecard.date))
         )
         if worst:
             sentence += (
-                f" O que mais pesa para baixo é {worst[0]['name'].lower()} "
-                f"({worst[0]['score']}): {worst[0]['reason']}."
+                ' '
+                f'{t("O que mais pesa para baixo é {lower} ({score}): {reason}.", lower=worst[0]['name'].lower(), score=worst[0]['score'], reason=worst[0]['reason'].rstrip('.'))}'
             )
         insight = sentence
     elif scorecard is not None and scorecard.missing:
-        insight = scorecard.missing
+        insight = t(scorecard.missing)
 
     files: list[dict[str, Any]] = []
     health: int | None = None
@@ -813,20 +797,19 @@ def _governance_of(scorecard: Any, community: Any) -> dict[str, Any]:
         rulesets = community.rulesets
         rulesets_active = community.rulesets_active
         for label, present in community.files:
-            files.append({"label": label, "present": bool(present)})
+            files.append({"label": t(label), "present": bool(present)})
 
     if health is not None and not insight:
         insight = (
-            f"O GitHub dá {health}% de saúde a este projeto: os arquivos que "
-            "ele mantém e a licença que ele publica."
+            t("O GitHub dá {health}% de saúde a este projeto: os arquivos que ele mantém e a licença que ele publica.", health=health)
         )
 
     return {
         "score": score,
-        "score_label": br_decimal(score, 1) if score is not None else "",
+        "score_label": numbers.decimal(score, 1) if score is not None else "",
         "date": scorecard.date if scorecard is not None else "",
-        "date_label": br_date(scorecard.date) if scorecard is not None else "",
-        "missing": scorecard.missing if scorecard is not None else "",
+        "date_label": numbers.date(scorecard.date) if scorecard is not None else "",
+        "missing": t(scorecard.missing) if scorecard is not None else "",
         "checks": checks,
         "health": health,
         "files": files,
@@ -846,15 +829,13 @@ def _stars_insight(weeks: Sequence[Mapping[str, Any]]) -> str:
         int(item.get("stars") or 0) for item in weeks[-TREND_WEEKS * 2 : -TREND_WEEKS]
     )
     if recent == previous:
-        movement = "a atenção é a mesma"
+        movement = t("a atenção é a mesma")
     elif recent > previous:
-        movement = "a atenção subiu"
+        movement = t("a atenção subiu")
     else:
-        movement = "a atenção caiu"
+        movement = t("a atenção caiu")
     return (
-        f"Nas últimas {TREND_WEEKS} semanas o projeto ganhou "
-        f"{br_number(recent)} estrelas; nas {TREND_WEEKS} anteriores, "
-        f"{br_number(previous)} — {movement}."
+        t("Nas últimas {trend_weeks} semanas o projeto ganhou {recent} estrelas; nas {trend_weeks2} anteriores, {previous} — {movement}.", trend_weeks=TREND_WEEKS, recent=numbers.number(recent), trend_weeks2=TREND_WEEKS, previous=numbers.number(previous), movement=movement)
     )
 
 
@@ -866,8 +847,7 @@ def _stars_curve_insight(points: Sequence[Mapping[str, Any]]) -> str:
     last = points[-1]
     total = int(last.get("stars") or 0)
     return (
-        f"{br_number(total)} estrelas desde {first.get('label')}, "
-        f"acumuladas semana a semana pela API do GitHub."
+        t("{total} estrelas desde {label}, acumuladas semana a semana pela API do GitHub.", total=numbers.number(total), label=first.get('label'))
     )
 
 
@@ -878,9 +858,9 @@ def _concentration_of(maturity: Maturity) -> dict[str, Any]:
     share = maturity.top_contributor_share * 100
     return {
         "share": round(share, 1),
-        "share_label": br_decimal(share, 1),
-        "others_label": br_decimal(100 - share, 1),
-        "top_contributor": maturity.top_contributor or "o maior contribuidor",
+        "share_label": numbers.decimal(share, 1),
+        "others_label": numbers.decimal(100 - share, 1),
+        "top_contributor": maturity.top_contributor or t("o maior contribuidor"),
         "contributors_total": maturity.contributors_total,
     }
 
@@ -908,11 +888,11 @@ def _backlog_of(maturity: Maturity, merged: Sequence[Mapping[str, Any]]) -> dict
     days = maturity.prs_open / average * 30.44
     return {
         "open": maturity.prs_open,
-        "open_label": br_number(maturity.prs_open),
+        "open_label": numbers.number(maturity.prs_open),
         "per_month": average,
-        "per_month_label": br_number(int(round(average))),
+        "per_month_label": numbers.number(int(round(average))),
         "months": len(closed),
-        "days_label": br_decimal(days, 1),
+        "days_label": numbers.decimal(days, 1),
     }
 
 
@@ -1031,14 +1011,14 @@ def comparison(
         if key in ("commits_per_year", "stars_per_month",
                    "concentration_share", "backlog_days", "merge_median_hours",
                    "governance_score"):
-            a_text = br_decimal(a, 1)
-            b_text = br_decimal(b, 1)
+            a_text = numbers.decimal(a, 1)
+            b_text = numbers.decimal(b, 1)
         else:
-            a_text = br_number(int(round(a)))
-            b_text = br_number(int(round(b)))
+            a_text = numbers.number(int(round(a)))
+            b_text = numbers.number(int(round(b)))
         if a and b:
             ratio = max(a, b) / min(a, b)
-            ratio_text = f"{br_decimal(ratio, 1)}×"
+            ratio_text = f"{numbers.decimal(ratio, 1)}×"
         else:
             ratio_text = ""
         if a == b:
@@ -1049,7 +1029,7 @@ def comparison(
             leader = "a" if a > b else "b"
         rows.append(
             {
-                "label": label,
+                "label": t(label),
                 "a": a_text,
                 "b": b_text,
                 "ratio": ratio_text,
@@ -1077,7 +1057,7 @@ def view_model(
     merged = [
         {
             "month": month,
-            "label": br_month(month),
+            "label": numbers.month(month),
             "count": count,
             "median": median,
             "partial": index == 0,
@@ -1094,11 +1074,11 @@ def view_model(
     # itself are the curve, and the page says which of the two it shows.
     curve_points = star_curve(star_weeks)
     measured = [
-        {"at": at, "stars": stars, "label": br_date_time(at)} for at, stars in history
+        {"at": at, "stars": stars, "label": numbers.date_time(at)} for at, stars in history
     ]
     points = curve_points or measured
     if not points:
-        points = [{"at": "", "stars": maturity.stars, "label": "coleta atual"}]
+        points = [{"at": "", "stars": maturity.stars, "label": t("coleta atual")}]
     weekly = star_weekly(star_weeks)
 
     state_label, state_detail = state_of(maturity)
@@ -1122,15 +1102,15 @@ def view_model(
             for signal in signals_of(maturity, star_weeks)
         ],
         "facts": [
-            {"label": "Estrelas", "value": br_number(maturity.stars)},
-            {"label": "Forks", "value": br_number(maturity.forks)},
-            {"label": "Observadores", "value": br_number(maturity.watchers)},
-            {"label": "Commits", "value": br_number(maturity.commits_total or 0)},
-            {"label": "Contribuidores", "value": br_number(maturity.contributors_total or 0)},
-            {"label": "PRs abertos", "value": br_number(maturity.prs_open or 0)},
-            {"label": "PRs fechados", "value": br_number(maturity.prs_closed or 0)},
-            {"label": "Issues abertas", "value": br_number(maturity.open_issues)},
-            {"label": "Releases", "value": br_number(maturity.releases_total or 0)},
+            {"label": t("Estrelas"), "value": numbers.number(maturity.stars)},
+            {"label": "Forks", "value": numbers.number(maturity.forks)},
+            {"label": t("Observadores"), "value": numbers.number(maturity.watchers)},
+            {"label": "Commits", "value": numbers.number(maturity.commits_total or 0)},
+            {"label": t("Contribuidores"), "value": numbers.number(maturity.contributors_total or 0)},
+            {"label": t("PRs abertos"), "value": numbers.number(maturity.prs_open or 0)},
+            {"label": t("PRs fechados"), "value": numbers.number(maturity.prs_closed or 0)},
+            {"label": t("Issues abertas"), "value": numbers.number(maturity.open_issues)},
+            {"label": "Releases", "value": numbers.number(maturity.releases_total or 0)},
         ],
         "activity": {
             "weeks": weeks,
@@ -1153,8 +1133,7 @@ def view_model(
             "weeks": weekly,
             "max": max((int(item.get("stars") or 0) for item in weekly), default=0),
             "note": (
-                "As estrelas de cada semana, como a API do GitHub as conta "
-                "(a mesma fonte que o star-history.com lê)."
+                t("As estrelas de cada semana, como a API do GitHub as conta (a mesma fonte que o star-history.com lê).")
             ),
             "insight": _stars_insight(weekly),
             "curve_insight": _stars_curve_insight(curve_points),
@@ -1166,18 +1145,14 @@ def _stars_note(points: Sequence[dict[str, Any]], measured: bool) -> str:
     """What to say about the star curve."""
     if measured:
         return (
-            "A curva vem da API de histórico de estrelas do GitHub, a mesma "
-            "fonte que o star-history.com lê. As semanas começam no domingo "
-            "e podem estar deslocadas em um dia."
+            t("A curva vem da API de histórico de estrelas do GitHub, a mesma fonte que o star-history.com lê. As semanas começam no domingo e podem estar deslocadas em um dia.")
         )
     if len(points) < 2:
         return (
-            "O GitHub não expõe a data de cada estrela. O diretório registra a "
-            "contagem a cada coleta, e a curva cresce a partir daí."
+            t("O GitHub não expõe a data de cada estrela. O diretório registra a contagem a cada coleta, e a curva cresce a partir daí.")
         )
     return (
-        "Pontos colhidos pelo próprio diretório: o GitHub não expõe a data de "
-        "cada estrela."
+        t("Pontos colhidos pelo próprio diretório: o GitHub não expõe a data de cada estrela.")
     )
 
 
@@ -1199,8 +1174,8 @@ def summary_of(store: MaturityStore, full_name: str) -> dict[str, Any] | None:
         per_year = int(round(record.commits_total / (age_days / 365.25)))
     return {
         "state": state_label,
-        "commits_per_year": br_number(per_year) if per_year else "",
-        "contributors": br_number(record.contributors_total or 0),
+        "commits_per_year": numbers.number(per_year) if per_year else "",
+        "contributors": numbers.number(record.contributors_total or 0),
     }
 
 

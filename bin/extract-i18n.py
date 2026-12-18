@@ -48,6 +48,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from rb import i18n  # noqa: E402
+from rb import fusions as F  # noqa: E402
 from rb import templates as T  # noqa: E402
 from rb.verdict import Candidate, SearchResult  # noqa: E402
 
@@ -92,6 +93,29 @@ DATA_STRINGS = {
     "logs",
     "http://x",
     "http://x/og.png",
+}
+
+# The strings that are the same in both languages: proper names, data of the
+# fake repository and words the two languages share. Each one is listed by
+# hand, so a new untranslated phrase is still a leak.
+SAME_IN_BOTH = {
+    "repository.best",
+    "Widget",
+    "llms.txt",
+    "X",
+    "LinkedIn",
+    "WhatsApp",
+    "E-mail",
+    "acme",
+    "widget",
+    "acme/widget - repository.best",
+    "logging, monitoring",
+    "2026-11-17T21:33:06Z",
+    "score 0.9",
+    "score 0.5",
+    "score 0.2",
+    "height",
+    "loom alternative for screen recording",
 }
 
 
@@ -216,7 +240,8 @@ def render_pages(language: str, with_panel: bool = False) -> dict[str, str]:
         "wall": T.render_wall([dict(FAKE_WALL_ENTRY)], "http://x"),
         "embed_page": T.render_embed_page("http://x"),
         "embed_widget": T.render_embed_widget([dict(FAKE_WALL_ENTRY)], "http://x"),
-        "error": T.render_error("Busca sem pergunta", "A busca precisa de uma pergunta: escreva o que você procura."),
+        "fusions": F.render_fusions(F.load_fusions()[:0], "http://x"),
+        "error": T.render_error(i18n.t("Busca sem pergunta"), i18n.t("A busca precisa de uma pergunta: escreva o que você procura.")),
     }
     if with_panel:
         pages.update(_panel_pages())
@@ -278,7 +303,7 @@ def leaks(with_panel: bool = False) -> list[str]:
     found: list[str] = []
     for name, page in portuguese.items():
         for text in visible(page):
-            if text in DATA_STRINGS:
+            if text in DATA_STRINGS or text in SAME_IN_BOTH:
                 continue
             key = letters(text)
             if not key:

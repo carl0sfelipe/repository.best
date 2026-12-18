@@ -19,9 +19,12 @@ the site does not pull the whole application in.
 from datetime import datetime, timezone
 from email.utils import format_datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Sequence
-from urllib.parse import quote
+from typing import TYPE_CHECKING, Any, Callable, Sequence
+from urllib.parse import parse_qsl, quote, urlencode
+
+from . import i18n
 from .fusions import load_fusions, render_fusions
+from .i18n import t
 from .templates import (
     _repo_path,
     render_compare_start,
@@ -62,6 +65,67 @@ WALL_PAGE_SIZE = 50
 
 # How many entries the embeddable widget shows.
 WIDGET_SIZE = 6
+
+
+# How long the choice of a language is kept: one year.
+LANGUAGE_COOKIE_SECONDS = 365 * 24 * 3600
+
+
+def resolve_language(request: Any) -> str:
+    """The language of the reader: the query, then the cookie, then the header."""
+    asked = request.query_params.get("lang")
+    if asked is not None:
+        return asked if asked in i18n.LANGUAGES else i18n.DEFAULT_LANGUAGE
+    kept = request.cookies.get(i18n.COOKIE_NAME)
+    if kept in i18n.LANGUAGES:
+        return kept
+    first = request.headers.get("accept-language", "").split(",")[0].strip().lower()
+    return "en" if first.split(";")[0].split("-")[0] == "en" else i18n.DEFAULT_LANGUAGE
+
+
+def language_switch_url(request: Any, language: str) -> str:
+    """The address of this same page in another language."""
+    query = [
+        (key, value)
+        for key, value in parse_qsl(request.url.query, keep_blank_values=True)
+        if key != "lang"
+    ]
+    origin = str(request.base_url).rstrip("/")
+    return f"{origin}{quote(request.url.path)}?{urlencode([*query, ('lang', language)])}"
+
+
+def use_language(request: Any) -> str:
+    """Speak the language of the reader from here to the end of the request.
+
+    A route that builds sentences before it renders (the maturity panel, the
+    labels of the widget) calls this first.
+    """
+    language = resolve_language(request)
+    i18n.set_language(language)
+    i18n.set_language_urls(
+        {code: language_switch_url(request, code) for code in i18n.LANGUAGES}
+    )
+    return language
+
+
+def render_page(request: Any, render: Callable[[], str], status_code: int = 200) -> Any:
+    """The page in the language of the reader.
+
+    The cookie is written only when the reader asked for a language: the
+    language of the browser is a guess, and a guess is not kept.
+    """
+    from fastapi.responses import HTMLResponse
+
+    language = use_language(request)
+    response = HTMLResponse(render(), status_code=status_code)
+    response.headers["Content-Language"] = "en" if language == "en" else "pt-BR"
+    response.headers["Vary"] = "Accept-Language, Cookie"
+    if request.query_params.get("lang") in i18n.LANGUAGES:
+        response.set_cookie(
+            i18n.COOKIE_NAME, language, max_age=LANGUAGE_COOKIE_SECONDS,
+            path="/", httponly=True, samesite="lax",
+        )
+    return response
 
 
 def _xml_escape(value: object) -> str:
@@ -202,9 +266,9 @@ def register_site(app: "FastAPI") -> None:
     def home(request: Request) -> HTMLResponse:
         """The home page: the search box, the categories, the wall preview."""
         preview = _wall_entries(get_wall().list_all(limit=WALL_PREVIEW_SIZE))
-        return HTMLResponse(
-            render_home(_categories(load_catalog()), preview, origin_of(request))
-        )
+        return render_page(
+            request,
+            lambda: render_home(_categories(load_catalog()), preview, origin_of(request)))
 
     @app.get("/search", response_class=HTMLResponse)
     def search_page(request: Request, q: str | None = None) -> HTMLResponse:
@@ -215,10 +279,11 @@ def register_site(app: "FastAPI") -> None:
         """
         query = (q or "").strip()
         if not query:
-            return HTMLResponse(
-                render_error(
-                    "Busca sem pergunta",
-                    "A busca precisa de uma pergunta: escreva o que você procura.",
+            return render_page(
+                request,
+                lambda: render_error(
+                    t("Busca sem pergunta"),
+                    t("A busca precisa de uma pergunta: escreva o que você procura."),
                 ),
                 status_code=400,
             )
@@ -233,9 +298,9 @@ def register_site(app: "FastAPI") -> None:
         )
         if result.verdict == "GAP":
             get_wall().record(query)
-        return HTMLResponse(
-            render_search(query, result, origin_of(request), _maturity_summaries(result))
-        )
+        return render_page(
+            request,
+            lambda: render_search(query, result, origin_of(request), _maturity_summaries(result)))
 
     @app.get("/repos/{owner}/{name}", response_class=HTMLResponse)
     def repository_page(
@@ -255,13 +320,15 @@ def register_site(app: "FastAPI") -> None:
         """
         from . import bestmodel, maturity, model_widget
 
+        use_language(request)
         full_name = f"{owner}/{name}"
         repo = _find_repo(full_name)
         if repo is None:
-            return HTMLResponse(
-                render_error(
-                    "Repositório não encontrado",
-                    f"O catálogo não tem {full_name}.",
+            return render_page(
+                request,
+                lambda: render_error(
+                    t("Repositório não encontrado"),
+                    t("O catálogo não tem {name}.", name=full_name),
                 ),
                 status_code=404,
             )
@@ -291,7 +358,7 @@ def register_site(app: "FastAPI") -> None:
                     for option in entry["intents"]
                 },
             }
-        return HTMLResponse(render_repo(repo, panel, widget, origin_of(request)))
+        return render_page(request, lambda: render_repo(repo, panel, widget, origin_of(request)))
 
     @app.get("/compare", response_class=HTMLResponse)
     def compare_page(
@@ -311,9 +378,9 @@ def register_site(app: "FastAPI") -> None:
         if first is None or second is None:
             # A comparison without two repositories is a question, not an
             # error: the page asks which two.
-            return HTMLResponse(
-                render_compare_start(a or "", b or "", catalog, origin_of(request))
-            )
+            return render_page(
+                request,
+                lambda: render_compare_start(a or "", b or "", catalog, origin_of(request)))
         store = maturity.MaturityStore()
         record_a = store.get(str(first.get("full_name")))
         record_b = store.get(str(second.get("full_name")))
@@ -326,17 +393,20 @@ def register_site(app: "FastAPI") -> None:
                 )
                 if record is None
             ]
-            return HTMLResponse(
-                render_error(
-                    "Comparar dois repositórios",
-                    "Falta a coleta de maturidade de "
-                    + ", ".join(missing)
-                    + ". A comparação usa os mesmos números medidos do painel.",
+            return render_page(
+                request,
+                lambda: render_error(
+                    t("Comparar dois repositórios"),
+                    t(
+                        "Falta a coleta de maturidade de {names}. A comparação usa "
+                        "os mesmos números medidos do painel.",
+                        names=", ".join(missing),
+                    ),
                     origin_of(request),
-                )
-            )
-        return HTMLResponse(
-            render_compare(
+                ))
+        return render_page(
+            request,
+            lambda: render_compare(
                 first,
                 second,
                 maturity.comparison(
@@ -359,30 +429,29 @@ def register_site(app: "FastAPI") -> None:
                 ),
                 origin_of(request),
                 catalog,
-            )
-        )
+            ))
 
     @app.get("/unanswered", response_class=HTMLResponse)
     def unanswered(request: Request) -> HTMLResponse:
         """The public wall of searches the catalog did not cover."""
         entries = _wall_entries(get_wall().list_all(limit=WALL_PAGE_SIZE))
-        return HTMLResponse(render_wall(entries, origin_of(request)))
+        return render_page(request, lambda: render_wall(entries, origin_of(request)))
 
     @app.get("/fusions", response_class=HTMLResponse)
     def fusions_page(request: Request) -> HTMLResponse:
         """The fusions the community proposed."""
-        return HTMLResponse(render_fusions(load_fusions(), origin_of(request)))
+        return render_page(request, lambda: render_fusions(load_fusions(), origin_of(request)))
 
     @app.get("/embed", response_class=HTMLResponse)
     def embed_page(request: Request) -> HTMLResponse:
         """The page that explains how to embed the wall on another site."""
-        return HTMLResponse(render_embed_page(origin_of(request)))
+        return render_page(request, lambda: render_embed_page(origin_of(request)))
 
     @app.get("/embed/mural", response_class=HTMLResponse)
     def embed_widget(request: Request) -> HTMLResponse:
         """The wall as a standalone widget, to be embedded in another site."""
         entries = _wall_entries(get_wall().list_all(limit=WIDGET_SIZE))
-        return HTMLResponse(render_embed_widget(entries, origin_of(request)))
+        return render_page(request, lambda: render_embed_widget(entries, origin_of(request)))
 
     @app.get("/unanswered.xml")
     def unanswered_feed(request: Request) -> Response:
@@ -392,6 +461,7 @@ def register_site(app: "FastAPI") -> None:
         new demand arrives in their reader, without a newsletter and
         without an account.
         """
+        use_language(request)
         origin = origin_of(request)
         entries = get_wall().list_all(limit=WALL_PAGE_SIZE)
         items = []
@@ -407,16 +477,16 @@ def register_site(app: "FastAPI") -> None:
                 f"<title>{_xml_escape(query)}</title>"
                 f"<link>{_xml_escape(link)}</link>"
                 f"<guid isPermaLink=\"false\">{_xml_escape(str(entry.id))}</guid>"
-                f"<description>{_xml_escape(f'Demanda registrada {entry.occurrences} vez(es).')}</description>"
+                f"<description>{_xml_escape(t('Demanda registrada {count} vez(es).', count=entry.occurrences))}</description>"
                 f"<pubDate>{_xml_escape(published)}</pubDate>"
                 "</item>"
             )
         feed = (
             '<?xml version="1.0" encoding="UTF-8"?>'
             '<rss version="2.0"><channel>'
-            "<title>Mural de buscas sem resposta - repository.best</title>"
+            f"<title>{_xml_escape(t('Mural de buscas sem resposta - repository.best'))}</title>"
             f"<link>{_xml_escape(origin + '/unanswered')}</link>"
-            f"<description>{_xml_escape('As buscas que o catalogo ainda nao cobre.')}</description>"
+            f"<description>{_xml_escape(t('As buscas que o catalogo ainda nao cobre.'))}</description>"
             + (f"<lastBuildDate>{_xml_escape(newest)}</lastBuildDate>" if newest else "")
             + "".join(items)
             + "</channel></rss>"

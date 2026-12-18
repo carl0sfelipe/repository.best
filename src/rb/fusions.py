@@ -10,6 +10,7 @@ import json
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
+from .i18n import t
 from .templates import _escape, _layout, _repo_path
 
 # Resolved from this file, so that the working directory does not matter.
@@ -44,28 +45,28 @@ def render_fusions(fusions: Sequence[Mapping[str, Any]], base_url: str = "") -> 
             if proof.startswith("https://")
             else ""
         )
-        status = STATUS_NAMES.get(str(fusion["status"]), "ideia")
+        status = STATUS_NAMES.get(str(fusion["status"]), t("ideia"))
         cards.append(
             f'<div class="card"><h2>{_escape(fusion["intent"])}</h2>'
             f"<p>{pair}</p><p>{_escape(fusion['how'])}</p>"
-            f'<p class="small muted">{_escape(status)}{link}</p></div>'
+            f'<p class="small muted">{_escape(t(status))}{link}</p></div>'
         )
-    listing = "".join(cards) or '<p class="muted">Nenhuma fusão proposta ainda.</p>'
+    listing = "".join(cards) or f'<p class="muted">{t("Nenhuma fusão proposta ainda.")}</p>'
     body = f"""
 <section>
-<h1>Fusões da comunidade</h1>
-<p class="lead">Dois projetos abertos que, juntos, resolvem o que nenhum dos dois resolve sozinho.</p>
+<h1>{t("Fusões da comunidade")}</h1>
+<p class="lead">{t("Dois projetos abertos que, juntos, resolvem o que nenhum dos dois resolve sozinho.")}</p>
 <div class="grid" style="gap:.6rem">{listing}</div>
 </section>
 <section>
-<h2>Conhece outra?</h2>
-<p><a class="btn" href="{CONTRIBUTING_URL}">Proponha uma fusão</a></p>
+<h2>{t("Conhece outra?")}</h2>
+<p><a class="btn" href="{CONTRIBUTING_URL}">{t("Proponha uma fusão")}</a></p>
 </section>
 """
     return _layout(
-        "Fusões da comunidade - repository.best",
+        t("Fusões da comunidade - repository.best"),
         body,
-        description="Pares de projetos open source que funcionam juntos.",
+        description=t("Pares de projetos open source que funcionam juntos."),
         og_url=(base_url + "/fusions") if base_url else "",
         og_image=(base_url.rstrip("/") + "/og.png") if base_url else "",
     )

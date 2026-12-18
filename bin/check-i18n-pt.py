@@ -31,7 +31,8 @@ BASELINE = ROOT / "data" / "i18n" / "pt-baseline.json"
 # The strings the language switch brings. The link that changes the
 # language shows the name of the other language, and that is the only
 # thing the Portuguese page is allowed to gain.
-ALLOWED_NEW = {"English", "Português"}
+# The link to the fusions came with the public launch.
+ALLOWED_NEW = {"English", "Português", "Fusões"}
 
 
 def reading() -> dict[str, list[str]]:
@@ -62,6 +63,9 @@ def main() -> int:
             print(f"FAIL: the page {page} is gone", file=sys.stderr)
             problems += 1
             continue
+        # A line break inside a sentence is the same space to the reader.
+        strings = [" ".join(text.split()) for text in strings]
+        current = [" ".join(text.split()) for text in current]
         missing = [text for text in strings if text not in current]
         added = [text for text in current if text not in strings and text not in ALLOWED_NEW]
         if missing:
