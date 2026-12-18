@@ -56,3 +56,14 @@ PATH="$PWD/.venv/bin:$PATH" bash bin/oracle.sh api
 Add a test for what you change. Code, comments and commit messages are in English. Text shown on a page is written as `t("frase em português")`, with its English in `src/rb/i18n.py`; `bash bin/oracle.sh i18n` tells you what is missing.
 
 AI-assisted contributions are welcome. Read what your agent wrote before you send it: you answer for it.
+
+## Building something that is missing
+
+Open the [I am building this](https://github.com/carl0sfelipe/repository.best/issues/new?template=build.yml)
+form, or run `python3 bin/contrib.py add-build OWNER/NAME --intent "what it does"`. Your repository
+then appears to everybody who asks for the same thing.
+
+## Teaching the search a new request
+
+Add a need to `data/intents.json`: its name in both languages, the phrases people use, and the
+catalog projects that do it. `tests/test_intent.py` checks that the projects exist.

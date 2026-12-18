@@ -1,0 +1,20 @@
+name: I am building this
+description: Tell the wall that you started the project somebody asked for. No git needed.
+title: "[build] "
+body:
+  - type: input
+    id: intent
+    attributes:
+      label: What it does
+      description: "The request it answers, as somebody would search for it. 10 to 140 characters."
+      placeholder: "turn my meeting recordings into tasks"
+    validations:
+      required: true
+  - type: input
+    id: repository
+    attributes:
+      label: Your repository
+      description: "The GitHub address. It must be public and have an open source licence."
+      placeholder: "https://github.com/you/your-project"
+    validations:
+      required: true

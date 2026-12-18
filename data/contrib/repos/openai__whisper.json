@@ -1,0 +1,5 @@
+{
+  "repo": "openai/whisper",
+  "category": "ai-models",
+  "replaces": "Otter.ai"
+}

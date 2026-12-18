@@ -34,9 +34,11 @@ class SearchResult:
     query: str
     verdict: Verdict
     primary: Candidate | None
-    fusion: tuple[Candidate, Candidate] | None
+    fusion: tuple[Candidate, ...] | None
     candidates: tuple[Candidate, ...]
     threshold_used: float
+    # The parts of the request (`rb.intent.Part`), when it was understood.
+    parts: tuple = ()
 
 
 def _matched(candidate: Candidate) -> set[str]:
@@ -80,6 +82,24 @@ def _pair_score(
     on its own.
     """
     return _pair_coverage(first, second, terms) * max(first.score, second.score)
+
+
+def strongest_pair(
+    matched: Sequence[Candidate], terms: Sequence[str]
+) -> tuple[tuple[Candidate, Candidate] | None, float]:
+    """The complementary pair that answers best, and its score."""
+    best_pair: tuple[Candidate, Candidate] | None = None
+    best_pair_score = 0.0
+    for i in range(len(matched)):
+        for j in range(i + 1, len(matched)):
+            first, second = matched[i], matched[j]
+            if not _is_complementary(first, second, terms):
+                continue
+            score = _pair_score(first, second, terms)
+            if best_pair is None or score > best_pair_score:
+                best_pair = (first, second)
+                best_pair_score = score
+    return best_pair, best_pair_score
 
 
 def classify(
@@ -135,18 +155,7 @@ def classify(
             threshold_used=match_threshold,
         )
 
-    best_pair: tuple[Candidate, Candidate] | None = None
-    best_pair_score = 0.0
-    for i in range(len(matched)):
-        for j in range(i + 1, len(matched)):
-            first, second = matched[i], matched[j]
-            if not _is_complementary(first, second, terms):
-                continue
-            score = _pair_score(first, second, terms)
-            if best_pair is None or score > best_pair_score:
-                best_pair = (first, second)
-                best_pair_score = score
-
+    best_pair, best_pair_score = strongest_pair(matched, terms)
     if best_pair is not None and best_pair_score >= fusion_threshold:
         return SearchResult(
             query=query,

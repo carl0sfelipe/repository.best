@@ -1,6 +1,7 @@
 """Lexical scoring of the catalog against a natural-language intent."""
 
 import re
+import unicodedata
 from datetime import datetime, timezone
 
 from .catalog import Catalog
@@ -28,6 +29,14 @@ STOPWORDS = frozenset(
         "app", "apps", "tool", "tools", "software", "system", "platform",
         "solution", "best", "good", "new", "own", "team", "teams", "company",
         "way", "ways", "something", "anything", "everything",
+        # The same, for a request written in Portuguese, without accents.
+        "o", "os", "as", "um", "uma", "uns", "umas", "de", "da", "das", "dos",
+        "em", "no", "na", "nos", "nas", "ao", "aos", "com", "sem", "por",
+        "para", "pra", "pro", "que", "ou", "se", "eu", "meu", "minha", "meus",
+        "minhas", "seu", "sua", "me", "isso", "esse", "essa", "este", "esta",
+        "quero", "queria", "preciso", "gostaria", "fazer", "faz", "usar", "ter",
+        "alternativa", "codigo", "aberto", "ferramenta", "programa",
+        "aplicativo", "sistema", "melhor", "algo", "alguma", "algum", "coisa",
     }
 )
 
@@ -62,11 +71,17 @@ ARCHIVED_FACTOR = 0.6
 _TOKEN_RE = re.compile(r"[a-z0-9]+")
 
 
+def fold(text: str) -> str:
+    """Lowercase `text` without its accents: "Vídeo" and "video" are one word."""
+    plain = unicodedata.normalize("NFKD", text.lower())
+    return "".join(char for char in plain if not unicodedata.combining(char))
+
+
 def tokenize(text: str) -> list[str]:
     """Lowercase `text`, keep only letters and digits, drop stopwords and
     one-character tokens."""
     tokens = []
-    for raw in _TOKEN_RE.findall(text.lower()):
+    for raw in _TOKEN_RE.findall(fold(text)):
         if len(raw) < MIN_TOKEN_LENGTH or raw in STOPWORDS:
             continue
         tokens.append(raw)
@@ -116,13 +131,16 @@ def _token_set(text: str) -> set[str]:
 
 def _matches(term_stem: str, tokens: set[str]) -> bool:
     """True when `term_stem` equals one of `tokens` or shares a long prefix
-    with one of them."""
+    with one of them.
+
+    The word of the repository cannot be much shorter than the word that was
+    asked: "vault" finds "vaultwarden", "unicorn" does not find "único"."""
     if term_stem in tokens:
         return True
     if len(term_stem) < PREFIX_LENGTH:
         return False
     prefix = term_stem[:PREFIX_LENGTH]
-    return any(token.startswith(prefix) for token in tokens)
+    return any(token.startswith(prefix) and len(token) >= len(term_stem) - 1 for token in tokens)
 
 
 def _recency_factor(repo: dict, reference: datetime) -> float:
@@ -213,6 +231,12 @@ def _to_candidate(repo: dict, score: float, matched_terms: tuple[str, ...]) -> C
         descricao_curta=str(repo.get("descricao_curta") or ""),
         post_url=str(repo.get("post_url") or ""),
     )
+
+
+def candidate_for(repo: dict, score: float) -> Candidate:
+    """A catalog repository as a candidate chosen for what it does, and not
+    for the words it shares with the query."""
+    return _to_candidate(repo, score, ())
 
 
 def search_intents(

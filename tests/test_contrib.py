@@ -20,6 +20,7 @@ def contrib(tmp_path, monkeypatch):
     monkeypatch.setattr(module, "ROOT", tmp_path)
     monkeypatch.setattr(module, "REPOS", tmp_path / "repos")
     monkeypatch.setattr(module, "FUSIONS", tmp_path / "fusions")
+    monkeypatch.setattr(module, "BUILDS", tmp_path / "builds")
     return module
 
 
@@ -68,6 +69,12 @@ def test_an_issue_form_becomes_a_file(contrib):
     assert json.loads((contrib.FUSIONS / "charts-from-my-automations.json").read_text())["status"] == "idea"
     with pytest.raises(contrib.Problem):
         contrib.from_issue("free text; $(touch pwned)")
+
+
+def test_a_build_is_announced_with_the_form(contrib):
+    contrib.from_issue("### What it does\n\nturn recordings into tasks\n\n### Your repository\n\nhttps://github.com/acme/tasks\n")
+    assert json.loads((contrib.BUILDS / "acme__tasks.json").read_text())["intent"] == "turn recordings into tasks"
+    assert contrib.main(["add-build", "acme/other", "--intent", "short"]) == 1
 
 
 def test_the_fusions_are_served_by_the_api_and_the_site(client):

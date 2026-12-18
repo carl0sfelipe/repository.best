@@ -287,6 +287,139 @@ EN: dict[str, str] = {
         "— whoever sees the demand can build the alternative. The wall is sorted by repetition: the more people search, the more visible it gets.",
     "Ver o mural completo": "See the full wall",
     "Embutir o mural no seu site": "Embed the wall on your site",
+    "Captura de tela": "Screen capture",
+    "Finanças": "Finance",
+    "Produtividade": "Productivity",
+    "Redes sociais": "Social media",
+    # The answer to a request, and how to start.
+    "tirar print da tela":
+        "take a screenshot",
+    "transcrever áudio de reuniões":
+        "transcribe meeting recordings",
+    "remover o fundo de uma foto":
+        "remove the background of a photo",
+    "controlar minhas finanças":
+        "track my personal finances",
+    "O que você quer fazer?":
+        "What do you want to do?",
+    "ex.: gerar vídeo com IA e postar no YouTube":
+        "e.g. make a video with AI and post it on YouTube",
+    "Quem pediu já sai com o plano pronto: uma gambiarra só para si ou um projeto novo para todo mundo.":
+        "Whoever asked leaves with the plan in hand: a quick fix just for them or a new project for everyone.",
+    "Cole no Claude Code, no Codex, no Cursor ou em outro agente de código.":
+        "Paste it into Claude Code, Codex, Cursor or another coding agent.",
+    "Me ajude a instalar e usar um projeto pronto para isto: “{query}”.":
+        "Help me install and use an existing project for this: “{query}”.",
+    "ou":
+        "or",
+    "O que já existe em código aberto:":
+        "What already exists as open source:",
+    "Regras:":
+        "Rules:",
+    "O que falta. Procure no GitHub antes de escrever do zero:":
+        "What is missing. Search GitHub before writing it from scratch:",
+    "Passos sugeridos:":
+        "Suggested steps:",
+    "Está pronto quando:":
+        "It is done when:",
+    "- É para eu usar no meu computador. Não crie repositório, conta nem site.":
+        "- It is for me, on my own computer. Do not create a repository, an account or a website.",
+    "- Use o que já está pronto e ligue as partes com um script curto.":
+        "- Use what already exists and join the parts with a short script.",
+    "- Antes de instalar, diga o que vai instalar e se algo custa dinheiro.":
+        "- Before installing, tell me what you will install and whether anything costs money.",
+    "- Comece pelo menor teste que prova que funciona e me mostre o resultado.":
+        "- Start with the smallest test that proves it works and show me the result.",
+    "- No fim, explique em três linhas como eu uso de novo.":
+        "- At the end, explain in three lines how I use it again.",
+    "- Nunca peça minhas senhas na conversa nem coloque chaves no código: diga onde eu devo guardá-las.":
+        "- Never ask for my passwords in the chat or put keys in the code: tell me where to keep them.",
+    "Quer usar agora?":
+        "Want to use it now?",
+    "Este texto pede para um agente de código instalar o projeto e fazer o primeiro teste com você.":
+        "This text asks a coding agent to install the project and run the first test with you.",
+    "Copiar o pedido":
+        "Copy the request",
+    "Texto copiado":
+        "Text copied",
+    "Ver o texto antes":
+        "Read the text first",
+    "O link mostra a mesma resposta para qualquer pessoa.":
+        "The link shows the same answer to anyone.",
+    "sugerido":
+        "suggested",
+    "Só para mim":
+        "Just for me",
+    "Uma gambiarra boa: junta o que já existe no seu computador, sem criar projeto nem repositório.":
+        "A good quick fix: it joins what already exists on your computer, without a new project or repository.",
+    "Quero resolver isto só para mim, do jeito mais simples: “{query}”.":
+        "I want to solve this just for me, in the simplest way: “{query}”.",
+    "Copiar o plano":
+        "Copy the plan",
+    "Um projeto para todo mundo":
+        "A project for everyone",
+    "Se mais gente precisa disso, comece o projeto que falta. São três passos:":
+        "If more people need this, start the project that is missing. It takes three steps:",
+    "Quero começar um projeto de código aberto que faça isto: “{query}”.":
+        "I want to start an open source project that does this: “{query}”.",
+    "- Antes de programar, me mostre o plano em até dez linhas e pergunte o que estiver em dúvida.":
+        "- Before coding, show me the plan in ten lines at most and ask about anything unclear.",
+    "- Primeira versão: um único caminho que funciona do começo ao fim. Diga o que ficou de fora.":
+        "- First version: one path that works from start to finish. Say what was left out.",
+    "- Use os projetos acima como peças. Não copie código sem conferir a licença.":
+        "- Use the projects above as parts. Do not copy code without checking its licence.",
+    "- Escreva um README com o problema, a instalação e um exemplo real, um arquivo LICENSE e testes do caminho principal.":
+        "- Write a README with the problem, the installation and a real example, a LICENSE file, and tests for the main path.",
+    "Copiar o plano do projeto":
+        "Copy the project plan",
+    "Criar o repositório no GitHub":
+        "Create the repository on GitHub",
+    "Avisar no mural que é você":
+        "Tell the wall it is you",
+    "Comece agora":
+        "Start now",
+    "Não existe no catálogo":
+        "Not in the catalog",
+    "Nenhum projeto do catálogo faz isso. Veja o que há no GitHub ou comece você mesmo, aqui embaixo.":
+        "No project in the catalog does this. See what is on GitHub or start it yourself, right below.",
+    "Não existe pronto":
+        "Not ready-made",
+    "Uma parte já existe e outra falta. Dá para começar daqui.":
+        "One part exists and another is missing. You can start from here.",
+    "Cada parte já tem um projeto aberto. Falta só ligar uma na outra.":
+        "Each part already has an open project. They only need to be joined.",
+    "Isso não é um pedido de software":
+        "This is not a request for software",
+    "falta":
+        "missing",
+    "Procurar no GitHub":
+        "Search GitHub",
+    "O que o seu pedido precisa":
+        "What your request needs",
+    "Os pedidos sem resposta ficam no mural público. Quem vê pode construir.":
+        "Requests without an answer go to the public wall. Whoever sees them can build.",
+    "Ver os projetos mais próximos":
+        "See the closest projects",
+    "Começar":
+        "Start",
+    "Responda, corrija ou conte mais":
+        "Answer, correct or add something",
+    "Enviar":
+        "Send",
+    "Quem responde aqui é um modelo da DeepSeek, e o que você escreve vai para ele. Não escreva senhas nem dados pessoais.":
+        "A DeepSeek model answers here, and what you write is sent to it. Do not write passwords or personal data.",
+    "Quando o catálogo não sabe responder, um modelo da DeepSeek lê o seu pedido.":
+        "When the catalog has no answer, a DeepSeek model reads your request.",
+    "Entendi assim:":
+        "How I understood it:",
+    "Não consegui pensar melhor agora. A resposta abaixo continua valendo.":
+        "I could not think it through right now. The answer below still stands.",
+    "Lendo o seu pedido com mais calma…":
+        "Reading your request more carefully…",
+    "Alguém já começou:":
+        "Somebody already started:",
+    "Veja se dá para ajudar antes de criar outro.":
+        "See if you can help before creating another one.",
     "Assinar por RSS": "Subscribe by RSS",
     "Leve esta busca com você": "Take this search with you",
     "O veredito é público e o link é o mesmo para qualquer pessoa. Compartilhar a busca traz mais gente para o catálogo — e mais buscas.":
@@ -704,6 +837,10 @@ EN: dict[str, str] = {
 # is what the reader sees. A category without an entry keeps its slug,
 # which is how the original thirteen categories are shown.
 CATEGORY_LABELS: dict[str, str] = {
+    "capture": "Captura de tela",
+    "finance": "Finanças",
+    "productivity": "Produtividade",
+    "social": "Redes sociais",
     "ai-inference": "Inferência de IA",
     "ai-models": "Modelos de IA",
     "gamedev-3d": "Game dev e 3D",

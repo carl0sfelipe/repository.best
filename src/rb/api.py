@@ -9,7 +9,7 @@ from contextlib import asynccontextmanager
 import os
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
 from mcp.server.transport_security import TransportSecuritySettings
 
 from .fusions import load_fusions
@@ -18,10 +18,11 @@ from .mcp_server import (
     create_mcp_server,
     load_catalog,
     load_thresholds,
+    reset_assistant,
     reset_wall,
     search,
 )
-from .site import register_site
+from .site import register_site, visitor_of
 
 # Hosts the MCP transport accepts. "testserver" is the host the FastAPI
 # TestClient sends; "localhost" and "127.0.0.1" serve a local run. The list
@@ -56,6 +57,7 @@ def create_app() -> FastAPI:
     # file fails the application at startup instead of at the first search.
     load_thresholds()
     wall = reset_wall()
+    reset_assistant()
     mcp = create_mcp_server()
     mcp_app = mcp.streamable_http_app(
         host=MCP_HOST,
@@ -92,13 +94,13 @@ def create_app() -> FastAPI:
         }
 
     @app.get("/api/search")
-    def search_endpoint(q: str = Query(..., min_length=1)) -> dict[str, Any]:
+    def search_endpoint(request: Request, q: str = Query(..., min_length=1)) -> dict[str, Any]:
         """Search the catalog and report the three-mode verdict.
 
         A search the catalog could not answer is recorded in the wall of
         unanswered searches.
         """
-        result = search(q)
+        result = search(q, visitor=visitor_of(request))
         if result["verdict"] == "GAP":
             entry = wall.record(q)
             result["recorded"] = {

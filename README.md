@@ -30,6 +30,23 @@ python3 bin/contrib.py add-repo owner/name --category docs --replaces Notion
 
 **Need ideas?** The [wall of unanswered searches](https://dev.repository.best/unanswered) lists what people looked for and did not find.
 
+## How a request is answered
+
+1. **The catalog and the everyday needs** (`data/intents.json`, `src/rb/intent.py`). "Make a video
+   with AI and post it on YouTube" is two parts, and each part has its projects. No model, no cost.
+2. **What was learned** (`data/assist.sqlite3`). An earlier answer, found by any of the phrases
+   that ask for the same thing, in Portuguese or English.
+3. **DeepSeek** (`src/rb/assist.py`), only when the first two do not know. Its answer feeds step 2,
+   for the next person and for the next agent that uses the API or the MCP server.
+
+When something is missing, the page offers a plan to solve it just for yourself, or to start the
+project. Whoever starts can [tell the wall](https://github.com/carl0sfelipe/repository.best/issues/new?template=build.yml).
+
+Step 3 is optional. Its settings come from the environment: `DEEPSEEK_API_KEY`,
+`RB_ASSIST_DAILY_USD` (default 1), and `RB_ALERT_URL`, which receives a POST with one line of text
+when a visitor hits the limit, the budget is nearly spent, or the model fails.
+`python -m rb.assist` (with `PYTHONPATH=src`) shows calls, cost and the most asked requests.
+
 ## Run it on your machine
 
 You need [uv](https://docs.astral.sh/uv/). No database to set up, no keys.

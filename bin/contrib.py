@@ -7,6 +7,7 @@ line. Only the standard library is used: no install, no account, no token.
 Usage:
     python3 bin/contrib.py add-repo OWNER/NAME --category docs --replaces Notion
     python3 bin/contrib.py add-fusion --intent "..." --repos A/B C/D --how "..."
+    python3 bin/contrib.py add-build OWNER/NAME --intent "..."
     python3 bin/contrib.py validate [--online]
     python3 bin/contrib.py from-issue        (CI only: reads ISSUE_BODY)
 
@@ -27,12 +28,14 @@ ROOT = Path(os.environ.get("RB_CONTRIB_ROOT") or Path(__file__).resolve().parent
 SEED = ROOT / "data" / "seed" / "repos.tsv"
 REPOS = ROOT / "data" / "contrib" / "repos"
 FUSIONS = ROOT / "data" / "contrib" / "fusions"
+BUILDS = ROOT / "data" / "contrib" / "builds"
 
 REPO_RE = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/[A-Za-z0-9._-]{1,100}")
 CATEGORY_RE = re.compile(r"[a-z][a-z0-9-]{1,23}")
 SLUG_RE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 REPO_KEYS = {"repo", "category", "replaces"}
 FUSION_KEYS = {"intent", "repos", "how", "status"}
+BUILD_KEYS = {"intent", "repo"}
 STATUSES = ("idea", "working")
 
 
@@ -106,6 +109,14 @@ def check_fusion(data: object) -> dict:
     return data
 
 
+def check_build(data: object) -> dict:
+    """Check the announcement of somebody who is building what is missing."""
+    data = keys(data, BUILD_KEYS)
+    text(data, "intent", 10, 140)
+    repo_name(data["repo"])
+    return data
+
+
 def repo_file(repo: str) -> str:
     """The file name of a repository proposal."""
     return repo.lower().replace("/", "__") + ".json"
@@ -130,8 +141,8 @@ def proposals(folder: Path) -> list[Path]:
     return sorted(path for path in folder.glob("*") if path.name != ".gitkeep")
 
 
-def validate() -> tuple[list[str], list[dict], list[dict]]:
-    """Check every proposal. Returns (problems, repositories, fusions)."""
+def validate() -> tuple[list[str], list[dict], list[dict], list[dict]]:
+    """Check every proposal. Returns (problems, repositories, fusions, builds)."""
     problems: list[str] = []
     repos: list[dict] = []
     fusions: list[dict] = []
@@ -163,7 +174,16 @@ def validate() -> tuple[list[str], list[dict], list[dict]]:
             fusions.append(data)
         except Problem as exc:
             problems.append(f"{path.relative_to(ROOT)}: {exc}")
-    return problems, repos, fusions
+    builds: list[dict] = []
+    for path in proposals(BUILDS):
+        try:
+            data = check_build(load(path))
+            if path.name != repo_file(data["repo"]):
+                raise Problem(f"the file must be named {repo_file(data['repo'])}")
+            builds.append(data)
+        except Problem as exc:
+            problems.append(f"{path.relative_to(ROOT)}: {exc}")
+    return problems, repos, fusions, builds
 
 
 def check_online(repo: str) -> str | None:
@@ -217,6 +237,11 @@ def add_fusion(intent: str, repos: list[str], how: str, status: str, proof: str)
     return write(FUSIONS / f"{slug(intent)}.json", data)
 
 
+def add_build(intent: str, repo: str) -> Path:
+    """Create the file of an announced build."""
+    return write(BUILDS / repo_file(repo_name(repo)), check_build({"intent": intent, "repo": repo}))
+
+
 def from_issue(body: str) -> Path:
     """Turn the body of a GitHub issue form into a proposal file.
 
@@ -232,6 +257,8 @@ def from_issue(body: str) -> Path:
         value = re.sub(r"^(https?://)?(www\.)?github\.com/", "", fields.get(label, ""))
         return value.strip("/").removesuffix(".git")
 
+    if "your repository" in fields:
+        return add_build(fields.get("what it does", ""), repository("your repository"))
     if "intent" in fields:
         pair = [repository("first repository"), repository("second repository")]
         proof = fields.get("proof", "")
@@ -255,6 +282,9 @@ def main(argv: list[str] | None = None) -> int:
     two.add_argument("--how", required=True, help="how the two connect")
     two.add_argument("--status", choices=STATUSES, default="idea")
     two.add_argument("--proof", default="", help="https link, required when the status is working")
+    four = commands.add_parser("add-build", help="announce that you are building something that is missing")
+    four.add_argument("repo", help="owner/name on GitHub")
+    four.add_argument("--intent", required=True, help="the request it answers")
     three = commands.add_parser("validate", help="check every proposal")
     three.add_argument("--online", action="store_true", help="also ask GitHub about each proposed repository")
     commands.add_parser("from-issue", help="CI: read the ISSUE_BODY variable")
@@ -264,21 +294,23 @@ def main(argv: list[str] | None = None) -> int:
             add_repo(args.repo, args.category, args.replaces)
         elif args.command == "add-fusion":
             add_fusion(args.intent, args.repos, args.how, args.status, args.proof)
+        elif args.command == "add-build":
+            add_build(args.intent, args.repo)
         elif args.command == "from-issue":
             from_issue(os.environ.get("ISSUE_BODY", ""))
     except Problem as exc:
         print(f"FAIL: {exc}", file=sys.stderr)
         return 1
-    problems, repos, fusions = validate()
+    problems, repos, fusions, builds = validate()
     if getattr(args, "online", False):
-        for data in repos:
+        for data in repos + builds:
             problem = check_online(data["repo"])
             if problem:
                 problems.append(f"{data['repo']} {problem}")
     for problem in problems:
         print(f"FAIL: {problem}", file=sys.stderr)
     if not problems:
-        print(f"ok: {len(repos)} proposed repositories, {len(fusions)} fusions")
+        print(f"ok: {len(repos)} proposed repositories, {len(fusions)} fusions, {len(builds)} builds")
     return 1 if problems else 0
 
 

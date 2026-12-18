@@ -1,0 +1,5 @@
+{
+  "repo": "ggml-org/whisper.cpp",
+  "category": "ai-models",
+  "replaces": "Otter.ai"
+}

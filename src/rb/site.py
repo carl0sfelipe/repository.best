@@ -23,6 +23,8 @@ from typing import TYPE_CHECKING, Any, Callable, Sequence
 from urllib.parse import parse_qsl, quote, urlencode
 
 from . import i18n
+from .answers import render_answer, render_search
+from .builds import builds_for
 from .fusions import load_fusions, render_fusions
 from .i18n import t
 from .templates import (
@@ -34,7 +36,6 @@ from .templates import (
     render_error,
     render_home,
     render_repo,
-    render_search,
     render_wall,
 )
 
@@ -179,6 +180,17 @@ def _wall_entries(entries: Sequence[Any]) -> list[dict[str, Any]]:
     ]
 
 
+def visitor_of(request: Any) -> str:
+    """Who is asking. Cloudflare writes the address of the visitor; the app
+    itself only listens on this machine."""
+    return request.headers.get("cf-connecting-ip") or (request.client.host if request.client else "")
+
+
+def _by_name(catalog: Any) -> dict[str, dict[str, Any]]:
+    """The repositories of the catalog, by full name."""
+    return {str(repo.get("full_name")): repo for repo in catalog.repos}
+
+
 def _find_repo(full_name: str) -> dict[str, Any] | None:
     """The repository of the catalog with this full name, or None."""
     from .mcp_server import load_catalog
@@ -247,11 +259,14 @@ def register_site(app: "FastAPI") -> None:
       GET /og.png       the image of the social preview
       GET /llms.txt     the agent-facing contract of the directory
     """
-    from fastapi import Request
+    from fastapi import HTTPException, Request
     from fastapi.responses import HTMLResponse, PlainTextResponse, Response
 
-    from .mcp_server import get_wall, load_catalog, load_thresholds
-    from .search import search_intents
+    from .mcp_server import get_assistant, get_wall, load_catalog, load_thresholds
+
+    assistant = get_assistant()
+    from .assist import clean_turns, resolve
+
 
     def origin_of(request: Request) -> str:
         """The absolute origin of this request, without the trailing slash.
@@ -268,7 +283,9 @@ def register_site(app: "FastAPI") -> None:
         preview = _wall_entries(get_wall().list_all(limit=WALL_PREVIEW_SIZE))
         return render_page(
             request,
-            lambda: render_home(_categories(load_catalog()), preview, origin_of(request)))
+            lambda: render_home(
+                _categories(load_catalog()), preview, origin_of(request),
+                assistant.popular() if assistant else (), assistant is not None))
 
     @app.get("/search", response_class=HTMLResponse)
     def search_page(request: Request, q: str | None = None) -> HTMLResponse:
@@ -288,19 +305,43 @@ def register_site(app: "FastAPI") -> None:
                 status_code=400,
             )
 
-        match_threshold, fusion_threshold = load_thresholds()
-        result = search_intents(
-            load_catalog(),
-            query,
-            match_threshold,
-            fusion_threshold,
-            limit=CANDIDATE_LIMIT,
-        )
-        if result.verdict == "GAP":
+        query, catalog = clean_turns([query])[0], load_catalog()
+        result, advice, source = resolve(
+            assistant, catalog, [query], load_thresholds(), use_language(request), CANDIDATE_LIMIT, may_ask=False)
+        # The model is asked by the script of the page, so a crawler costs
+        # nothing, and the wall waits for its verdict.
+        pending = assistant is not None and source == "unsure"
+        if result.verdict == "GAP" and not pending and request.query_params.get("from") != "wall":
             get_wall().record(query)
         return render_page(
             request,
-            lambda: render_search(query, result, origin_of(request), _maturity_summaries(result)))
+            lambda: render_search(
+                query, result, origin_of(request), _maturity_summaries(result), advice,
+                assistant is not None, _by_name(catalog), builds_for(query), pending))
+
+    @app.post("/api/assist")
+    def assist_endpoint(request: Request, body: dict[str, Any]) -> dict[str, Any]:
+        """The model's reading of a request, drawn as the region of the page.
+
+        `html` is null when the model does not answer: the page the visitor
+        already has stays as it is.
+        """
+        if request.headers.get("sec-fetch-site", "same-origin") != "same-origin":
+            raise HTTPException(status_code=403, detail="this endpoint serves the pages of the site")
+        turns = clean_turns(body.get("said"))
+        if assistant is None or not turns:
+            return {"html": None}
+        query, catalog = turns[0], load_catalog()
+        result, advice, _ = resolve(
+            assistant, catalog, turns, load_thresholds(), use_language(request), CANDIDATE_LIMIT, visitor_of(request))
+        asked = len(turns) == 1 and not body.get("wall") and (advice is None or advice.size != "none")
+        if asked and result.verdict == "GAP":
+            get_wall().record(query)
+        if advice is None:
+            return {"html": None}
+        return {"html": render_answer(
+            query, result, origin_of(request), _maturity_summaries(result), advice,
+            True, _by_name(catalog), builds_for(query))}
 
     @app.get("/repos/{owner}/{name}", response_class=HTMLResponse)
     def repository_page(
