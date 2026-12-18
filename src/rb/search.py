@@ -96,8 +96,18 @@ def _strong_text(repo: dict) -> str:
 
 
 def _description_text(repo: dict) -> str:
-    """The free-text description of a repository."""
-    return str(repo.get("description") or "").lower()
+    """The free-text description of a repository.
+
+    The GitHub description is the English text of the project. The short
+    Portuguese summary (`descricao_curta`), when the catalog has one, is
+    searched at the same weight so an intent written in Portuguese can
+    meet the repository that was catalogued for it.
+    """
+    parts = [
+        str(repo.get("description") or ""),
+        str(repo.get("descricao_curta") or ""),
+    ]
+    return " ".join(part for part in parts if part).lower()
 
 
 def _token_set(text: str) -> set[str]:
@@ -197,6 +207,11 @@ def _to_candidate(repo: dict, score: float, matched_terms: tuple[str, ...]) -> C
         topics=tuple(repo.get("topics") or ()),
         score=score,
         matched_terms=matched_terms,
+        origem=str(repo.get("origem") or ""),
+        data_catalogacao=str(repo.get("data_catalogacao") or ""),
+        status_ativo=str(repo.get("status_ativo") or ""),
+        descricao_curta=str(repo.get("descricao_curta") or ""),
+        post_url=str(repo.get("post_url") or ""),
     )
 
 

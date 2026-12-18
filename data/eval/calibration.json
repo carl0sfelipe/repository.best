@@ -1,5 +1,5 @@
 {
-  "accuracy": 0.95,
+  "accuracy": 0.975609756097561,
   "fusion_threshold": 0.13,
   "match_threshold": 0.42,
   "measured_at": "2026-12-18T22:27:45+00:00",
@@ -13,9 +13,9 @@
       "total": 8
     },
     "MATCH": {
-      "correct": 26,
-      "total": 27
+      "correct": 68,
+      "total": 69
     }
   },
-  "queries_total": 40
+  "queries_total": 82
 }

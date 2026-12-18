@@ -50,3 +50,46 @@ mailing	maildev/maildev	Mailchimp
 design	excalidraw/excalidraw	Figma
 design	penpot/penpot	Figma
 design	tldraw/tldraw	Figma
+scraping	browser-use/browser-use	Browserbase
+ai-models	unslothai/unsloth	OpenAI
+ai-models	datalab-to/indra	Amazon Textract
+gamedev-3d	ahujasid/mcp-for-blender	Spline
+video	motion-canvas/motion-canvas	After Effects
+video	remotion-dev/remotion	After Effects
+gamedev-3d	jrouwe/JoltPhysics	Havok
+gamedev-3d	danielwh2/ply2d	Unity
+gamedev-3d	ngspades/atyha	PlayFab
+gamedev-3d	SifuInTheShell/Effigy	Meshy
+gamedev-3d	yunfanye/openhouse-3d	Matterport
+design	dickwu/apple-design-skill	Sketch
+agents	soaresfellipe/myagents	Claude Code
+agents	cloudflare/security-audit-skill	Snyk
+infra	mohankumarpaluru/oracle-freetier-instance-creation	AWS
+ai-inference	Niko1221/Strata	Groq
+ai-inference	syv-ai/HyperQwen	Fireworks
+infra	Zagitta/gpu-unlock	Lambda
+ai-inference	cobanov/PS5LM	OpenAI
+video	Leonxlnx/cinetic	After Effects
+ai-inference	algorithmicsuperintelligence/optillm	OpenAI
+agents	51bodila/101-percent-of-astra-6.3	Claude Code
+gamedev-3d	apple-aiml-research/ml-flito	Meshy
+audio-music	Anjok07/ultimatevocalremovergui	Lalal.ai
+ai-models	ACE-Music/ACE-Step	Suno
+audio-music	nomadkaraoke/python-audio-separator	Lalal.ai
+audio-music	sonic-pi-net/sonic-pi	Ableton Live
+audio-music	VCVRack/Rack	Reason
+audio-music	surge-synthesizer/surge	Serum
+audio-music	mtytel/vital	Serum
+audio-music	LMMS/lmms	FL Studio
+audio-music	hydrogen-music/hydrogen	Ableton Live
+audio-music	milkytracker/MilkyTracker	Renoise
+audio-music	mixxxdj/mixxx	Serato DJ
+audio-music	audacity/audacity	Adobe Audition
+audio-music	Ardour/ardour	Pro Tools
+audio-music	katspaugh/wavesurfer.js	SoundCloud
+ai-models	spotify/basic-pitch	Melodyne
+audio-music	spotify/pedalboard	Waves
+audio-music	librosa/librosa	MATLAB Audio Toolbox
+audio-music	MTG/essentia	MATLAB Audio Toolbox
+audio-music	musescore/MuseScore	Sibelius
+audio-music	juce-framework/JUCE	Max/MSP
