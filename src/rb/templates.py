@@ -266,6 +266,14 @@ section { margin: 0 0 2.75rem; }
 .paths .card { margin: 0; }
 .path h3 { margin: 0 0 .4rem; }
 .path p { margin: 0 0 .8rem; }
+.sponsor { border-color: var(--accent, #4262ef); margin: 0 0 .8rem; }
+.sponsor h3, .sponsor h2 { margin: .5rem 0 .4rem; }
+.sponsor p { margin: 0 0 .8rem; }
+.stages { display: grid; gap: .6rem; padding-left: 1.2rem; color: var(--muted, #667085); }
+.stages .is-now { color: inherit; font-weight: 700; }
+.stages .is-done::after { content: " ✓"; }
+textarea { width: 100%; padding: .7rem .8rem; margin: .4rem 0; font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 10px; }
+.linklike { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
 .do { margin: 0; padding-left: 1.2rem; display: grid; gap: .8rem; }
 .brief { margin-top: .6rem; }
 .brief summary { cursor: pointer; color: var(--muted); font-size: .88rem; }
@@ -1252,7 +1260,7 @@ def render_home(
 <h2 class="ask-title">{t("O que você quer fazer?")}</h2>
 {_search_form()}
 <div class="examples">{examples}</div>
-{f'<p class="small muted">{t("Quando o catálogo não sabe responder, um modelo da DeepSeek lê o seu pedido.")}</p>' if model else ""}
+{f'<p class="small muted">{t("Quando o catálogo não sabe responder, a IA do llms.surf lê o seu pedido, usando um provedor externo.")}</p>' if model else ""}
 </section>
 
 <section>

@@ -104,7 +104,7 @@ def _talk(advice: "Advice | None") -> str:
         f'<form class="search" data-talk><input type="text" maxlength="300" required '
         f'placeholder="{_escape(label)}" aria-label="{_escape(label)}">'
         f'<button class="btn" type="submit">{t("Enviar")}</button></form>'
-        f'<p class="small muted">{t("Quem responde aqui é um modelo da DeepSeek, e o que você escreve vai para ele. Não escreva senhas nem dados pessoais.")}</p></div>'
+        f'<p class="small muted">{t("Quem responde é a IA do llms.surf, que usa um provedor externo. Não escreva senhas nem dados pessoais.")}</p></div>'
     )
 
 
@@ -117,7 +117,7 @@ def _prompt(text: str, label: str) -> str:
 
 def _start(
     query: str, result: "SearchResult", advice: "Advice | None",
-    repos: Mapping[str, Mapping[str, Any]], builds: Sequence[Mapping[str, Any]],
+    repos: Mapping[str, Mapping[str, Any]], builds: Sequence[Mapping[str, Any]], sponsored: bool,
 ) -> str:
     """How to start now: for yourself, or as a project for everybody."""
     parts = result.parts
@@ -156,8 +156,13 @@ def _start(
         f'<li><a class="btn btn--ghost" href="{_escape(kit.new_repository_url(query))}" target="_blank" rel="noopener">{t("Criar o repositório no GitHub")}</a></li>'
         f'<li><a class="btn btn--ghost" href="{_escape(kit.announce_url(query))}" target="_blank" rel="noopener">{t("Avisar no mural que é você")}</a></li></ol></div>'
     )
+    offer = ""
+    if sponsored:
+        from .sponsor_pages import offer_card
+
+        offer = offer_card(query)
     cards = project + hack if best == "project" else hack + project
-    return f'<section id="start"><h2>{t("Comece agora")}</h2><div class="paths">{cards}</div></section>'
+    return f'<section id="start"><h2>{t("Comece agora")}</h2>{offer}<div class="paths">{cards}</div></section>'
 
 
 def _ranked(result: "SearchResult", summaries: Mapping[str, Mapping[str, Any]] | None) -> str:
@@ -189,7 +194,7 @@ def render_answer(
     query: str, result: "SearchResult", base_url: str = "",
     summaries: Mapping[str, Mapping[str, Any]] | None = None, advice: "Advice | None" = None,
     talk: bool = False, repos: Mapping[str, Mapping[str, Any]] | None = None,
-    builds: Sequence[Mapping[str, Any]] = (),
+    builds: Sequence[Mapping[str, Any]] = (), sponsored: bool = False,
 ) -> str:
     """The region `#answer`: everything the request changes."""
     repos = repos or {}
@@ -211,7 +216,7 @@ def render_answer(
     if len(parts) > 1 or (parts and result.verdict == "GAP"):
         stars = {name: int(repo.get("stars") or 0) for name, repo in repos.items()}
         sections.append(f"<section>{_parts(parts, stars)}</section>")
-    start = _start(query, result, advice, repos, builds)
+    start = _start(query, result, advice, repos, builds, sponsored)
     ranked = _ranked(result, summaries)
     sections += [ranked, start] if result.verdict == "MATCH" else [start, ranked]
 
@@ -237,7 +242,7 @@ def render_search(
     query: str, result: "SearchResult", base_url: str = "",
     summaries: Mapping[str, Mapping[str, Any]] | None = None, advice: "Advice | None" = None,
     talk: bool = False, repos: Mapping[str, Mapping[str, Any]] | None = None,
-    builds: Sequence[Mapping[str, Any]] = (), pending: bool = False,
+    builds: Sequence[Mapping[str, Any]] = (), pending: bool = False, sponsored: bool = False,
 ) -> str:
     """The whole page. `talk` says that the model is on; `pending`, that
     the search is not sure and the script of the page should ask it."""
@@ -250,7 +255,7 @@ def render_search(
     body = (
         f'<section style="margin-bottom:1.25rem">{_search_form(value=query)}{status}</section>'
         f'<div id="answer"{live}{" data-pending" if pending else ""}>'
-        f"{render_answer(query, result, base_url, summaries, advice, talk, repos, builds)}</div>"
+        f"{render_answer(query, result, base_url, summaries, advice, talk, repos, builds, sponsored)}</div>"
     )
     return _layout(
         t("Busca: {query} - repository.best", query=query),

@@ -203,9 +203,10 @@ def site(tmp_path, monkeypatch):
 
 
 def test_the_page_asks_the_model_and_the_wall_waits(site):
-    assert "DeepSeek" in site.get("/").text
+    assert "provedor externo" in site.get("/").text
+    assert site.get("/api/health").json()["assistant"] is True
     page = site.get("/search", params={"q": "mandar vídeo por fax"}).text
-    assert " data-pending>" in page and "DeepSeek" in page and "secret-key" not in page
+    assert " data-pending>" in page and "provedor externo" in page and "secret-key" not in page
     assert site.get("/api/unanswered").json() == []
     html = site.post("/api/assist", json={"said": ["mandar vídeo por fax"]}).json()["html"]
     assert "Fazer vídeos e publicar sozinho." in html and 'data-say="Sim"' in html

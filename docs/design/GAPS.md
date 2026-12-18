@@ -104,7 +104,7 @@ postar no YouTube`, `/search?q=colocar legenda em vídeo e publicar no tiktok`,
 
 What must stay true: the page answers at once, without a model and without scripts; a
 project from GitHub is marked as not checked by us; the text to copy can be read before
-it is copied; both ways to start are always offered; the notice about DeepSeek is visible
+it is copied; both ways to start are always offered; the notice about the external AI provider is visible
 wherever a visitor can write to it.
 
 | Gap | Grade | What is missing |

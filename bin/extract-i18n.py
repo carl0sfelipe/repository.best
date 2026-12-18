@@ -493,7 +493,7 @@ def main() -> int:
         return 0
 
     if args.literals:
-        targets = [ROOT / "src" / "rb" / name for name in ("templates.py", "answers.py", "kit.py")]
+        targets = [ROOT / "src" / "rb" / name for name in ("templates.py", "answers.py", "kit.py", "sponsor_pages.py")]
         if args.with_panel:
             targets.append(ROOT / "src" / "rb" / "maturity.py")
         for text in literals(targets):

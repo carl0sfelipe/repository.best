@@ -57,7 +57,7 @@ def create_app() -> FastAPI:
     # file fails the application at startup instead of at the first search.
     load_thresholds()
     wall = reset_wall()
-    reset_assistant()
+    assistant = reset_assistant()
     mcp = create_mcp_server()
     mcp_app = mcp.streamable_http_app(
         host=MCP_HOST,
@@ -91,6 +91,9 @@ def create_app() -> FastAPI:
             "status": "ok",
             "repos": len(catalog.repos),
             "fetched_at": catalog.fetched_at,
+            # What the owner turned on, for the dashboard of the owner.
+            "assistant": assistant is not None,
+            "sponsor": sponsored,
         }
 
     @app.get("/api/search")
@@ -139,5 +142,5 @@ def create_app() -> FastAPI:
         """The fusions the community proposed, one pair of repositories each."""
         return load_fusions()
 
-    register_site(app)
+    sponsored = register_site(app)
     return app

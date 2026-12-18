@@ -47,6 +47,18 @@ Step 3 is optional. Its settings come from the environment: `DEEPSEEK_API_KEY`,
 when a visitor hits the limit, the budget is nearly spent, or the model fails.
 `python -m rb.assist` (with `PYTHONPATH=src`) shows calls, cost and the most asked requests.
 
+## The sponsored first version
+
+When something is missing, llms.surf can pay for its first version. The person signs in with
+GitHub, the factory (`src/rb/sponsor.py`) plans, writes and reviews the files, and the repository is
+created in that person's account. Nothing the model writes runs on our server.
+
+It needs `DEEPSEEK_API_KEY`, `RB_GITHUB_CLIENT_ID` and `RB_GITHUB_CLIENT_SECRET` (an OAuth app whose
+callback is `<RB_PUBLIC_URL>/sponsor/callback`). `RB_BUILD_DAILY_USD` (default 1) is its own budget.
+The context is stacked in `data/factory` so that most of the input is billed at the cache price.
+Each build also leaves a draft for the [llms.surf](https://llms.surf) library of specs:
+`PYTHONPATH=src python -m rb.sponsor specs DIR`.
+
 ## Run it on your machine
 
 You need [uv](https://docs.astral.sh/uv/). No database to set up, no keys.
