@@ -21,6 +21,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+from .i18n import t
+
 # The curated list.
 CONFIG_PATH = Path(__file__).resolve().parents[2] / "data" / "model-widget.json"
 
@@ -74,16 +76,16 @@ def entry_for(full_name: str) -> dict[str, Any] | None:
         default = intents[0]
 
     return {
-        "title": str(raw.get("title") or "Modelo local"),
-        "reason": str(raw.get("reason") or ""),
+        "title": t(str(raw.get("title") or "Modelo local")),
+        "reason": t(str(raw.get("reason") or "")),
         "intents": intents,
         "default_intent": default,
     }
 
 
 def intent_label(intent: str) -> str:
-    """The label of an intent, in Portuguese."""
-    return INTENT_LABELS.get(str(intent), str(intent))
+    """The label of an intent, in the language of the reader."""
+    return t(INTENT_LABELS.get(str(intent), str(intent)))
 
 
 # The machines the form offers, with the memory each one carries.

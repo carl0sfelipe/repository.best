@@ -1,5 +1,8 @@
 # Handoff — a internacionalização do repository.best
 
+> **Feito em 2026-12-18.** O site inteiro, com o painel de maturidade, está em
+> inglês. O texto abaixo é o registro de antes desse trabalho.
+
 Data: 2026-11-18. Repo: `~/Projects/github/repository.best`. Branch:
 `feat/painel-maturidade`. Commit base: `3e89022`.
 

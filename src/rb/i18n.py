@@ -37,6 +37,15 @@ DEFAULT_LANGUAGE = "pt"
 # The language of the request being rendered.
 _LANGUAGE: ContextVar[str] = ContextVar("rb_language", default=DEFAULT_LANGUAGE)
 
+# The address of the page being rendered, in each language.
+_URLS: ContextVar[dict[str, str] | None] = ContextVar("rb_language_urls", default=None)
+
+# The phrases the catalog did not know. The gate reads them.
+_FALLBACKS: ContextVar[tuple[str, ...]] = ContextVar("rb_fallbacks", default=())
+
+# The cookie that keeps the choice of the reader.
+COOKIE_NAME = "rb_lang"
+
 
 def set_language(language: str) -> None:
     """The language of the page being rendered.
@@ -52,6 +61,34 @@ def set_language(language: str) -> None:
 def get_language() -> str:
     """The language of the page being rendered."""
     return _LANGUAGE.get()
+
+
+def set_language_urls(urls: dict[str, str] | None) -> None:
+    """The address of this page in each language, for the switch."""
+    _URLS.set(urls)
+
+
+def language_urls() -> dict[str, str]:
+    """The address of this page in each language, empty outside a request."""
+    return _URLS.get() or {}
+
+
+def fallbacks() -> list[str]:
+    """The phrases served in Portuguese because the catalog lacks them."""
+    return list(_FALLBACKS.get())
+
+
+def reset_fallbacks() -> None:
+    """Forget the phrases the catalog did not know."""
+    _FALLBACKS.set(())
+
+
+def _english(text: str) -> str | None:
+    """The English of a phrase. A missing one is remembered."""
+    english = EN.get(text)
+    if english is None and text and text not in _FALLBACKS.get():
+        _FALLBACKS.set((*_FALLBACKS.get(), text))
+    return english
 
 
 def is_english() -> bool:
@@ -191,7 +228,455 @@ EN: dict[str, str] = {
     "Marque dois candidatos para comparar a maturidade deles lado a lado.":
         "Mark two candidates to compare their maturity side by side.",
     "Comparar os marcados": "Compare the marked ones",
+    # --- the pages, phrase by phrase --------------------------------------
+    "Compartilhar": "Share",
+    "Copiar link": "Copy link",
+    "E-mail": "Email",
+    "Link copiado": "Link copied",
+    "Fusões": "Fusions",
+    "repository.best — o Mural de Buscas sem Resposta":
+        "repository.best — the Wall of Unanswered Searches",
+    "O diretório responde por": "The directory answers by",
+    "intenção": "intent",
+    ", não por nome de produto: você diz o que quer fazer, e ele diz se já existe uma alternativa open source, se existem duas que juntas dão conta, ou se não existe — e nesse caso registra a demanda.":
+        ", not by product name: you say what you want to do, and it tells you whether an open source alternative already exists, whether two of them together do the job, or whether there is none yet — and in that case it records the demand.",
+    "A demanda que não tem resposta não morre na busca: ela vira página pública, e é isso que traz gente de volta.":
+        "A search without an answer does not end there: it becomes a public page, and that is what brings people back.",
+    "Uma busca por intenção, em português ou inglês, com o veredito de três modos.":
+        "A search by intent, in Portuguese or English, with one of three verdicts.",
+    "Se o catálogo não cobre, a demanda entra no Mural de Buscas sem Resposta, com data e contagem.":
+        "If the catalog does not cover it, the search goes on the Wall of Unanswered Searches, with a date and a count.",
+    "Você compartilha, embute o mural no seu site ou assina o RSS. A demanda viaja.":
+        "You share it, embed the wall on your site or subscribe to the RSS. The demand travels.",
+    "Com a demanda na frente, a alternativa que falta passa a ter dono — e entra no catálogo.":
+        "With the demand in plain sight, the missing alternative finds an owner — and joins the catalog.",
+    "As buscas que o catálogo não cobriu. Cada linha é uma demanda registrada — e a forma mais rápida de criar um produto novo.":
+        "The searches the catalog did not cover. Each line is a recorded demand — and the fastest way to find a new product to build.",
+    "repository.best — alternativas open source a produtos SaaS":
+        "repository.best — open source alternatives to SaaS products",
+    "Diretório de alternativas open source a produtos SaaS, com busca por intenção e veredito de três modos: existe, fusão ou não existe.":
+        "A directory of open source alternatives to SaaS products. Search by intent and get one of three answers: it exists, two projects together do it, or nothing does yet.",
+    "ex.: alternativa ao Datadog para logs": "e.g. alternative to Datadog for logs",
+    "alternativa ao Datadog para logs": "alternative to Datadog for logs",
+    "survey que manda o resultado para a minha mailing list":
+        "survey that sends the results to my mailing list",
+    "self hosted paas para times pequenos": "self hosted paas for small teams",
+    "loom alternative for screen recording": "loom alternative for screen recording",
+    "alternativa ao Notion para documentação de time":
+        "alternative to Notion for team documentation",
+    "{commits_per_year} commits/ano": "{commits_per_year} commits/year",
+    "{contributors} contribuidores": "{contributors} contributors",
+    "marque para comparar": "select to compare",
+    "{stars} estrelas": "{stars} stars",
+    "{stars_text} estrelas": "{stars_text} stars",
+    "responde à busca.": "answers this search.",
+    "Nenhum repositório sozinho cobre a busca, mas":
+        "No single repository covers this search, but",
+    "e": "and",
+    "juntos cobrem.": "cover it together.",
+    "O catálogo não cobre essa busca. A demanda foi registrada no mural, e a lacuna está aberta para quem quiser construir a alternativa que falta.":
+        "The catalog does not cover this search. The demand was recorded on the wall, and the gap is open to anyone who wants to build the missing alternative.",
+    "Procurei “{query}” no repository.best e o catálogo open source não cobre essa busca — a demanda está aberta.":
+        "I searched for “{query}” on repository.best and the open source catalog does not cover it — the demand is open.",
+    "No repository.best: “{query}” — {lower}.": "On repository.best: “{query}” — {lower}.",
+    "Esta lacuna pode virar produto": "This gap could become a product",
+    "A demanda que você acabou de registrar é pública.":
+        "The demand you just recorded is public.",
+    "Compartilhe com quem pode construir": "Share it with someone who can build it",
+    "— quem vê a demanda, monta a alternativa. O mural é ordenado por repetição: quanto mais gente procura, mais visível fica.":
+        "— whoever sees the demand can build the alternative. The wall is sorted by repetition: the more people search, the more visible it gets.",
+    "Ver o mural completo": "See the full wall",
+    "Embutir o mural no seu site": "Embed the wall on your site",
+    "Assinar por RSS": "Subscribe by RSS",
+    "Leve esta busca com você": "Take this search with you",
+    "O veredito é público e o link é o mesmo para qualquer pessoa. Compartilhar a busca traz mais gente para o catálogo — e mais buscas.":
+        "The verdict is public and the link is the same for everyone. Sharing the search brings more people to the catalog — and more searches.",
+    "buscar de novo: {query}": "search again: {query}",
+    "Limiar usado: {threshold}.": "Threshold used: {threshold}.",
+    "Busca: {query} - repository.best": "Search: {query} - repository.best",
+    "Veredito do catálogo para “{query}”: {lower}.":
+        "Catalog verdict for “{query}”: {lower}.",
+    "Commits por semana nas últimas {count} semanas":
+        "Commits per week over the last {count} weeks",
+    "pico de {peak} commits numa semana": "peak of {peak} commits in a week",
+    "{value} commits": "{value} commits",
+    "mais antigo": "oldest",
+    "mais recente": "latest",
+    "Pull requests mesclados por mês nos últimos {count} meses":
+        "Pull requests merged per month over the last {count} months",
+    "{value} PRs mesclados em {month}": "{value} PRs merged in {month}",
+    "Tempo mediano até o merge, por mês": "Median time to merge, by month",
+    "mediana de {label} em {month}": "median of {label} in {month}",
+    "— medida numa amostra de {sample} PRs": "— measured on a sample of {sample} PRs",
+    "medida numa amostra de {sample_size} PRs":
+        "measured on a sample of {sample_size} PRs",
+    "Comparação de duas séries": "Comparison of two series",
+    "Concentração do trabalho: {share_label}% de {who}":
+        "Concentration of the work: {share_label}% by {who}",
+    "os outros: {others_label}%": "everyone else: {others_label}%",
+    "participação no total de commits": "share of all commits",
+    "o maior contribuidor": "the top contributor",
+    "abertos hoje": "open today",
+    "mesclados por mês": "merged per month",
+    "Pull requests abertos hoje contra pull requests mesclados por mês":
+        "Pull requests open today against pull requests merged per month",
+    "Verificações do OpenSSF Scorecard": "OpenSSF Scorecard checks",
+    "{name}: o OpenSSF não conseguiu avaliar esta verificação":
+        "{name}: OpenSSF could not evaluate this check",
+    "{name}: {value} de 10 — {reason}": "{name}: {value} out of 10 — {reason}",
+    "0 = a prática não existe · 10 = a prática existe e é verificada":
+        "0 = the practice is absent · 10 = the practice is in place and verified",
+    "Curva de estrelas do repositório": "Star curve of the repository",
+    "{value} estrelas em {label}": "{value} stars on {label}",
+    "Estrelas por semana": "Stars per week",
+    "Todos": "All",
+    "Ritmo do código": "Code activity",
+    "Commits por semana": "Commits per week",
+    "As {weeks} últimas semanas, em commits por semana. As quatro últimas estão destacadas: são o período comparado com as quatro anteriores.":
+        "The last {weeks} weeks, in commits per week. The last four are highlighted: they are compared with the four before them.",
+    "PRs mesclados": "Merged PRs",
+    "Pull requests mesclados por mês": "Pull requests merged per month",
+    "O que a API de busca do GitHub conta como mesclado, mês a mês. O mês em andamento aparece em amarelo: ele ainda não acabou.":
+        "What the GitHub search API counts as merged, month by month. The current month is in yellow: it is not over yet.",
+    "Nos meses fechados com mais de {page_size} PRs mesclados ({months} {deles}), a mediana foi medida numa amostra: a API de busca devolve no máximo {page_size2} pull requests por consulta, e o diretório mede os {page_size3} criados mais recentemente dentro do mês. São os pontos vazados do gráfico.":
+        "In the full months with more than {page_size} merged PRs ({months} {deles}), the median was measured on a sample: the search API returns at most {page_size2} pull requests per query, and the directory measures the {page_size3} most recently created in the month. They are the hollow points of the chart.",
+    "dele": "of them",
+    "deles": "of them",
+    "Tempo até o merge": "Time to merge",
+    "A mediana das horas entre abrir e mesclar um pull request, mês a mês. O volume diz quanto código andou; isto diz quanto o projeto responde a quem contribui. O mês em andamento fica de fora: só tem os PRs já mesclados, que são os rápidos.":
+        "The median hours between opening and merging a pull request, month by month. Volume says how much code moved; this says how responsive the project is to contributors. The current month is left out: it only has the PRs merged so far, which are the fast ones.",
+    "Concentração": "Concentration",
+    "Concentração do trabalho": "Concentration of the work",
+    "A fatia do maior contribuidor no total de commits. É a pergunta de quem vai adotar a ferramenta: se essa pessoa sair, o projeto para?":
+        "The top contributor's share of all commits. It is the question to ask before adopting a tool: if this person leaves, does the project stop?",
+    "Fila de pull requests": "Pull request queue",
+    "A fila e o ritmo": "The queue and the pace",
+    "Quantos pull requests esperam revisão hoje e quantos o projeto mescla em um mês. As duas barras são a mesma coisa em unidades diferentes: o tempo.":
+        "How many pull requests are waiting for review today, and how many the project merges in a month. Together, the two bars tell how long the queue takes to clear.",
+    "As verificações do OpenSSF Scorecard, a varredura semanal que mede a higiene do repositório: proteção do branch, revisão de código, releases assinadas, dependências fixadas.":
+        "The checks of the OpenSSF Scorecard, the weekly scan that measures repository hygiene: branch protection, code review, signed releases, pinned dependencies.",
+    "Resultado de {date_label}.": "Result of {date_label}.",
+    "Governança": "Governance",
+    "Governança e segurança": "Governance and security",
+    "A varredura semanal do OpenSSF Scorecard mede a higiene do repositório: proteção do branch, revisão de código, releases assinadas, dependências fixadas.":
+        "The weekly OpenSSF Scorecard scan measures repository hygiene: branch protection, code review, signed releases, pinned dependencies.",
+    "O GitHub dá {health}% de saúde a este projeto.":
+        "GitHub gives this project a community health score of {health}%.",
+    "Licença: {license}.": "License: {license}.",
+    "{rulesets_active} de {rulesets} regras de proteção ativas.":
+        "{rulesets_active} of {rulesets} protection rules active.",
+    "Saúde do projeto": "Project health",
+    "A saúde do projeto": "The health of the project",
+    "Os arquivos que o projeto mantém e as regras que ele mesmo criou para proteger o branch principal. É a pergunta de quem quer contribuir: aqui se acha como entrar?":
+        "The files the project keeps and the rules it set to protect its main branch. It is the question of anyone who wants to contribute: can I find my way in?",
+    "Curva de estrelas": "Star curve",
+    "Estrelas agora: {stars}.": "Stars now: {stars}.",
+    "Maturidade do projeto": "Project maturity",
+    "Pulso": "Pulse",
+    "Cada indicador traz o período que ele compara. Nenhum deles é uma nota composta: o número e a comparação são a informação.":
+        "Each indicator states the period it compares. None of them is a composite score: the number and the comparison are the information.",
+    "Fonte: API do GitHub, coletada em {collected_label}. Todo número acima é o que a API respondeu; o que ela não respondeu não aparece.":
+        "Source: GitHub API, collected on {collected_label}. Every number above is what the API answered; what it did not answer is not shown.",
+    "O pool ainda não mediu esta máquina.": "The pool has not measured this machine yet.",
+    "A ausência de número aqui não é um veredito: é uma lacuna. A resposta existe, e a forma de ela aparecer é medindo.":
+        "No number here is not a verdict: it is a gap. The answer exists, and measuring is how it shows up.",
+    "Meça e publique.": "Measure and publish.",
+    "O probe do bestmodel detecta a máquina, roda o modelo e assina o que mediu — o número que entra no pool é o número que ele leu.":
+        "The bestmodel probe detects the machine, runs the model and signs what it measured — the number that joins the pool is the number it read.",
+    "Ou publique um número que você viu.": "Or publish a number you saw.",
+    "A página de captura guarda a origem, e a comunidade pesa o que foi declarado.":
+        "The capture page keeps the source, and the community weighs what was declared.",
+    "A lista completa das máquinas que o pool mediu está em":
+        "The full list of machines the pool has measured is at",
+    "A resposta vem da API pública do bestmodel (contrato":
+        "The answer comes from the public bestmodel API (contract",
+    "): modelo, memória de pico, velocidade e nível de confiança, como a fonte os mediu para a máquina que você escolheu.":
+        "): model, peak memory, speed and confidence level, as the source measured them for the machine you chose.",
+    "A API do bestmodel não tem medição para esta máquina: sem dado, e nenhum número é inventado aqui.":
+        "The bestmodel API has no measurement for this machine: no data, and no number is made up here.",
+    "Nível de confiança declarado do conjunto:": "Declared confidence level of the set:",
+    "Instantâneo da fonte:": "Source snapshot:",
+    "Intenção: {intent} · Máquina: {dado} · VRAM: {dado2} GiB":
+        "Intent: {intent} · Machine: {dado} · VRAM: {dado2} GiB",
+    "Fonte: API pública do bestmodel, contrato": "Source: public bestmodel API, contract",
+    ". Todo número abaixo vem da resposta da fonte, com o nível de confiança que ela declarou.":
+        ". Every number below comes from the source's answer, with the confidence level it declared.",
+    "{full_name} no repository.best — a alternativa open source que responde a esta busca.":
+        "{full_name} on repository.best — the open source alternative that answers this search.",
+    "substitui {saas_replaced}": "replaces {saas_replaced}",
+    "Comparar com": "Compare with",
+    "escolha um repositório…": "choose a repository…",
+    "Escolha dois repositórios do catálogo. A comparação põe lado a lado os mesmos números do painel de maturidade — e as curvas, na mesma escala.":
+        "Choose two repositories from the catalog. The comparison puts the numbers of the maturity panel side by side — and the curves, on the same scale.",
+    "Primeiro repositório": "First repository",
+    "escolha…": "choose…",
+    "Segundo repositório": "Second repository",
+    "Comparar dois repositórios - repository.best":
+        "Compare two repositories - repository.best",
+    "Comparação de maturidade entre dois repositórios open source: números de desenvolvimento e curvas lado a lado.":
+        "Maturity comparison of two open source repositories: development numbers and curves side by side.",
+    "As 52 últimas semanas de cada projeto, na mesma escala. A linha de cima é o primeiro repositório; a de baixo, o segundo.":
+        "The last 52 weeks of each project, on the same scale. The colors are those of the legend.",
+    "Quantos pull requests entraram em cada mês, nos dois projetos, na mesma escala.":
+        "How many pull requests were merged each month in the two projects, on the same scale.",
+    "Tempo mediano até o merge": "Median time to merge",
+    "As horas entre abrir e mesclar um pull request, mês a mês, nos dois projetos. A linha mais baixa é a que responde mais rápido a quem contribui.":
+        "The hours between opening and merging a pull request, month by month, in the two projects. The lower line is the one that answers contributors faster.",
+    "As estrelas de cada semana nos dois projetos, na mesma escala. A fonte é a API de histórico de estrelas do GitHub, a mesma que o star-history.com lê.":
+        "The stars of each week in the two projects, on the same scale. The source is the GitHub star history API, the same one star-history.com reads.",
+    "Trocar de lugar": "Swap sides",
+    "Os mesmos números dos painéis, lado a lado. A coluna em destaque é a que lidera cada linha — e, nas linhas de tempo, a que é melhor: uma fila curta e um merge rápido valem mais do que um número grande.":
+        "The same numbers as the panels, side by side. The highlighted column leads each row — and in the rows about time, the better one: a short queue and a fast merge are worth more than a big number.",
+    "Número a número": "Number by number",
+    "Métrica": "Metric",
+    "Diferença": "Difference",
+    "A diferença é a razão entre o maior e o menor. Nas linhas de tempo, o destaque é de quem tem menos: a fila curta e o merge rápido.":
+        "The difference is the ratio of the larger to the smaller. In the rows about time, the highlight goes to the lower one: the short queue and the fast merge.",
+    "Curvas lado a lado": "Curves side by side",
+    "{name_a} contra {name_b} - repository.best": "{name_a} vs {name_b} - repository.best",
+    "Comparação de maturidade entre {name_a} e {name_b}: números de desenvolvimento e curvas lado a lado.":
+        "Maturity comparison of {name_a} and {name_b}: development numbers and curves side by side.",
+    "Falta a coleta de maturidade de {names}. A comparação usa os mesmos números medidos do painel.":
+        "The maturity numbers of {names} have not been collected yet. The comparison uses the same measured numbers as the panel.",
+    "Voltar para a página inicial": "Back to the home page",
+    "primeira vez {first_seen} · última vez {last_seen}":
+        "first seen {first_seen} · last seen {last_seen}",
+    "{occurrences}× pedido": "searched {occurrences}×",
+    "O que o catálogo ainda não cobre. A demanda mais repetida fica no topo: é ela que diz o que o diretório ainda não tem — e o que dá para construir.":
+        "What the catalog does not cover yet. The most repeated demand is at the top: it says what the directory is missing — and what could be built.",
+    "Espalhe o mural": "Spread the wall",
+    "O mural é público e cresce com o uso. Três caminhos para levar a demanda para mais gente:":
+        "The wall is public and grows with use. Three ways to bring the demand to more people:",
+    "Mural de buscas sem resposta - repository.best":
+        "Wall of unanswered searches - repository.best",
+    "As buscas que o catálogo do repository.best não cobre: cada uma é uma demanda registrada, aberta para quem quiser construir a alternativa open source que falta.":
+        "The searches the repository.best catalog does not cover: each one is a recorded demand, open to anyone who wants to build the missing open source alternative.",
+    "Widget do mural": "Wall widget",
+    "Um iframe e nada mais. Quem embute o mural traz gente para o diretório, e o mural mostra a demanda que essa pessoa não achou — o começo do ciclo.":
+        "One iframe and nothing else. Embedding the wall brings people to the directory, and the wall shows what others searched for and did not find — the start of the loop.",
+    "O código": "The code",
+    "Copiar": "Copy",
+    "Código copiado": "Code copied",
+    "Código do widget": "Widget code",
+    "A altura é livre: ajuste pelo atributo":
+        "The height is up to you: set it with the attribute",
+    "Como ele se paga": "Why it is worth it",
+    "Cada visitante do widget vê a demanda mais pedida. Ao clicar, ele chega na busca — que, se o catálogo não cobrir, registra uma demanda nova. O mural cresce, a demanda mais repetida sobe, e o diretório ganha o que falta.":
+        "Every visitor of the widget sees the most wanted searches. A click opens the search — and if the catalog does not cover it, a new demand is recorded. The wall grows, the most repeated demand rises, and the directory learns what is missing.",
+    "Prévia real": "Live preview",
+    "O widget é servido pelo próprio diretório. O que está abaixo é ele rodando, sem mockup.":
+        "The widget is served by the directory itself. What you see below is it running, not a mockup.",
+    "Widget do mural - repository.best": "Wall widget - repository.best",
+    "O widget para embutir o Mural de Buscas sem Resposta em outro site.":
+        "The widget that embeds the Wall of Unanswered Searches on another site.",
+    "no repository.best →": "on repository.best →",
+    "desconhecido": "unknown",
+    "abandonado": "abandoned",
+    "movimento baixo": "low activity",
+    "sem release recente": "no recent release",
+    "com atividade": "active",
+    "O repositório tem estrelas, mas nenhum commit no histórico.":
+        "The repository has stars, but no commit in its history.",
+    "A API não disse quando foi o último push.":
+        "The API did not say when the last push was.",
+    "Sem push há {days} dias. O código está lá, mas ninguém mexeu nele no último ano.":
+        "No push for {days} days. The code is there, but nobody has touched it in the last year.",
+    "Sem push há {days} dias. O código está lá, mas o ritmo do projeto caiu: ninguém mexeu nele há mais de meio ano.":
+        "No push for {days} days. The code is there, but the project slowed down: nobody has touched it for more than half a year.",
+    "Teve commits nos últimos meses, mas nenhum release em 12 meses.":
+        "It had commits in recent months, but no release in 12 months.",
+    "há {days} dias": "{days} days ago",
+    "hoje": "today",
+    "Push {hoje} e": "Last push {hoje} and",
+    "{m} releases em 12 meses.": "{m} releases in 12 months.",
+    "atividade recente.": "recent activity.",
+    "Estrelas por mês": "Stars per month",
+    "média dos últimos {window} meses fechados — a API do GitHub conta as estrelas semana a semana":
+        "average of the last {window} full months — the GitHub API counts stars week by week",
+    "média desde a criação, em {age_days} meses":
+        "average since creation, over {age_days} months",
+    "stargazers_count ÷ idade": "stargazers_count ÷ age",
+    "Commits nas últimas 4 semanas": "Commits in the last 4 weeks",
+    "as 4 semanas anteriores: {previous}": "the 4 weeks before: {previous}",
+    "em {last_month} — o mês anterior: {before_count}":
+        "in {last_month} — the month before: {before_count}",
+    "Semanas com commit": "Weeks with commits",
+    "{active} de {weeks}": "{active} of {weeks}",
+    "nas últimas 52 semanas": "in the last 52 weeks",
+    "dos commits são de {top_contributor}": "of the commits are by {top_contributor}",
+    "— projeto com pouca gente no leme": "— few people at the helm",
+    "— o trabalho está distribuído": "— the work is spread out",
+    "mediana dos PRs mesclados de cada mês fechado":
+        "median of the PRs merged in each full month",
+    "mês houve": "month there were",
+    "meses houve": "months there were",
+    "— em {sampled} {houve} mais de {search_page} PRs mesclados, e a mediana foi medida numa amostra de {search_page2}":
+        "— in {sampled} {houve} more than {search_page} merged PRs, and the median was measured on a sample of {search_page2}",
+    "Commits por ano": "Commits per year",
+    "média desde a criação — compara projetos de idades diferentes":
+        "average since creation — compares projects of different ages",
+    "commits ÷ idade": "commits ÷ age",
+    "Releases em 12 meses": "Releases in 12 months",
+    "último release: {last_release_at}": "last release: {last_release_at}",
+    "o repositório não publica releases": "the repository does not publish releases",
+    "{hours} dia(s)": "{hours} day(s)",
+    "o ritmo é o mesmo": "the pace is the same",
+    "o ritmo subiu": "the pace went up",
+    "o ritmo caiu": "the pace went down",
+    "Nas últimas {trend_weeks} semanas foram {recent} commits; nas {trend_weeks2} anteriores, {previous} — {movement}.":
+        "The last {trend_weeks} weeks had {recent} commits; the {trend_weeks2} before had {previous} — {movement}.",
+    "Em {label} foram mesclados {count} pull requests; em {label2}, {count2}.":
+        "{count} pull requests were merged in {label}; {count2} in {label2}.",
+    "A mediana dos meses fechados foi de {middle}; o mais rápido foi {fastest} ({fastest2}) e o mais lento, {slowest} ({slowest2}).":
+        "The median of the full months was {middle}; the fastest was {fastest} ({fastest2}) and the slowest was {slowest} ({slowest2}).",
+    "{who} responde por {share}% dos commits; os outros {contributors_total} contribuidores respondem pelos outros {others}%.":
+        "{who} accounts for {share}% of the commits; the other {contributors_total} contributors account for the remaining {others}%.",
+    "Um projeto assim depende de uma pessoa.":
+        "A project like this depends on one person.",
+    "O trabalho ainda pesa numa pessoa, mas não é só ela.":
+        "The work still leans on one person, but not only on them.",
+    "O trabalho está distribuído.": "The work is spread out.",
+    "Há {open_label} pull requests abertos hoje. O projeto mesclou {per_month_label} por mês em média nos {months} meses fechados: a fila de hoje equivale a {days_label} dias de trabalho no ritmo atual.":
+        "There are {open_label} pull requests open today. The project merged {per_month_label} per month on average over the {months} full months: today's queue is worth {days_label} days of work at the current pace.",
+    "{last} estrelas na última coleta": "{last} stars at the last collection",
+    ", {difference} a mais que na primeira.": ", {difference} more than at the first.",
+    ", as mesmas da primeira coleta.": ", the same as at the first collection.",
+    "O OpenSSF Scorecard deu {score} de 10 em {date}.":
+        "The OpenSSF Scorecard gave it {score} out of 10 on {date}.",
+    "O que mais pesa para baixo é {lower} ({score}): {reason}.":
+        "What pulls it down the most is {lower} ({score}): {reason}.",
+    "O GitHub dá {health}% de saúde a este projeto: os arquivos que ele mantém e a licença que ele publica.":
+        "GitHub gives this project a community health score of {health}%: the files it keeps and the license it publishes.",
+    "a atenção é a mesma": "the attention is the same",
+    "a atenção subiu": "the attention went up",
+    "a atenção caiu": "the attention went down",
+    "Nas últimas {trend_weeks} semanas o projeto ganhou {recent} estrelas; nas {trend_weeks2} anteriores, {previous} — {movement}.":
+        "In the last {trend_weeks} weeks the project gained {recent} stars; in the {trend_weeks2} before, {previous} — {movement}.",
+    "{total} estrelas desde {label}, acumuladas semana a semana pela API do GitHub.":
+        "{total} stars since {label}, added up week by week from the GitHub API.",
+    "As estrelas de cada semana, como a API do GitHub as conta (a mesma fonte que o star-history.com lê).":
+        "The stars of each week, as the GitHub API counts them (the same source star-history.com reads).",
+    "A curva vem da API de histórico de estrelas do GitHub, a mesma fonte que o star-history.com lê. As semanas começam no domingo e podem estar deslocadas em um dia.":
+        "The curve comes from the GitHub star history API, the same source star-history.com reads. Weeks start on Sunday and may be off by one day.",
+    "O GitHub não expõe a data de cada estrela. O diretório registra a contagem a cada coleta, e a curva cresce a partir daí.":
+        "GitHub does not expose the date of each star. The directory records the count at each collection, and the curve grows from there.",
+    "Pontos colhidos pelo próprio diretório: o GitHub não expõe a data de cada estrela.":
+        "Points collected by the directory itself: GitHub does not expose the date of each star.",
+    "coleta atual": "current collection",
+    "Concentração do maior contribuidor": "Share of the top contributor",
+    "Fila de PRs, em dias": "PR queue, in days",
+    "Governança (OpenSSF)": "Governance (OpenSSF)",
+    "Mantido": "Maintained",
+    "Revisão de código": "Code review",
+    "Workflow perigoso": "Dangerous workflow",
+    "Boas práticas do CII": "CII best practices",
+    "Permissões de token": "Token permissions",
+    "Proteção do branch": "Branch protection",
+    "Política de segurança": "Security policy",
+    "Releases assinadas": "Signed releases",
+    "Artefatos binários": "Binary artifacts",
+    "Empacotamento": "Packaging",
+    "Fuzzing": "Fuzzing",
+    "Análise estática": "Static analysis",
+    "Dependências fixadas": "Pinned dependencies",
+    "README": "README",
+    "Guia de contribuição": "Contribution guide",
+    "Código de conduta": "Code of conduct",
+    "Modelo de issue": "Issue template",
+    "Modelo de pull request": "Pull request template",
+    "o OpenSSF ainda não examinou este repositório":
+        "OpenSSF has not scanned this repository yet",
+    "ideia": "idea",
+    "funcionando": "working",
+    "ver a prova": "see the proof",
+    "Nenhuma fusão proposta ainda.": "No fusion proposed yet.",
+    "Fusões da comunidade": "Community fusions",
+    "Dois projetos abertos que, juntos, resolvem o que nenhum dos dois resolve sozinho.":
+        "Two open projects that together solve what neither solves alone.",
+    "Conhece outra?": "Know another one?",
+    "Proponha uma fusão": "Propose a fusion",
+    "Fusões da comunidade - repository.best": "Community fusions - repository.best",
+    "Pares de projetos open source que funcionam juntos.":
+        "Pairs of open source projects that work together.",
+    "áudio": "audio",
+    "texto": "text",
+    "imagem": "image",
+    "visão": "vision",
+    "Este repositório é a sua liberdade na camada da aplicação: o código é livre, você lê o que roda no seu servidor, ninguém pode te cobrar por ele. Mas a inferência ainda vem emprestada. Enquanto o modelo é servido na nuvem de outra pessoa, cada token que a sua pergunta gasta é um token de outra pessoa, e a sua conta depende de uma decisão que não é sua. A camada de tokens é a última dependência do caminho.":
+        "This repository is your freedom at the application layer: the code is open, you can read what runs on your server, and nobody can charge you for it. But the inference is still borrowed. While the model is served from someone else's cloud, every token your question spends is someone else's token, and your bill depends on a decision that is not yours. The token layer is the last dependency on the way.",
+    "Para ser independente dela, a pergunta é uma só: você consegue rodar este projeto localmente?":
+        "To be independent of it, there is only one question: can you run this project locally?",
+    "Modelo local no agente de código": "Local model in the coding agent",
+    "O opencode é um agente que roda um modelo local no seu terminal. O que interessa aqui é o modelo que cabe na sua máquina e quanto ele entrega por segundo.":
+        "opencode is an agent that runs a local model in your terminal. What matters here is which model fits on your machine and how much it delivers per second.",
+    "Modelo local no terminal": "Local model in the terminal",
+    "O aider conversa com um modelo local (llama.cpp, Ollama) dentro do seu editor. O modelo que cabe na sua VRAM é o que decide se ele roda de verdade.":
+        "aider talks to a local model (llama.cpp, Ollama) inside your editor. The model that fits in your VRAM decides whether it really runs.",
+    "Modelo local na extensão do editor": "Local model in the editor extension",
+    "A extensão do cline aceita um modelo local (Ollama, LM Studio). O widget mostra o que a sua máquina aguenta, e o quanto o modelo rende.":
+        "The cline extension accepts a local model (Ollama, LM Studio). The widget shows what your machine can handle and how well the model performs.",
+    "Modelo local no editor": "Local model in the editor",
+    "O continue aceita modelos locais por Ollama ou LM Studio. O modelo que cabe na máquina é o que separa um autocomplete de um erro de memória.":
+        "continue accepts local models through Ollama or LM Studio. The model that fits on the machine is the difference between autocomplete and an out-of-memory error.",
+    "Modelo local no agente": "Local model in the agent",
+    "O OpenHands roda um agente inteiro sobre um modelo local. O número que importa aqui é o VRAM de pico: é ele que decide se o agente sobe na sua máquina.":
+        "OpenHands runs a whole agent on a local model. The number that matters here is the peak VRAM: it decides whether the agent starts on your machine.",
+    "Modelo local no construtor de apps": "Local model in the app builder",
+    "O dyad é explicitamente local: ele constrói o app com um modelo que roda na sua máquina. Um modelo de imagem também entra aqui, quando o app pede uma ilustração.":
+        "dyad is explicitly local: it builds the app with a model that runs on your machine. An image model fits here too, when the app needs an illustration.",
+    "Modelo local no workspace": "Local model in the workspace",
+    "O AppFlowy aceita IA local para as respostas dentro do workspace. O modelo que cabe na máquina define se isso roda offline.":
+        "AppFlowy accepts local AI for the answers inside the workspace. The model that fits on the machine decides whether that runs offline.",
+    "Modelo local nos nós de IA": "Local model in the AI nodes",
+    "Os nós de IA do n8n apontam para um modelo local por Ollama. O widget mostra o que cabe na máquina e o que o modelo entrega.":
+        "The n8n AI nodes can point to a local model through Ollama. The widget shows what fits on the machine and what the model delivers.",
+    "Demanda registrada {count} vez(es).": "Demand recorded {count} time(s).",
+    "As buscas que o catalogo ainda nao cobre.":
+        "The searches the catalog does not cover yet.",
+    # --- categories added with the bookmark catalog -----------------------
+    "Inferência de IA": "AI inference",
+    "Modelos de IA": "AI models",
+    "Game dev e 3D": "Game dev and 3D",
+    "Infraestrutura": "Infrastructure",
+    "Áudio e produção musical": "Audio and music production",
+    # --- provenance of a catalogued repository ----------------------------
+    "Bookmark X": "X bookmark",
+    "Origem": "Source",
+    "Status": "Status",
+    "ativo": "active",
+    "arquivado": "archived",
+    "inativo": "inactive",
+    "Catalogação": "Catalogued",
+    "Catalogado em {date}": "Catalogued on {date}",
+    "Resumo": "Summary",
+    "Post no X": "Post on X",
 }
+
+
+# Labels of the categories that are not already a word of the page.
+# The slug stays the key of the data (search, filters, MCP). The label
+# is what the reader sees. A category without an entry keeps its slug,
+# which is how the original thirteen categories are shown.
+CATEGORY_LABELS: dict[str, str] = {
+    "ai-inference": "Inferência de IA",
+    "ai-models": "Modelos de IA",
+    "gamedev-3d": "Game dev e 3D",
+    "infra": "Infraestrutura",
+    "audio-music": "Áudio e produção musical",
+}
+
+
+def category_label(slug: str) -> str:
+    """The name of a category in the language of the reader.
+
+    Unknown slugs pass through unchanged: the original categories are
+    their own label, and a new slug without a translation stays visible
+    instead of disappearing.
+    """
+    text = CATEGORY_LABELS.get(str(slug or ""))
+    if not text:
+        return str(slug or "")
+    return t(text)
 
 
 def t(text: str, **fields: Any) -> str:
@@ -203,7 +688,7 @@ def t(text: str, **fields: Any) -> str:
     """
     if not is_english():
         return text.format(**fields) if fields else text
-    english = EN.get(text)
+    english = _english(text)
     if english is None:
         return text.format(**fields) if fields else text
     try:
@@ -221,11 +706,7 @@ def tp(singular: str, plural: str, count: int) -> str:
     two languages cannot share one sentence: the singular and the plural
     are two catalog entries and the count chooses between them.
     """
-    if is_english():
-        word = EN.get(singular if count == 1 else plural, singular if count == 1 else plural)
-        return f"{count} {word}"
-    word = singular if count == 1 else plural
-    return f"{count} {word}"
+    return f"{count} {t(singular if count == 1 else plural)}"
 
 
 def untranslated(html: str) -> list[str]:
@@ -237,8 +718,9 @@ def untranslated(html: str) -> list[str]:
     if not is_english():
         return []
     missing: list[str] = []
-    for phrase in EN:
-        if phrase in html:
+    for phrase, english in EN.items():
+        # The same word in both languages is not a missing translation.
+        if phrase != english and phrase in html:
             missing.append(phrase)
     return missing
 

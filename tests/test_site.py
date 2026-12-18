@@ -118,6 +118,37 @@ def test_the_home_page_lists_the_categories(client):
 
     assert response.status_code == 200
     assert "observability" in response.text
+    assert "Inferência de IA" in response.text
+    assert "Modelos de IA" in response.text
+    assert "Game dev e 3D" in response.text
+    assert "Infraestrutura" in response.text
+    assert 'href="/search?q=ai-inference"' in response.text
+
+
+def test_a_bookmark_repository_shows_where_it_came_from(client):
+    """A repository catalogued from a bookmark shows origin, status and date."""
+    response = client.get("/repos/unslothai/unsloth")
+
+    assert response.status_code == 200
+    assert "Bookmark X" in response.text
+    assert "ativo" in response.text
+    assert "18/12/2026" in response.text
+    assert "Modelos de IA" in response.text
+    assert "Post no X" in response.text
+    assert "https://x.com/i/status/2133223126305493278" in response.text
+
+
+def test_a_search_card_shows_the_bookmark_badge(client):
+    """The ranked card of a bookmark repository carries the same provenance."""
+    response = client.get(
+        "/search", params={"q": "stealth browser infrastructure for ai agents"}
+    )
+
+    assert response.status_code == 200
+    assert "Existe" in response.text
+    assert "browser-use/browser-use" in response.text
+    assert "Bookmark X" in response.text
+    assert "18/12/2026" in response.text
 
 
 def test_a_search_without_a_query_is_a_bad_request(client):
@@ -591,17 +622,17 @@ def test_the_embed_page_shows_the_snippet(client):
 
 def test_the_embed_widget_answers_with_the_wall(client):
     """The embeddable widget serves the wall as a standalone page."""
-    client.get("/search", params={"q": "zzz quantum unicorn 42"})
+    client.get("/search", params={"q": "zzz xylophone unicorn 99"})
 
     response = client.get("/embed/mural")
 
     assert response.status_code == 200
-    assert "zzz quantum unicorn 42" in response.text
+    assert "zzz xylophone unicorn 99" in response.text
 
 
 def test_the_rss_feed_carries_the_demands(client):
     """The RSS of the wall answers with the demands, as a feed."""
-    client.get("/search", params={"q": "zzz quantum unicorn 42"})
+    client.get("/search", params={"q": "zzz xylophone unicorn 99"})
 
     response = client.get("/unanswered.xml")
 

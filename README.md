@@ -8,7 +8,7 @@
 | `FUSION` | No single project does it, but two of them together do. |
 | `GAP` | Nothing here covers it yet, so the search goes on a public wall of missing things. |
 
-Try it: **[dev.repository.best](https://dev.repository.best)** · [Português](README.pt-BR.md)
+Try it: **[dev.repository.best](https://dev.repository.best/?lang=en)** · [Português](README.pt-BR.md)
 
 ## Help in two minutes
 
@@ -71,7 +71,7 @@ bin/            the contribution tool and the checks
 
 ## Other ways to help
 
-- **Translate.** The site is in Portuguese and the English version is not finished. `bash bin/oracle.sh i18n` lists what is missing, and the plan is in [docs/HANDOFF-i18n.md](docs/HANDOFF-i18n.md).
+- **Improve the English.** The site speaks Portuguese and English. Every phrase lives in `src/rb/i18n.py`, the Portuguese next to its English: better wording is a one-line pull request.
 - **Improve the search.** Add a search it gets wrong to `data/eval/labeled-queries.json`.
 - **Test a fusion.** Turn an `idea` into `working` with a link that proves it.
 

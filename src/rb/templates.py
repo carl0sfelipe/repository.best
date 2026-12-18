@@ -20,7 +20,8 @@ import html
 from typing import TYPE_CHECKING, Any, Mapping, Sequence
 from urllib.parse import quote
 
-from . import bestmodel, model_widget
+from . import bestmodel, model_widget, numbers
+from .i18n import category_label, is_english, language_urls, t
 
 if TYPE_CHECKING:  # pragma: no cover - imported for the type checkers only.
     from .verdict import SearchResult
@@ -247,9 +248,11 @@ section { margin: 0 0 2.75rem; }
 .badge--state[data-state="abandonado"], .badge--state[data-state="inativo"] {
   color: var(--danger); background: var(--danger-soft);
 }
-.badge--state[data-state="movimento baixo"], .badge--state[data-state="sem release recente"] {
+.badge--state[data-state="movimento baixo"], .badge--state[data-state="sem release recente"],
+.badge--state[data-state="arquivado"] {
   color: var(--warn); background: var(--warn-soft);
 }
+.badge--origin { color: var(--muted); background: transparent; font-weight: 650; }
 .badge--ok { color: var(--ok); background: var(--ok-soft); border-color: transparent; }
 .badge--warn { color: var(--warn); background: var(--warn-soft); border-color: transparent; }
 .badge--danger { color: var(--danger); background: var(--danger-soft); border-color: transparent; }
@@ -553,6 +556,7 @@ svg.chart-svg { width: 100%; height: auto; display: block; }
 # it worked, and the "/" key focusing the search box.
 SCRIPT = """
 (function () {
+  var english = document.documentElement.lang === 'en';
   function toast(text) {
     var el = document.querySelector('.toast');
     if (!el) { return; }
@@ -597,8 +601,8 @@ SCRIPT = """
       });
       compareGo.disabled = marked.length !== 2;
       compareGo.textContent = marked.length === 2
-        ? 'Comparar ' + marked[0] + ' com ' + marked[1]
-        : 'Comparar os marcados';
+        ? (english ? 'Compare ' : 'Comparar ') + marked[0] + (english ? ' with ' : ' com ') + marked[1]
+        : (english ? 'Compare the marked ones' : 'Comparar os marcados');
     };
     compareBoxes.forEach(function (box) {
       box.addEventListener('change', refresh);
@@ -695,29 +699,95 @@ def _escape(value: object) -> str:
 
 
 def _thousands(value: object) -> str:
-    """A number in the Brazilian way: 66200 becomes 66.200."""
-    try:
-        number = int(str(value))
-    except (TypeError, ValueError):
-        return ""
-    return f"{number:,}".replace(",", ".")
+    """A number in the language of the reader: 66.200 or 66,200."""
+    return numbers.number(value)
 
 
 def _decimal(value: object, places: int = 1) -> str:
-    """A number with a Brazilian decimal comma: 21.5 becomes 21,5."""
-    try:
-        number = float(str(value))
-    except (TypeError, ValueError):
+    """A decimal in the language of the reader: 21,5 or 21.5."""
+    return numbers.decimal(value, places)
+
+
+def _date(value: object) -> str:
+    """An ISO instant as a date in the language of the reader."""
+    return numbers.date(value)
+
+
+_STATUS = {"ativo", "arquivado", "inativo"}
+
+
+def _field(item: Any, key: str) -> str:
+    """One optional field of a repository or of a scored candidate."""
+    if isinstance(item, Mapping):
+        return str(item.get(key) or "")
+    return str(getattr(item, key, "") or "")
+
+
+def _catalog_badges(item: Any) -> str:
+    """The discreet provenance of a repository catalogued from a bookmark.
+
+    Empty when the repository has none of these fields, so the cards of
+    the original catalog stay as they were.
+    """
+    parts: list[str] = []
+    if _field(item, "origem") == "bookmark-x":
+        parts.append(
+            f'<span class="badge badge--origin">{_escape(t("Bookmark X"))}</span>'
+        )
+    status = _field(item, "status_ativo")
+    if status in _STATUS:
+        parts.append(
+            f'<span class="badge badge--state" data-state="{_escape(status)}">'
+            f"{_escape(t(status))}</span>"
+        )
+    when = _field(item, "data_catalogacao")
+    if when:
+        parts.append(
+            "<span class=\"badge\">"
+            + _escape(t("Catalogado em {date}", date=_date(when)))
+            + "</span>"
+        )
+    return "".join(parts)
+
+
+def _category_badge(slug: str, *, only_labeled: bool = False) -> str:
+    """The category chip. Unlabeled slugs can be omitted."""
+    label = category_label(slug)
+    if only_labeled and label == slug:
         return ""
-    return f"{number:.{places}f}".replace(".", ",")
+    if not label:
+        return ""
+    return f'<span class="badge badge--cat">{_escape(label)}</span>'
 
 
-def _date_br(value: object) -> str:
-    """An ISO instant as a Brazilian date: 2026-11-17T21:33:06Z becomes 17/11/2026."""
-    text = str(value or "")
-    if len(text) >= 10 and text[4:5] == "-" and text[7:8] == "-":
-        return f"{text[8:10]}/{text[5:7]}/{text[0:4]}"
-    return text
+def _html_lang() -> str:
+    """The language the page declares."""
+    return "en" if is_english() else "pt-BR"
+
+
+def og_image_url(base_url: str) -> str:
+    """The image of the social preview, in the language of the page."""
+    if not base_url:
+        return ""
+    return base_url.rstrip("/") + "/og.png" + ("?lang=en" if is_english() else "")
+
+
+def _language_links() -> tuple[str, str]:
+    """The link of the other language, and the alternates of the head.
+
+    Both are empty when the page is rendered outside a request.
+    """
+    links = language_urls()
+    if not links:
+        return "", ""
+    other, label = ("pt", "Português") if is_english() else ("en", "English")
+    code = "pt-BR" if other == "pt" else "en"
+    alternates = "".join(
+        f'<link rel="alternate" hreflang="{"pt-BR" if key == "pt" else key}" href="{_escape(url)}">'
+        for key, url in links.items()
+    )
+    switch = f'<a href="{_escape(links[other])}" hreflang="{code}" lang="{code}">{label}</a>'
+    return switch, alternates
 
 
 def _repo_path(full_name: str) -> str:
@@ -739,18 +809,17 @@ def _share_links(url: str, text: str) -> str:
     subject = quote(text, safe="")
     body = quote(f"{text}\n{url}", safe="")
     return (
-        '<div class="share">'
-        '<span class="label">Compartilhar</span>'
-        f'<button class="btn btn--ghost btn--sm" type="button" data-copy="{_escape(url)}" '
-        'data-toast="Link copiado">Copiar link</button>'
-        f'<a class="btn btn--ghost btn--sm" target="_blank" rel="noopener" '
-        f'href="https://x.com/intent/post?text={quoted_text}&amp;url={quoted_url}">X</a>'
-        f'<a class="btn btn--ghost btn--sm" target="_blank" rel="noopener" '
-        f'href="https://www.linkedin.com/sharing/share-offsite/?url={quoted_url}">LinkedIn</a>'
-        f'<a class="btn btn--ghost btn--sm" target="_blank" rel="noopener" '
-        f'href="https://wa.me/?text={quoted_text}%20{quoted_url}">WhatsApp</a>'
-        f'<a class="btn btn--ghost btn--sm" href="mailto:?subject={subject}&amp;body={body}">E-mail</a>'
-        "</div>"
+        f'<div class="share"><span class="label">{t("Compartilhar")}'
+        '</span><button class="btn btn--ghost btn--sm" type="button" data-copy="'
+        f'{_escape(url)}" data-toast="Link copiado">{t("Copiar link")}'
+        '</button><a class="btn btn--ghost btn--sm" target="_blank" rel="noopener" href="https://x.com/intent/post?text='
+        f'{quoted_text}&amp;url={quoted_url}'
+        '">X</a><a class="btn btn--ghost btn--sm" target="_blank" rel="noopener" href="https://www.linkedin.com/sharing/share-offsite/?url='
+        f'{quoted_url}'
+        '">LinkedIn</a><a class="btn btn--ghost btn--sm" target="_blank" rel="noopener" href="https://wa.me/?text='
+        f'{quoted_text}%20{quoted_url}'
+        f'">WhatsApp</a><a class="btn btn--ghost btn--sm" href="mailto:?subject={subject}'
+        f'&amp;body={body}">{t("E-mail")}</a></div>'
     )
 
 
@@ -762,6 +831,7 @@ def _layout(
     og_image: str = "",
 ) -> str:
     """The page frame: the title, the navigation and the body."""
+    switch, alternates = _language_links()
     social = ""
     if og_url:
         social = (
@@ -777,26 +847,29 @@ def _layout(
         f'<meta name="description" content="{_escape(description)}" />' if description else ""
     )
     return f"""<!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="{_html_lang()}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{_escape(title)}</title>
 {description_html}
 {social}
-<link rel="alternate" type="application/rss+xml" title="Mural de buscas sem resposta" href="/unanswered.xml">
+{alternates}
+<link rel="alternate" type="application/rss+xml" title="{t("Mural de buscas sem resposta")}" href="/unanswered.xml">
 <style>{STYLE}</style>
 </head>
 <body>
-<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+<a class="skip" href="#conteudo">{t("Pular para o conteúdo")}</a>
 <header class="top">
 <div class="shell">
 <a class="brand" href="/"><span class="dot"></span><span>repository.best</span></a>
 <nav class="top-nav">
-<a href="/">Início</a>
-<a href="/unanswered">Mural</a>
+<a href="/">{t("Início")}</a>
+<a href="/unanswered">{t("Mural")}</a>
 <a href="/embed">Widget</a>
+<a href="/fusions">{t("Fusões")}</a>
 <a href="/llms.txt">llms.txt</a>
+{switch}
 </nav>
 </div>
 </header>
@@ -807,9 +880,9 @@ def _layout(
 </main>
 <footer class="bottom">
 <div class="shell">
-<p>repository.best — diretório de alternativas open source, com veredito de três modos.</p>
-<a class="btn btn--ghost btn--sm" href="/unanswered.xml">RSS do mural</a>
-<a class="btn btn--ghost btn--sm" href="/embed">Widget para o seu site</a>
+<p>{t("repository.best — diretório de alternativas open source, com veredito de três modos.")}</p>
+<a class="btn btn--ghost btn--sm" href="/unanswered.xml">{t("RSS do mural")}</a>
+<a class="btn btn--ghost btn--sm" href="/embed">{t("Widget para o seu site")}</a>
 </div>
 </footer>
 <div class="toast" role="status" aria-live="polite"></div>
@@ -819,21 +892,20 @@ def _layout(
 """
 
 
-def _search_form(placeholder: str = "ex.: alternativa ao Datadog para logs") -> str:
+def _search_form(placeholder: str = "") -> str:
     """The search box of the pages."""
+    placeholder = placeholder or t("ex.: alternativa ao Datadog para logs")
     return (
-        '<form class="search" action="/search" method="get" role="search">'
-        f'<input type="search" name="q" placeholder="{_escape(placeholder)}" '
-        'aria-label="O que você procura" required>'
-        '<button class="btn" type="submit">Buscar</button>'
-        "</form>"
+        '<form class="search" action="/search" method="get" role="search"><input type="search" name="q" placeholder="'
+        f'{_escape(placeholder)}" aria-label="{t("O que você procura")}'
+        f'" required><button class="btn" type="submit">{t("Buscar")}</button></form>'
     )
 
 
 def _wall_items(entries: Sequence[Mapping[str, Any]]) -> str:
     """The wall entries as a list, with the demand of each one."""
     if not entries:
-        return '<p class="muted">Nenhuma busca sem resposta ainda.</p>'
+        return f'<p class="muted">{t("Nenhuma busca sem resposta ainda.")}</p>'
     items = []
     for entry in entries:
         query = entry.get("query") or ""
@@ -854,95 +926,87 @@ def render_home(
     category_cards = []
     for name, count in categories:
         category_cards.append(
-            '<a class="card" style="display:block" href="/search?q=%s">'
-            '<h3 style="margin:0 0 .15rem">%s</h3>'
-            '<p class="muted small" style="margin:0">%s repositórios</p>'
-            "</a>"
-            % (_escape(name), _escape(name), _escape(count))
+            '<a class="card" style="display:block" href="/search?q=%s"><h3 style="margin:0 0 .15rem">%s</h3><p class="muted small" style="margin:0">'
+            f'{t("%s repositórios")}</p></a>'
+            % (_escape(name), _escape(category_label(name)), _escape(count))
         )
 
     examples = "".join(
         f'<a href="/search?q={_escape(query)}">{_escape(query)}</a>'
-        for query in EXAMPLE_QUERIES
+        for query in map(t, EXAMPLE_QUERIES)
     )
 
     body = f"""
 <section class="hero">
-<h1>O open source que substitui o seu SaaS.</h1>
+<h1>{t("O open source que substitui o seu SaaS.")}</h1>
 <p class="lead">
-O diretório responde por <strong>intenção</strong>, não por nome de produto:
-você diz o que quer fazer, e ele diz se já existe uma alternativa open source,
-se existem duas que juntas dão conta, ou se não existe — e nesse caso registra
-a demanda.
+{t("O diretório responde por")} <strong>{t("intenção")}</strong>{t(", não por nome de produto: você diz o que quer fazer, e ele diz se já existe uma alternativa open source, se existem duas que juntas dão conta, ou se não existe — e nesse caso registra a demanda.")}
 </p>
 {_search_form()}
 <div class="examples">{examples}</div>
 </section>
 
 <section>
-<h2>Como o diretório fecha o ciclo</h2>
+<h2>{t("Como o diretório fecha o ciclo")}</h2>
 <p class="lead">
-A demanda que não tem resposta não morre na busca: ela vira página pública,
-e é isso que traz gente de volta.
+{t("A demanda que não tem resposta não morre na busca: ela vira página pública, e é isso que traz gente de volta.")}
 </p>
 <div class="steps">
 <div class="step">
-<h3>Você procura</h3>
-<p>Uma busca por intenção, em português ou inglês, com o veredito de três modos.</p>
+<h3>{t("Você procura")}</h3>
+<p>{t("Uma busca por intenção, em português ou inglês, com o veredito de três modos.")}</p>
 </div>
 <div class="step">
-<h3>A lacuna vira parede</h3>
-<p>Se o catálogo não cobre, a demanda entra no Mural de Buscas sem Resposta, com data e contagem.</p>
+<h3>{t("A lacuna vira parede")}</h3>
+<p>{t("Se o catálogo não cobre, a demanda entra no Mural de Buscas sem Resposta, com data e contagem.")}</p>
 </div>
 <div class="step">
-<h3>Alguém vê a demanda</h3>
-<p>Você compartilha, embute o mural no seu site ou assina o RSS. A demanda viaja.</p>
+<h3>{t("Alguém vê a demanda")}</h3>
+<p>{t("Você compartilha, embute o mural no seu site ou assina o RSS. A demanda viaja.")}</p>
 </div>
 <div class="step">
-<h3>Alguém constrói</h3>
-<p>Com a demanda na frente, a alternativa missing passa a ter dono — e entra no catálogo.</p>
+<h3>{t("Alguém constrói")}</h3>
+<p>{t("Com a demanda na frente, a alternativa que falta passa a ter dono — e entra no catálogo.")}</p>
 </div>
 </div>
 </section>
 
 <section>
-<h2>Categorias</h2>
-<p class="lead muted">O que o catálogo já cobre, e quanto de cada coisa.</p>
+<h2>{t("Categorias")}</h2>
+<p class="lead muted">{t("O que o catálogo já cobre, e quanto de cada coisa.")}</p>
 <div class="grid">{"".join(category_cards)}</div>
 </section>
 
 <section>
-<h2>Mural de buscas sem resposta</h2>
+<h2>{t("Mural de buscas sem resposta")}</h2>
 <p class="lead muted">
-As buscas que o catálogo não cobriu. Cada linha é uma demanda registrada —
-e a forma mais rápida de criar um produto novo.
+{t("As buscas que o catálogo não cobriu. Cada linha é uma demanda registrada — e a forma mais rápida de criar um produto novo.")}
 </p>
 <div class="card">{_wall_items(wall_preview)}</div>
 <p style="margin-top:1rem">
-{_share_links(base_url + "/unanswered", "repository.best — o Mural de Buscas sem Resposta", ) if base_url else ""}
+{_share_links(base_url + "/unanswered", t("repository.best — o Mural de Buscas sem Resposta"), ) if base_url else ""}
 </p>
 <p>
-<a class="btn" href="/unanswered">Ver o mural inteiro</a>
-<a class="btn btn--ghost" href="/embed">Embutir o mural no meu site</a>
+<a class="btn" href="/unanswered">{t("Ver o mural inteiro")}</a>
+<a class="btn btn--ghost" href="/embed">{t("Embutir o mural no meu site")}</a>
 </p>
 </section>
 """
     return _layout(
-        "repository.best — alternativas open source a produtos SaaS",
+        t("repository.best — alternativas open source a produtos SaaS"),
         body,
         description=(
-            "Diretório de alternativas open source a produtos SaaS, com busca por "
-            "intenção e veredito de três modos: existe, fusão ou não existe."
+            t("Diretório de alternativas open source a produtos SaaS, com busca por intenção e veredito de três modos: existe, fusão ou não existe.")
         ),
         og_url=base_url or "",
-        og_image=(base_url.rstrip("/") + "/og.png") if base_url else "",
+        og_image=og_image_url(base_url),
     )
 
 
 def _candidate_card(candidate: Any, summary: Mapping[str, Any] | None = None) -> str:
     """One ranked candidate as a card."""
     license_spdx = getattr(candidate, "license_spdx", None)
-    license_text = license_spdx if license_spdx else "sem licença declarada"
+    license_text = license_spdx if license_spdx else t("sem licença declarada")
     matched = getattr(candidate, "matched_terms", ()) or ()
     score = float(getattr(candidate, "score", 0.0) or 0.0)
     percent = max(0.0, min(100.0, round(score * 100)))
@@ -954,34 +1018,33 @@ def _candidate_card(candidate: Any, summary: Mapping[str, Any] | None = None) ->
         if state:
             parts.append(
                 f'<span class="badge badge--state" data-state="{_escape(state)}">'
-                f"{_escape(state)}</span>"
+                f"{_escape(t(state))}</span>"
             )
         if summary.get("commits_per_year"):
             parts.append(
-                f'<span class="badge">{_escape(summary["commits_per_year"])} '
-                "commits/ano</span>"
+                '<span class="badge">'
+                f'{t("{commits_per_year} commits/ano", commits_per_year=_escape(summary["commits_per_year"]))}'
+                '</span>'
             )
         if summary.get("contributors"):
             parts.append(
-                f'<span class="badge">{_escape(summary["contributors"])} '
-                "contribuidores</span>"
+                '<span class="badge">'
+                f'{t("{contributors} contribuidores", contributors=_escape(summary["contributors"]))}'
+                '</span>'
             )
         if parts:
             maturity_html = f'<div class="meta">{"".join(parts)}</div>'
     full_name = str(getattr(candidate, "full_name", ""))
     return (
-        '<div class="cand">'
-        '<label class="compare-check" title="marque para comparar">'
-        f'<input type="checkbox" data-compare="{_escape(full_name)}">'
-        "</label>"
-        "<div>"
-        f'<a class="name" href="{_repo_path(full_name)}">'
-        f'{_escape(full_name)}</a>'
-        '<div class="meta">'
-        f'<span class="badge badge--cat">{_escape(getattr(candidate, "category", ""))}</span>'
-        f'<span class="badge">{_escape(license_text)}</span>'
-        f'<span class="badge">{_escape(_thousands(getattr(candidate, "stars", 0)))} estrelas</span>'
-        "</div>"
+        f'<div class="cand"><label class="compare-check" title="{t("marque para comparar")}'
+        f'"><input type="checkbox" data-compare="{_escape(full_name)}'
+        f'"></label><div><a class="name" href="{_repo_path(full_name)}">{_escape(full_name)}'
+        '</a><div class="meta">'
+        f'{_category_badge(str(getattr(candidate, "category", "") or ""))}'
+        f'{_catalog_badges(candidate)}<span class="badge">{_escape(license_text)}'
+        '</span><span class="badge">'
+        f'{t("{stars} estrelas", stars=_escape(_thousands(getattr(candidate, "stars", 0))))}'
+        '</span></div>'
         + (f'<div class="chips">{chips}</div>' if chips else "")
         + maturity_html
         + "</div>"
@@ -1010,32 +1073,30 @@ def render_search(
     candidates = getattr(result, "candidates", ()) or ()
 
     if verdict == "MATCH" and primary is not None:
-        title = "Existe"
+        title = t("Existe")
         icon = ICON_MATCH
         detail = (
             f'<a href="{_repo_path(getattr(primary, "full_name", ""))}">'
-            f'{_escape(getattr(primary, "full_name", ""))}</a> responde à busca.'
+            f'{_escape(getattr(primary, "full_name", ""))}</a> {t("responde à busca.")}'
         )
         tone = "match"
     elif verdict == "FUSION" and fusion:
         first, second = fusion[0], fusion[1]
-        title = "Fusão"
+        title = t("Fusão")
         icon = ICON_FUSION
         detail = (
-            "Nenhum repositório sozinho cobre a busca, mas "
-            f'<a href="{_repo_path(getattr(first, "full_name", ""))}">'
-            f'{_escape(getattr(first, "full_name", ""))}</a> e '
-            f'<a href="{_repo_path(getattr(second, "full_name", ""))}">'
-            f'{_escape(getattr(second, "full_name", ""))}</a> '
-            "juntos cobrem."
+            f'{t("Nenhum repositório sozinho cobre a busca, mas")} <a href="'
+            f'{_repo_path(getattr(first, "full_name", ""))}">'
+            f'{_escape(getattr(first, "full_name", ""))}</a> {t("e")} <a href="'
+            f'{_repo_path(getattr(second, "full_name", ""))}">'
+            f'{_escape(getattr(second, "full_name", ""))}</a> {t("juntos cobrem.")}'
         )
         tone = "fusion"
     else:
-        title = "Não existe"
+        title = t("Não existe")
         icon = ICON_GAP
         detail = (
-            "O catálogo não cobre essa busca. A demanda foi registrada no mural, "
-            "e a lacuna está aberta para quem quiser construir a alternativa que falta."
+            t("O catálogo não cobre essa busca. A demanda foi registrada no mural, e a lacuna está aberta para quem quiser construir a alternativa que falta.")
         )
         tone = "gap"
 
@@ -1063,62 +1124,57 @@ def render_search(
         lead = ""
         if verdict == "GAP":
             lead = (
-                '<p class="count">Nenhum deles cobre a busca inteira. Estes '
-                "são os mais próximos, e nenhum chega perto o bastante:</p>"
+                '<p class="count">'
+                f'{t("Nenhum deles cobre a busca inteira. Estes são os mais próximos, e nenhum chega perto o bastante:")}'
+                '</p>'
             )
         candidates_html = (
-            f"{lead}"
-            f'<div class="cand-list">{cards}</div>'
-            '<div class="compare-bar">'
-            '<span class="small muted">Marque dois candidatos para comparar '
-            "a maturidade deles lado a lado.</span>"
-            '<button type="button" class="btn btn--ghost" data-compare-go '
-            'disabled>Comparar os marcados</button>'
-            "</div>"
+            f'{lead}<div class="cand-list">{cards}'
+            '</div><div class="compare-bar"><span class="small muted">'
+            f'{t("Marque dois candidatos para comparar a maturidade deles lado a lado.")}'
+            '</span><button type="button" class="btn btn--ghost" data-compare-go disabled>'
+            f'{t("Comparar os marcados")}</button></div>'
         )
     elif verdict == "GAP":
         candidates_html = (
-            '<p class="no-data">Nenhum repositório do catálogo coincide com essa '
-            "busca. A lista de candidatos está vazia de propósito: um repositório "
-            "que não casa com nenhum termo da pergunta não é um candidato.</p>"
+            '<p class="no-data">'
+            f'{t("Nenhum repositório do catálogo coincide com essa busca. A lista de candidatos está vazia de propósito: um repositório que não casa com nenhum termo da pergunta não é um candidato.")}'
+            '</p>'
         )
     else:
-        candidates_html = '<p class="muted">Nenhum candidato ranqueado.</p>'
+        candidates_html = f'<p class="muted">{t("Nenhum candidato ranqueado.")}</p>'
 
     # O título acompanha o que a lista é: uma lista de candidatos ranqueados
     # ou a constatação de que ela está vazia de propósito.
     if candidates:
-        candidates_title = "Candidatos ranqueados"
+        candidates_title = t("Candidatos ranqueados")
     elif verdict == "GAP":
-        candidates_title = "Nenhum candidato para esta busca"
+        candidates_title = t("Nenhum candidato para esta busca")
     else:
-        candidates_title = "Candidatos ranqueados"
+        candidates_title = t("Candidatos ranqueados")
 
     share_url = base_url + "/search?q=" + quote(query, safe="") if base_url else ""
     if verdict == "GAP":
         share_text = (
-            f"Procurei “{query}” no repository.best e o catálogo open source "
-            "não cobre essa busca — a demanda está aberta."
+            t("Procurei “{query}” no repository.best e o catálogo open source não cobre essa busca — a demanda está aberta.", query=query)
         )
     else:
-        share_text = f"No repository.best: “{query}” — {title.lower()}."
+        share_text = t("No repository.best: “{query}” — {lower}.", query=query, lower=title.lower())
 
     flywheel = ""
     if verdict == "GAP":
         flywheel = f"""
 <section>
-<h2>Esta lacuna pode virar produto</h2>
+<h2>{t("Esta lacuna pode virar produto")}</h2>
 <div class="note">
 <p style="margin:0 0 .75rem">
-A demanda que você acabou de registrar é pública. <strong>Compartilhe com quem
-pode construir</strong> — quem vê a demanda, monta a alternativa. O mural é
-ordenado por repetição: quanto mais gente procura, mais visível fica.
+{t("A demanda que você acabou de registrar é pública.")} <strong>{t("Compartilhe com quem pode construir")}</strong> {t("— quem vê a demanda, monta a alternativa. O mural é ordenado por repetição: quanto mais gente procura, mais visível fica.")}
 </p>
 {_share_links(share_url, share_text)}
 <p style="margin:.85rem 0 0" class="small">
-<a href="/unanswered">Ver o mural completo</a> ·
-<a href="/embed">Embutir o mural no seu site</a> ·
-<a href="/unanswered.xml">Assinar por RSS</a>
+<a href="/unanswered">{t("Ver o mural completo")}</a> ·
+<a href="/embed">{t("Embutir o mural no seu site")}</a> ·
+<a href="/unanswered.xml">{t("Assinar por RSS")}</a>
 </p>
 </div>
 </section>
@@ -1126,11 +1182,10 @@ ordenado por repetição: quanto mais gente procura, mais visível fica.
     elif share_url:
         flywheel = f"""
 <section>
-<h2>Leve esta busca com você</h2>
+<h2>{t("Leve esta busca com você")}</h2>
 <div class="note">
 <p style="margin:0 0 .75rem">
-O veredito é público e o link é o mesmo para qualquer pessoa. Compartilhar
-a busca traz mais gente para o catálogo — e mais buscas.
+{t("O veredito é público e o link é o mesmo para qualquer pessoa. Compartilhar a busca traz mais gente para o catálogo — e mais buscas.")}
 </p>
 {_share_links(share_url, share_text)}
 </div>
@@ -1140,7 +1195,7 @@ a busca traz mais gente para o catálogo — e mais buscas.
     threshold = getattr(result, "threshold_used", None)
     body = f"""
 <section style="margin-bottom:1.5rem">
-{_search_form(f"buscar de novo: {query}")}
+{_search_form(t("buscar de novo: {query}", query=query))}
 </section>
 
 <section>
@@ -1150,17 +1205,17 @@ a busca traz mais gente para o catálogo — e mais buscas.
 <section>
 <h2>{_escape(candidates_title)}</h2>
 {candidates_html}
-<p class="small muted" style="margin-top:1rem">Limiar usado: {_escape(threshold)}.</p>
+<p class="small muted" style="margin-top:1rem">{t("Limiar usado: {threshold}.", threshold=_escape(threshold))}</p>
 </section>
 
 {flywheel}
 """
     return _layout(
-        f"Busca: {query} - repository.best",
+        t("Busca: {query} - repository.best", query=query),
         body,
-        description=f"Veredito do catálogo para “{query}”: {title.lower()}.",
+        description=t("Veredito do catálogo para “{query}”: {lower}.", query=query, lower=title.lower()),
         og_url=share_url,
-        og_image=(base_url.rstrip("/") + "/og.png") if base_url else "",
+        og_image=og_image_url(base_url),
     )
 
 
@@ -1184,12 +1239,13 @@ def _svg_activity(weeks: Sequence[int]) -> str:
     floor = height - bottom
 
     parts = [
-        f'<svg class="chart-svg" viewBox="0 0 {width:.0f} {height:.0f}" role="img" '
-        f'aria-label="Commits por semana nas últimas {count} semanas">',
+        f'<svg class="chart-svg" viewBox="0 0 {width:.0f} {height:.0f}'
+        '" role="img" aria-label="'
+        f'{t("Commits por semana nas últimas {count} semanas", count=count)}">',
         f'<line x1="0" y1="{floor:.1f}" x2="{width:.1f}" y2="{floor:.1f}" '
         'stroke="var(--line)" stroke-width="1" />',
-        f'<text x="0" y="12" font-size="10" fill="var(--faint)">'
-        f"pico de {peak} commits numa semana</text>",
+        '<text x="0" y="12" font-size="10" fill="var(--faint)">'
+        f'{t("pico de {peak} commits numa semana", peak=peak)}</text>',
     ]
     for index, value in enumerate(weeks):
         x = index * (bar + gap)
@@ -1199,17 +1255,17 @@ def _svg_activity(weeks: Sequence[int]) -> str:
         color = "var(--accent)" if recent else "var(--muted)"
         opacity = 0.3 + 0.7 * (value / peak if peak else 0)
         parts.append(
-            f'<rect x="{x:.1f}" y="{y:.1f}" width="{bar:.1f}" '
-            f'height="{max(height_of_bar, 0.9):.1f}" rx="1.5" fill="{color}" '
-            f'opacity="{opacity:.2f}"><title>{value} commits</title></rect>'
+            f'<rect x="{x:.1f}" y="{y:.1f}" width="{bar:.1f}" height="'
+            f'{max(height_of_bar, 0.9):.1f}" rx="1.5" fill="{color}" opacity="{opacity:.2f}'
+            f'"><title>{t("{value} commits", value=value)}</title></rect>'
         )
     parts.append(
-        f'<text x="0" y="{height - 8}" font-size="10" fill="var(--faint)">'
-        "mais antigo</text>"
+        f'<text x="0" y="{height - 8}" font-size="10" fill="var(--faint)">{t("mais antigo")}'
+        '</text>'
     )
     parts.append(
-        f'<text x="{width:.0f}" y="{height - 8}" font-size="10" fill="var(--faint)" '
-        'text-anchor="end">mais recente</text>'
+        f'<text x="{width:.0f}" y="{height - 8}'
+        f'" font-size="10" fill="var(--faint)" text-anchor="end">{t("mais recente")}</text>'
     )
     parts.append("</svg>")
     return "".join(parts)
@@ -1231,8 +1287,9 @@ def _svg_merged(months: Sequence[Mapping[str, Any]]) -> str:
     floor = height - bottom
 
     parts = [
-        f'<svg class="chart-svg" viewBox="0 0 {width:.0f} {height:.0f}" role="img" '
-        f'aria-label="Pull requests mesclados por mês nos últimos {count} meses">',
+        f'<svg class="chart-svg" viewBox="0 0 {width:.0f} {height:.0f}'
+        '" role="img" aria-label="'
+        f'{t("Pull requests mesclados por mês nos últimos {count} meses", count=count)}">',
         f'<line x1="0" y1="{floor:.1f}" x2="{width:.1f}" y2="{floor:.1f}" '
         'stroke="var(--line)" stroke-width="1" />',
     ]
@@ -1246,10 +1303,10 @@ def _svg_merged(months: Sequence[Mapping[str, Any]]) -> str:
         month = str(item.get("month") or "")
         short = f"{month[5:7]}/{month[2:4]}" if len(month) >= 7 else month
         parts.append(
-            f'<rect x="{x:.1f}" y="{y:.1f}" width="{bar:.1f}" '
-            f'height="{max(height_of_bar, 0.9):.1f}" rx="2" fill="{color}" '
-            f'opacity="{0.45 if partial else 0.9:.2f}">'
-            f"<title>{value} PRs mesclados em {month}</title></rect>"
+            f'<rect x="{x:.1f}" y="{y:.1f}" width="{bar:.1f}" height="'
+            f'{max(height_of_bar, 0.9):.1f}" rx="2" fill="{color}" opacity="'
+            f'{0.45 if partial else 0.9:.2f}"><title>'
+            f'{t("{value} PRs mesclados em {month}", value=value, month=month)}</title></rect>'
         )
         parts.append(
             f'<text x="{x + bar / 2:.1f}" y="{max(y - 5, 11):.1f}" font-size="9.5" '
@@ -1303,8 +1360,8 @@ def _svg_merge_time(months: Sequence[Mapping[str, Any]]) -> str:
         coordinates.append((x, y))
 
     parts = [
-        f'<svg class="chart-svg" viewBox="0 0 {width:.0f} {height:.0f}" role="img" '
-        'aria-label="Tempo mediano até o merge, por mês">',
+        f'<svg class="chart-svg" viewBox="0 0 {width:.0f} {height:.0f}'
+        f'" role="img" aria-label="{t("Tempo mediano até o merge, por mês")}">',
         f'<line x1="{left:.1f}" y1="{top + plot:.1f}" x2="{width - left:.1f}" '
         f'y2="{top + plot:.1f}" stroke="var(--line)" stroke-width="1" />',
         f'<polyline fill="none" stroke="var(--accent)" stroke-width="2" '
@@ -1314,7 +1371,7 @@ def _svg_merge_time(months: Sequence[Mapping[str, Any]]) -> str:
         zip(coordinates, points)
     ):
         short = f"{month[5:7]}/{month[2:4]}" if len(month) >= 7 else month
-        label = f"{hours:.1f} h".replace(".", ",")
+        label = f"{_decimal(hours)} h"
         # A month with more merged pull requests than one search answer
         # holds is measured on a sample. The point is hollow, so the line
         # is not read as more precise than it is.
@@ -1323,9 +1380,9 @@ def _svg_merge_time(months: Sequence[Mapping[str, Any]]) -> str:
             if sampled
             else 'fill="var(--accent)"'
         )
-        title = f"mediana de {label} em {month}"
+        title = t("mediana de {label} em {month}", label=label, month=month)
         if sampled:
-            title += f" — medida numa amostra de {_thousands(_sample)} PRs"
+            title += f' {t("— medida numa amostra de {sample} PRs", sample=_thousands(_sample))}'
         parts.append(
             f'<circle cx="{x:.1f}" cy="{y:.1f}" r="3.5" {paint}>'
             f"<title>{_escape(title)}</title></circle>"
@@ -1341,14 +1398,13 @@ def _svg_merge_time(months: Sequence[Mapping[str, Any]]) -> str:
         )
     parts.append(
         f'<text x="4" y="{top + 4:.1f}" font-size="9.5" fill="var(--faint)">'
-        f"{highest:.1f} h</text>".replace(".", ",")
+        f"{_decimal(highest)} h</text>"
     )
     if sampled_here:
         legend = (
-            '<circle cx="{cx:.1f}" cy="{cy:.1f}" r="3.5" fill="none" '
-            'stroke="var(--accent)" stroke-width="1.6" />'
-            '<text x="{tx:.1f}" y="{ty:.1f}" font-size="9.5" fill="var(--faint)">'
-            f"medida numa amostra de {_thousands(sample_size)} PRs</text>"
+            f'<circle cx="{{cx:.1f}}" cy="{{cy:.1f}}" r="3.5" fill="none" stroke="var(--accent)" stroke-width="1.6" /><text x="{{tx:.1f}}" y="{{ty:.1f}}" font-size="9.5" fill="var(--faint)">'
+            f'{t("medida numa amostra de {sample_size} PRs", sample_size=_thousands(sample_size))}'
+            '</text>'
         ).format(
             cx=width - left - 178,
             cy=top - 8,
@@ -1385,8 +1441,8 @@ def _svg_compare(series: Sequence[Mapping[str, Any]]) -> str:
     highest = max(values_all) or 1.0
 
     parts = [
-        f'<svg class="chart-svg" viewBox="0 0 {width:.0f} {height:.0f}" role="img" '
-        'aria-label="Comparação de duas séries">',
+        f'<svg class="chart-svg" viewBox="0 0 {width:.0f} {height:.0f}'
+        f'" role="img" aria-label="{t("Comparação de duas séries")}">',
     ]
     # The grid and the scale, shared by both series.
     for step in (0.0, 0.5, 1.0):
@@ -1395,7 +1451,7 @@ def _svg_compare(series: Sequence[Mapping[str, Any]]) -> str:
             f'<line x1="{left:.1f}" y1="{y:.1f}" x2="{width - 12:.1f}" '
             f'y2="{y:.1f}" stroke="var(--line)" stroke-width="1" />'
         )
-        label = f"{highest * step:.0f}".replace(".", ",")
+        label = f"{highest * step:.0f}"
         parts.append(
             f'<text x="{left - 8:.1f}" y="{y + 3:.1f}" font-size="10" '
             f'fill="var(--faint)" text-anchor="end">{label}</text>'
@@ -1488,13 +1544,15 @@ def _svg_concentration(concentration: Mapping[str, Any]) -> str:
     top = 8.0
     first = usable * share / 100.0
     second = usable - first
-    who = str(concentration.get("top_contributor") or "o maior contribuidor")
+    who = str(concentration.get("top_contributor") or t("o maior contribuidor"))
     share_label = str(concentration.get("share_label") or "")
     others_label = str(concentration.get("others_label") or "")
 
     parts = [
-        f'<svg class="chart-svg" viewBox="0 0 {width:.0f} {height:.0f}" role="img" '
-        f'aria-label="Concentração do trabalho: {share_label}% de {who}">',
+        f'<svg class="chart-svg" viewBox="0 0 {width:.0f} {height:.0f}'
+        '" role="img" aria-label="'
+        f'{t("Concentração do trabalho: {share_label}% de {who}", share_label=share_label, who=who)}'
+        '">',
         f'<rect x="{left:.1f}" y="{top:.1f}" width="{first:.1f}" height="{bar_height}" '
         'rx="6" fill="var(--accent)" />',
     ]
@@ -1509,13 +1567,13 @@ def _svg_concentration(concentration: Mapping[str, Any]) -> str:
         f'fill="var(--ink)">{_escape(who)}: {_escape(share_label)}%</text>'
     )
     parts.append(
-        f'<text x="{left + first:.1f}" y="{top + bar_height + 18:.1f}" '
-        f'font-size="11" fill="var(--muted)">os outros: '
-        f'{_escape(others_label)}%</text>'
+        f'<text x="{left + first:.1f}" y="{top + bar_height + 18:.1f}'
+        '" font-size="11" fill="var(--muted)">'
+        f'{t("os outros: {others_label}%", others_label=_escape(others_label))}</text>'
     )
     parts.append(
-        f'<text x="{left:.1f}" y="{top + bar_height + 34:.1f}" font-size="10" '
-        'fill="var(--faint)">participação no total de commits</text>'
+        f'<text x="{left:.1f}" y="{top + bar_height + 34:.1f}'
+        f'" font-size="10" fill="var(--faint)">{t("participação no total de commits")}</text>'
     )
     parts.append("</svg>")
     return "".join(parts)
@@ -1541,13 +1599,13 @@ def _svg_backlog(backlog: Mapping[str, Any]) -> str:
     highest = max(float(open_count), float(per_month)) or 1.0
     bars = [
         (
-            "abertos hoje",
+            t("abertos hoje"),
             float(open_count),
             str(backlog.get("open_label") or ""),
             "var(--warn)",
         ),
         (
-            "mesclados por mês",
+            t("mesclados por mês"),
             float(per_month),
             str(backlog.get("per_month_label") or ""),
             "var(--accent)",
@@ -1557,9 +1615,9 @@ def _svg_backlog(backlog: Mapping[str, Any]) -> str:
     bar_width = (width - 2 * gap) / len(bars)
 
     parts = [
-        f'<svg class="chart-svg" viewBox="0 0 {width:.0f} {height:.0f}" role="img" '
-        'aria-label="Pull requests abertos hoje contra pull requests mesclados '
-        'por mês">',
+        f'<svg class="chart-svg" viewBox="0 0 {width:.0f} {height:.0f}'
+        '" role="img" aria-label="'
+        f'{t("Pull requests abertos hoje contra pull requests mesclados por mês")}">',
         f'<line x1="{gap / 2:.1f}" y1="{baseline:.1f}" x2="{width - gap / 2:.1f}" '
         f'y2="{baseline:.1f}" stroke="var(--line)" stroke-width="1" />',
     ]
@@ -1624,8 +1682,8 @@ def _svg_scorecard(checks: Sequence[Mapping[str, Any]]) -> str:
     usable = width - label_width - value_width - 16
 
     parts = [
-        f'<svg class="chart-svg" viewBox="0 0 {width:.0f} {height:.0f}" role="img" '
-        'aria-label="Verificações do OpenSSF Scorecard">'
+        f'<svg class="chart-svg" viewBox="0 0 {width:.0f} {height:.0f}'
+        f'" role="img" aria-label="{t("Verificações do OpenSSF Scorecard")}">'
     ]
     for index, check in enumerate(checks):
         y = top + index * row
@@ -1646,8 +1704,9 @@ def _svg_scorecard(checks: Sequence[Mapping[str, Any]]) -> str:
                 f'font-size="10.5" fill="var(--faint)">—</text>'
             )
             parts.append(
-                f'<title>{_escape(name)}: o OpenSSF não conseguiu avaliar esta '
-                f"verificação</title>"
+                '<title>'
+                f'{t("{name}: o OpenSSF não conseguiu avaliar esta verificação", name=_escape(name))}'
+                '</title>'
             )
             continue
         bar = max(2.0, (value / 10.0) * usable)
@@ -1665,9 +1724,10 @@ def _svg_scorecard(checks: Sequence[Mapping[str, Any]]) -> str:
             f'height="9" rx="2" fill="var(--line)" />'
         )
         parts.append(
-            f'<rect x="{label_width:.1f}" y="{y + 3:.1f}" width="{bar:.1f}" '
-            f'height="9" rx="2" fill="{color}">'
-            f"<title>{_escape(name)}: {value} de 10 — {_escape(reason)}</title></rect>"
+            f'<rect x="{label_width:.1f}" y="{y + 3:.1f}" width="{bar:.1f}'
+            f'" height="9" rx="2" fill="{color}"><title>'
+            f'{t("{name}: {value} de 10 — {reason}", name=_escape(name), value=value, reason=_escape(reason))}'
+            '</title></rect>'
         )
         parts.append(
             f'<text x="{label_width + usable + 10:.1f}" y="{y + 12:.1f}" '
@@ -1675,7 +1735,7 @@ def _svg_scorecard(checks: Sequence[Mapping[str, Any]]) -> str:
         )
     parts.append(
         f'<text x="0" y="{height - 6:.1f}" font-size="9.5" fill="var(--faint)">'
-        "0 = a prática não existe · 10 = a prática existe e é verificada</text>"
+        f'{t("0 = a prática não existe · 10 = a prática existe e é verificada")}</text>'
     )
     parts.append("</svg>")
     return "".join(parts)
@@ -1710,8 +1770,8 @@ def _svg_stars(points: Sequence[Mapping[str, Any]]) -> str:
         coordinates.append((x, y))
 
     parts = [
-        f'<svg class="chart-svg" viewBox="0 0 {width:.0f} {height:.0f}" role="img" '
-        'aria-label="Curva de estrelas do repositório">',
+        f'<svg class="chart-svg" viewBox="0 0 {width:.0f} {height:.0f}'
+        f'" role="img" aria-label="{t("Curva de estrelas do repositório")}">',
         f'<polyline fill="none" stroke="var(--accent)" stroke-width="2" '
         f'points="{" ".join(f"{x:.1f},{y:.1f}" for x, y in coordinates)}" />',
     ]
@@ -1723,8 +1783,9 @@ def _svg_stars(points: Sequence[Mapping[str, Any]]) -> str:
         last = index == len(points) - 1
         if not dense or last:
             parts.append(
-                f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4" fill="var(--accent)">'
-                f"<title>{_thousands(value)} estrelas em {label}</title></circle>"
+                f'<circle cx="{x:.1f}" cy="{y:.1f}" r="4" fill="var(--accent)"><title>'
+                f'{t("{value} estrelas em {label}", value=_thousands(value), label=label)}'
+                '</title></circle>'
             )
         if not dense or last:
             parts.append(
@@ -1762,8 +1823,8 @@ def _svg_stars_weekly(weeks: Sequence[Mapping[str, Any]]) -> str:
     bar = max(2.0, slot * 0.62)
 
     parts = [
-        f'<svg class="chart-svg" viewBox="0 0 {width:.0f} {height:.0f}" role="img" '
-        'aria-label="Estrelas por semana">'
+        f'<svg class="chart-svg" viewBox="0 0 {width:.0f} {height:.0f}'
+        f'" role="img" aria-label="{t("Estrelas por semana")}">'
     ]
     # The line of zero, so the bars have something to stand on.
     parts.append(
@@ -1777,9 +1838,10 @@ def _svg_stars_weekly(weeks: Sequence[Mapping[str, Any]]) -> str:
         y = top + plot - height_of_bar
         label = str(week.get("label") or "")
         parts.append(
-            f'<rect x="{x:.1f}" y="{y:.1f}" width="{bar:.1f}" '
-            f'height="{max(height_of_bar, 1.0):.1f}" rx="1.5" fill="var(--accent)" '
-            f'opacity=".85"><title>{_thousands(value)} estrelas em {label}</title></rect>'
+            f'<rect x="{x:.1f}" y="{y:.1f}" width="{bar:.1f}" height="'
+            f'{max(height_of_bar, 1.0):.1f}" rx="1.5" fill="var(--accent)" opacity=".85"><title>'
+            f'{t("{value} estrelas em {label}", value=_thousands(value), label=label)}'
+            '</title></rect>'
         )
     # The biggest week, said out loud.
     if values:
@@ -1831,8 +1893,8 @@ def _chart_set(charts: Sequence[Mapping[str, Any]]) -> str:
             + "</div>"
         )
     chips.append(
-        '<button type="button" class="chip" data-chart="todos" '
-        'aria-pressed="false">Todos</button>'
+        '<button type="button" class="chip" data-chart="todos" aria-pressed="false">'
+        f'{t("Todos")}</button>'
     )
     return (
         '<div class="charts chartset" data-chartset>'
@@ -1874,12 +1936,10 @@ def render_maturity(panel: Mapping[str, Any]) -> str:
             else ""
         )
         signals_html += (
-            '<div class="signal">'
-            f'<span class="k">{_escape(signal.get("label"))}</span>'
-            f'<span class="v">{_escape(signal.get("value"))}{arrow}</span>'
-            f'<span class="d">{_escape(signal.get("detail"))}</span>'
-            f'<span class="src">fonte: {_escape(signal.get("source"))}</span>'
-            "</div>"
+            f'<div class="signal"><span class="k">{_escape(signal.get("label"))}'
+            f'</span><span class="v">{_escape(signal.get("value"))}{arrow}</span><span class="d">'
+            f'{_escape(signal.get("detail"))}</span><span class="src">'
+            f'{t("fonte: {source}", source=_escape(signal.get("source")))}</span></div>'
         )
 
     charts: list[dict[str, Any]] = []
@@ -1891,12 +1951,10 @@ def render_maturity(panel: Mapping[str, Any]) -> str:
         charts.append(
             {
                 "id": "ritmo",
-                "chip": "Ritmo do código",
-                "title": "Commits por semana",
+                "chip": t("Ritmo do código"),
+                "title": t("Commits por semana"),
                 "caption": (
-                    f"As {weeks} últimas semanas, em commits por semana. As "
-                    "quatro últimas estão destacadas: são o período comparado "
-                    "com as quatro anteriores."
+                    t("As {weeks} últimas semanas, em commits por semana. As quatro últimas estão destacadas: são o período comparado com as quatro anteriores.", weeks=weeks)
                 ),
                 "svg": activity_svg,
                 "insight": insights.get("activity", ""),
@@ -1908,12 +1966,10 @@ def render_maturity(panel: Mapping[str, Any]) -> str:
         charts.append(
             {
                 "id": "prs",
-                "chip": "PRs mesclados",
-                "title": "Pull requests mesclados por mês",
+                "chip": t("PRs mesclados"),
+                "title": t("Pull requests mesclados por mês"),
                 "caption": (
-                    "O que a API de busca do GitHub conta como mesclado, mês a "
-                    "mês. O mês em andamento aparece em amarelo: ele ainda não "
-                    "acabou."
+                    t("O que a API de busca do GitHub conta como mesclado, mês a mês. O mês em andamento aparece em amarelo: ele ainda não acabou.")
                 ),
                 "svg": merged_svg,
                 "insight": insights.get("merged", ""),
@@ -1935,26 +1991,17 @@ def render_maturity(panel: Mapping[str, Any]) -> str:
             months = len(sampled)
             page_size = panel.get("search_page") or 100
             sample_note = (
-                "<p class=\"sample-note\">Nos meses fechados com mais de "
-                f"{_thousands(page_size)} PRs mesclados ({_thousands(months)} "
-                f"{'dele' if months == 1 else 'deles'}), a mediana foi medida "
-                "numa amostra: a API de busca devolve no máximo "
-                f"{_thousands(page_size)} pull requests por consulta, e o "
-                f"diretório mede os {_thousands(page_size)} criados mais "
-                "recentemente dentro do mês. São os pontos vazados do "
-                "gráfico.</p>"
+                '<p class="sample-note">'
+                f'{t("Nos meses fechados com mais de {page_size} PRs mesclados ({months} {deles}), a mediana foi medida numa amostra: a API de busca devolve no máximo {page_size2} pull requests por consulta, e o diretório mede os {page_size3} criados mais recentemente dentro do mês. São os pontos vazados do gráfico.", page_size=_thousands(page_size), months=_thousands(months), deles='dele' if months == 1 else 'deles', page_size2=_thousands(page_size), page_size3=_thousands(page_size))}'
+                '</p>'
             )
         charts.append(
             {
                 "id": "merge",
-                "chip": "Tempo até o merge",
-                "title": "Tempo até o merge",
+                "chip": t("Tempo até o merge"),
+                "title": t("Tempo até o merge"),
                 "caption": (
-                    "A mediana das horas entre abrir e mesclar um pull request, "
-                    "mês a mês. O volume diz quanto código andou; isto diz "
-                    "quanto o projeto responde a quem contribui. O mês em "
-                    "andamento fica de fora: só tem os PRs já mesclados, que "
-                    "são os rápidos."
+                    t("A mediana das horas entre abrir e mesclar um pull request, mês a mês. O volume diz quanto código andou; isto diz quanto o projeto responde a quem contribui. O mês em andamento fica de fora: só tem os PRs já mesclados, que são os rápidos.")
                 ),
                 "svg": merge_time_svg + sample_note,
                 "insight": insights.get("merge_time", ""),
@@ -1967,12 +2014,10 @@ def render_maturity(panel: Mapping[str, Any]) -> str:
         charts.append(
             {
                 "id": "concentracao",
-                "chip": "Concentração",
-                "title": "Concentração do trabalho",
+                "chip": t("Concentração"),
+                "title": t("Concentração do trabalho"),
                 "caption": (
-                    "A fatia do maior contribuidor no total de commits. É a "
-                    "pergunta de quem vai adopter a ferramenta: se essa "
-                    "pessoa sair, o projeto para?"
+                    t("A fatia do maior contribuidor no total de commits. É a pergunta de quem vai adotar a ferramenta: se essa pessoa sair, o projeto para?")
                 ),
                 "svg": concentration_svg,
                 "insight": insights.get("concentration", ""),
@@ -1985,12 +2030,10 @@ def render_maturity(panel: Mapping[str, Any]) -> str:
         charts.append(
             {
                 "id": "fila",
-                "chip": "Fila de pull requests",
-                "title": "A fila e o ritmo",
+                "chip": t("Fila de pull requests"),
+                "title": t("A fila e o ritmo"),
                 "caption": (
-                    "Quantos pull requests esperam revisão hoje e quantos o "
-                    "projeto mescla em um mês. As duas barras são a mesma "
-                    "coisa em unidades diferentes: o tempo."
+                    t("Quantos pull requests esperam revisão hoje e quantos o projeto mescla em um mês. As duas barras são a mesma coisa em unidades diferentes: o tempo.")
                 ),
                 "svg": backlog_svg,
                 "insight": insights.get("backlog", ""),
@@ -2003,17 +2046,15 @@ def render_maturity(panel: Mapping[str, Any]) -> str:
     missing = str(governance.get("missing") or "")
     if scorecard_svg:
         caption = (
-            "As verificações do OpenSSF Scorecard, a varredura semanal que "
-            "mede a higiene do repositório: proteção do branch, revisão de "
-            "código, releases assinadas, dependências fixadas."
+            t("As verificações do OpenSSF Scorecard, a varredura semanal que mede a higiene do repositório: proteção do branch, revisão de código, releases assinadas, dependências fixadas.")
         )
         if governance.get("date_label"):
-            caption += f" Resultado de {governance['date_label']}."
+            caption += f' {t("Resultado de {date_label}.", date_label=governance['date_label'])}'
         charts.append(
             {
                 "id": "governanca",
-                "chip": "Governança",
-                "title": "Governança e segurança",
+                "chip": t("Governança"),
+                "title": t("Governança e segurança"),
                 "caption": caption,
                 "svg": scorecard_svg,
                 "insight": str(governance.get("insight") or ""),
@@ -2027,12 +2068,10 @@ def render_maturity(panel: Mapping[str, Any]) -> str:
         charts.append(
             {
                 "id": "governanca",
-                "chip": "Governança",
-                "title": "Governança e segurança",
+                "chip": t("Governança"),
+                "title": t("Governança e segurança"),
                 "caption": (
-                    "A varredura semanal do OpenSSF Scorecard mede a higiene "
-                    "do repositório: proteção do branch, revisão de código, "
-                    "releases assinadas, dependências fixadas."
+                    t("A varredura semanal do OpenSSF Scorecard mede a higiene do repositório: proteção do branch, revisão de código, releases assinadas, dependências fixadas.")
                 ),
                 "svg": (
                     '<p class="muted small">'
@@ -2047,25 +2086,21 @@ def render_maturity(panel: Mapping[str, Any]) -> str:
         detail = []
         if governance.get("health") is not None:
             detail.append(
-                f"O GitHub dá {governance['health']}% de saúde a este projeto."
+                t("O GitHub dá {health}% de saúde a este projeto.", health=governance['health'])
             )
         if governance.get("license"):
-            detail.append(f"Licença: {governance['license']}.")
+            detail.append(t("Licença: {license}.", license=governance['license']))
         if governance.get("rulesets"):
             detail.append(
-                f"{governance['rulesets_active']} de {governance['rulesets']} "
-                "regras de proteção ativas."
+                t("{rulesets_active} de {rulesets} regras de proteção ativas.", rulesets_active=governance['rulesets_active'], rulesets=governance['rulesets'])
             )
         charts.append(
             {
                 "id": "comunidade",
-                "chip": "Saúde do projeto",
-                "title": "A saúde do projeto",
+                "chip": t("Saúde do projeto"),
+                "title": t("A saúde do projeto"),
                 "caption": (
-                    "Os arquivos que o projeto mantém e as regras que ele "
-                    "mesmo criou para proteger o branch principal. É a "
-                    "pergunta de quem quer contribuir: aqui se acha como "
-                    "entrar?"
+                    t("Os arquivos que o projeto mantém e as regras que ele mesmo criou para proteger o branch principal. É a pergunta de quem quer contribuir: aqui se acha como entrar?")
                 ),
                 "svg": _community_list(files),
                 "insight": " ".join(detail),
@@ -2080,8 +2115,8 @@ def render_maturity(panel: Mapping[str, Any]) -> str:
         charts.append(
             {
                 "id": "estrelas-semana",
-                "chip": "Estrelas por semana",
-                "title": "Estrelas por semana",
+                "chip": t("Estrelas por semana"),
+                "title": t("Estrelas por semana"),
                 "caption": str(weekly.get("note") or ""),
                 "svg": weekly_svg,
                 "insight": str(weekly.get("insight") or ""),
@@ -2096,8 +2131,8 @@ def render_maturity(panel: Mapping[str, Any]) -> str:
         charts.append(
             {
                 "id": "estrelas",
-                "chip": "Curva de estrelas",
-                "title": "Curva de estrelas",
+                "chip": t("Curva de estrelas"),
+                "title": t("Curva de estrelas"),
                 "caption": str(curve.get("note") or ""),
                 "svg": stars_svg,
                 "insight": curve_insight,
@@ -2107,12 +2142,12 @@ def render_maturity(panel: Mapping[str, Any]) -> str:
         charts.append(
             {
                 "id": "estrelas",
-                "chip": "Curva de estrelas",
-                "title": "Curva de estrelas",
+                "chip": t("Curva de estrelas"),
+                "title": t("Curva de estrelas"),
                 "caption": str(curve.get("note") or ""),
                 "svg": (
-                    f'<p class="muted small">Estrelas agora: '
-                    f'{_escape(points[-1].get("stars"))}.</p>'
+                    '<p class="muted small">'
+                    f'{t("Estrelas agora: {stars}.", stars=_escape(points[-1].get("stars")))}</p>'
                 ),
                 "insight": curve_insight,
             }
@@ -2124,22 +2159,19 @@ def render_maturity(panel: Mapping[str, Any]) -> str:
 <section>
 <div class="panel">
 <div class="panel-head">
-<h2>Maturidade do projeto</h2>
-<span class="state-pill" data-state="{_escape(state.get("label"))}">{_escape(state.get("label"))}</span>
+<h2>{t("Maturidade do projeto")}</h2>
+<span class="state-pill" data-state="{_escape(state.get("label"))}">{_escape(t(str(state.get("label") or "")))}</span>
 </div>
 <p class="muted small" style="margin:.1rem 0 0">{_escape(state.get("detail"))}</p>
 <div class="facts">{facts_html}</div>
-<h3>Pulso</h3>
+<h3>{t("Pulso")}</h3>
 <p class="muted small" style="margin:.1rem 0 0">
-Cada indicador traz o período que ele compara. Nenhum deles é uma nota
-composta: o número e a comparação são a informação.
+{t("Cada indicador traz o período que ele compara. Nenhum deles é uma nota composta: o número e a comparação são a informação.")}
 </p>
 <div class="signals">{signals_html}</div>
 <div class="charts">{charts_html}</div>
 <p class="panel-note">
-Fonte: API do GitHub, coletada em {_escape(panel.get("collected_label"))}.
-Todo número acima é o que a API respondeu; o que ela não respondeu não
-aparece.
+{t("Fonte: API do GitHub, coletada em {collected_label}. Todo número acima é o que a API respondeu; o que ela não respondeu não aparece.", collected_label=_escape(panel.get("collected_label")))}
 </p>
 </div>
 </section>
@@ -2149,8 +2181,8 @@ aparece.
 def _perf_label(metric: str) -> str:
     """The metric of the source, said the way a person says it."""
     friendly = {
-        "decode_tok_s": "tok/s de decodificação",
-        "prefill_tok_s": "tok/s de prefill",
+        "decode_tok_s": t("tok/s de decodificação"),
+        "prefill_tok_s": t("tok/s de prefill"),
         "tok_s": "tok/s",
     }
     return friendly.get(metric, metric.replace("_", " "))
@@ -2173,7 +2205,7 @@ def _source_link(source: object) -> str:
     """
     text = str(source or "").strip()
     if not text:
-        return "sem dado"
+        return t("sem dado")
     url = bestmodel.source_url(text)
     if url is None:
         return _escape(text)
@@ -2208,30 +2240,22 @@ def _measure_cta(widget: Mapping[str, Any]) -> str:
         else ""
     )
     return (
-        '<div class="measure-cta">'
-        '<p class="measure-cta-title">O pool ainda não mediu esta máquina.</p>'
-        '<p class="measure-cta-body">A ausência de número aqui não é um '
-        "veredito: é uma lacuna. A resposta existe, e a forma de ela "
-        "aparecer é medindo.</p>"
-        '<ul class="measure-cta-doors">'
-        '<li><strong>Meça e publique.</strong> O probe do bestmodel detecta '
-        "a máquina, roda o modelo e assina o que mediu — o número que entra "
-        "no pool é o número que ele leu. "
+        '<div class="measure-cta"><p class="measure-cta-title">'
+        f'{t("O pool ainda não mediu esta máquina.")}</p><p class="measure-cta-body">'
+        f'{t("A ausência de número aqui não é um veredito: é uma lacuna. A resposta existe, e a forma de ela aparecer é medindo.")}'
+        f'</p><ul class="measure-cta-doors"><li><strong>{t("Meça e publique.")}</strong> '
+        f'{t("O probe do bestmodel detecta a máquina, roda o modelo e assina o que mediu — o número que entra no pool é o número que ele leu.")}'
+        ' '
         + command
-        + " "
-        f'<a href="{_escape(bestmodel.CLI_URL)}" target="_blank" '
-        'rel="noopener">bestmodel.run/cli</a>.</li>'
-        '<li><strong>Ou publique um número que você viu.</strong> A página '
-        "de captura guarda a origem, e a comunidade pesa o que foi "
-        "declarado. "
-        f'<a href="{_escape(bestmodel.CAPTURE_URL)}" target="_blank" '
-        'rel="noopener">bestmodel.run/submit</a>.</li>'
-        "</ul>"
-        f'<p class="measure-cta-note">A lista completa das máquinas que o '
-        "pool mediu está em "
-        f'<a href="{_escape(bestmodel.HARDWARE_URL)}" target="_blank" '
-        'rel="noopener">bestmodel.run/hardware</a>.</p>'
-        "</div>"
+        + f' <a href="{_escape(bestmodel.CLI_URL)}'
+          '" target="_blank" rel="noopener">bestmodel.run/cli</a>.</li><li><strong>'
+          f'{t("Ou publique um número que você viu.")}</strong> '
+          f'{t("A página de captura guarda a origem, e a comunidade pesa o que foi declarado.")}'
+          f' <a href="{_escape(bestmodel.CAPTURE_URL)}'
+          '" target="_blank" rel="noopener">bestmodel.run/submit</a>.</li></ul><p class="measure-cta-note">'
+          f'{t("A lista completa das máquinas que o pool mediu está em")} <a href="'
+          f'{_escape(bestmodel.HARDWARE_URL)}'
+          '" target="_blank" rel="noopener">bestmodel.run/hardware</a>.</p></div>'
     )
 
 
@@ -2242,19 +2266,19 @@ def _pick_card(pick: Any) -> str:
     bits, two cards of the same model look like a repetition.
     """
     vram = getattr(pick, "vram_peak_gib", None)
-    vram_text = f"{_decimal(vram, 2)} GiB" if vram is not None else "sem dado"
+    vram_text = f"{_decimal(vram, 2)} GiB" if vram is not None else t("sem dado")
     metric = getattr(pick, "perf_metric", None)
     value = getattr(pick, "perf_value", None)
     if metric is None or value is None:
-        perf_text = "sem dado"
+        perf_text = t("sem dado")
         perf_title = ""
     else:
         perf_text = f"{_decimal(value, 1)} {_perf_label(str(metric))}"
         perf_title = str(metric)
     n_runs = getattr(pick, "n_runs", None)
-    runs_text = _plural(int(n_runs), "execução", "execuções") if n_runs else "sem dado"
+    runs_text = _plural(int(n_runs), t("execução"), t("execuções")) if n_runs else t("sem dado")
     source = getattr(pick, "source", None)
-    confidence = getattr(pick, "confidence", "") or "sem dado"
+    confidence = getattr(pick, "confidence", "") or t("sem dado")
 
     bits = getattr(pick, "bits", None)
     quant = getattr(pick, "quant", None)
@@ -2267,11 +2291,11 @@ def _pick_card(pick: Any) -> str:
 
     quality = getattr(pick, "quality_eval_score", None)
     n_evals = getattr(pick, "quality_n_evals", None)
-    quality_text = "sem dado"
+    quality_text = t("sem dado")
     if quality is not None:
         quality_text = _decimal(quality, 3)
         if n_evals is not None:
-            quality_text += f" ({_plural(int(n_evals), 'avaliação', 'avaliações')})"
+            quality_text += f' ({_plural(int(n_evals), t("avaliação"), t("avaliações"))})'
 
     def row(label: str, content: str, title: str = "") -> str:
         title_attr = f' title="{_escape(title)}"' if title else ""
@@ -2292,13 +2316,12 @@ def _pick_card(pick: Any) -> str:
         f'<p class="pick-sub">{_escape(getattr(pick, "hf_repo", ""))}</p>'
         '<dl class="pick-numbers">'
         + row("Runtime", _escape(getattr(pick, "runtime", "")))
-        + row("VRAM pico", _escape(vram_text))
-        + row("Desempenho", _escape(perf_text), perf_title)
-        + row("Qualidade", _escape(quality_text))
-        + row("Evidência", _escape(runs_text))
-        + "</dl>"
-        f'<p class="pick-source">fonte: {_source_link(source)}</p>'
-        "</div>"
+        + row(t("VRAM pico"), _escape(vram_text))
+        + row(t("Desempenho"), _escape(perf_text), perf_title)
+        + row(t("Qualidade"), _escape(quality_text))
+        + row(t("Evidência"), _escape(runs_text))
+        + f'</dl><p class="pick-source">{t("fonte: {source}", source=_source_link(source))}'
+          '</p></div>'
     )
 
 
@@ -2315,7 +2338,7 @@ def _rig_form(widget: Mapping[str, Any]) -> str:
     intent = str(widget.get("intent") or "")
     path = str(widget.get("path") or "")
 
-    options = ['<option value="">escolha a máquina</option>']
+    options = [f'<option value="">{t("escolha a máquina")}</option>']
     for key, label, memory in model_widget.RIGS:
         selected = " selected" if key == rig else ""
         options.append(
@@ -2325,22 +2348,16 @@ def _rig_form(widget: Mapping[str, Any]) -> str:
     vram_value = f"{float(vram):g}" if vram else ""
 
     return (
-        '<form class="rig-form" method="get" action="' + _escape(path) + '">'
-        '<p class="rig-q">Qual é a sua máquina?</p>'
-        '<div class="rig-fields">'
-        '<label for="rig">Máquina</label>'
-        f'<select id="rig" name="gpu" data-rig-select>{"".join(options)}</select>'
-        '<label for="vram">Memória da GPU (GiB)</label>'
-        f'<input id="vram" name="vram" type="number" step="0.5" min="1" max="256" '
-        f'value="{_escape(vram_value)}" placeholder="24">'
-        f'<input type="hidden" name="intent" value="{_escape(intent)}">'
-        '<button class="btn" type="submit">Ver o que roda aqui</button>'
-        "</div>"
-        '<p class="small muted" style="margin:.6rem 0 0">A lista completa das '
-        "máquinas que o pool mediu está em "
-        '<a href="https://www.bestmodel.run/hardware?as=agent" rel="noopener">'
-        "bestmodel.run/hardware</a>.</p>"
-        "</form>"
+        '<form class="rig-form" method="get" action="' + _escape(path) + f'"><p class="rig-q">{t("Qual é a sua máquina?")}'
+                                                                         f'</p><div class="rig-fields"><label for="rig">{t("Máquina")}'
+                                                                         f'</label><select id="rig" name="gpu" data-rig-select>{"".join(options)}'
+                                                                         f'</select><label for="vram">{t("Memória da GPU (GiB)")}'
+                                                                         '</label><input id="vram" name="vram" type="number" step="0.5" min="1" max="256" value="'
+                                                                         f'{_escape(vram_value)}" placeholder="24"><input type="hidden" name="intent" value="'
+                                                                         f'{_escape(intent)}"><button class="btn" type="submit">{t("Ver o que roda aqui")}'
+                                                                         '</button></div><p class="small muted" style="margin:.6rem 0 0">'
+                                                                         f'{t("A lista completa das máquinas que o pool mediu está em")}'
+                                                                         ' <a href="https://www.bestmodel.run/hardware?as=agent" rel="noopener">bestmodel.run/hardware</a>.</p></form>'
     )
 
 
@@ -2373,19 +2390,14 @@ def _local_ai_section(widget: Mapping[str, Any]) -> str:
     has_hardware = bool(widget.get("rig"))
     card = f'<div class="card">{_widget_card(widget)}</div>' if has_hardware else ""
     return (
-        '<section class="widget-section token-layer">'
-        '<h2 class="widget-title">Independência de tokens</h2>'
-        f'<p class="lead">{_escape(LOCAL_AI_INTRO)}</p>'
-        f'<p class="local-q">{_escape(LOCAL_AI_QUESTION)}</p>'
-        f'<div class="card">'
-        f"{_rig_form(widget)}"
-        "</div>"
-        f"{card}"
-        '<p class="panel-note">A resposta vem da API pública do bestmodel '
-        "(contrato <code>model-pick-v1</code>): modelo, memória de pico, "
-        "velocidade e nível de confiança, como a fonte os mediu para a "
-        "máquina que você escolheu.</p>"
-        "</section>"
+        '<section class="widget-section token-layer"><h2 class="widget-title">'
+        f'{t("Independência de tokens")}</h2><p class="lead">{_escape(t(LOCAL_AI_INTRO))}'
+        f'</p><p class="local-q">{_escape(t(LOCAL_AI_QUESTION))}</p><div class="card">'
+        f'{_rig_form(widget)}</div>{card}<p class="panel-note">'
+        f'{t("A resposta vem da API pública do bestmodel (contrato")}'
+        ' <code>model-pick-v1</code>'
+        f'{t("): modelo, memória de pico, velocidade e nível de confiança, como a fonte os mediu para a máquina que você escolheu.")}'
+        '</p></section>'
     )
 
 
@@ -2416,8 +2428,9 @@ def _widget_card(widget: Mapping[str, Any]) -> str:
         # says so, and it says how the gap is closed: the reader measures
         # the machine, and the number joins the pool.
         widget_table = (
-            '<p class="no-data">A API do bestmodel não tem medição para esta '
-            "máquina: sem dado, e nenhum número é inventado aqui.</p>"
+            '<p class="no-data">'
+            f'{t("A API do bestmodel não tem medição para esta máquina: sem dado, e nenhum número é inventado aqui.")}'
+            '</p>'
             + _measure_cta(widget)
         )
 
@@ -2442,37 +2455,27 @@ def _widget_card(widget: Mapping[str, Any]) -> str:
         switch = f'<div class="intent-switch">{"".join(links)}</div>'
 
     floor_html = (
-        '<p class="small muted" style="margin-top:.75rem">Nível de confiança '
-        f"declarado do conjunto: <code>{_escape(floor)}</code>.</p>"
+        '<p class="small muted" style="margin-top:.75rem">'
+        f'{t("Nível de confiança declarado do conjunto:")} <code>{_escape(floor)}</code>.</p>'
         if floor
         else ""
     )
     snapshot_html = (
-        '<p class="small muted" style="margin-top:.35rem">Instantâneo da fonte: '
-        f'<span title="{_escape(snapshot_at)}">{_escape(_date_br(snapshot_at))}</span>.</p>'
+        f'<p class="small muted" style="margin-top:.35rem">{t("Instantâneo da fonte:")}'
+        f' <span title="{_escape(snapshot_at)}">{_escape(_date(snapshot_at))}</span>.</p>'
         if snapshot_at
         else ""
     )
 
     return (
-        "<div>"
-        f"<h3>{_escape(entry.get('title') or 'Modelo local')}</h3>"
-        '<div class="widget-why">'
-        f'<p>{_escape(entry.get("reason") or "")}</p>'
-        "</div>"
-        f"{switch}"
-        '<p class="small muted" style="margin:.35rem 0 .5rem">'
-        f"Intenção: {_escape(widget.get('labels', {}).get(intent, intent))} · "
-        f"Máquina: {_escape(model_widget.rig_label(gpu) if gpu else 'sem dado')} · "
-        f"VRAM: {_decimal(vram_gib, 1) if vram_gib is not None else 'sem dado'} GiB"
-        "</p>"
-        '<p class="small muted" style="margin:0 0 .85rem">'
-        "Fonte: API pública do bestmodel, contrato <code>model-pick-v1</code>. Todo "
-        "número abaixo vem da resposta da fonte, com o nível de confiança que ela "
-        "declarou."
-        "</p>"
-        f"{widget_table}{floor_html}{snapshot_html}"
-        "</div>"
+        f'<div><h3>{_escape(entry.get('title') or t("Modelo local"))}'
+        f'</h3><div class="widget-why"><p>{_escape(entry.get("reason") or "")}</p></div>'
+        f'{switch}<p class="small muted" style="margin:.35rem 0 .5rem">'
+        f'{t("Intenção: {intent} · Máquina: {dado} · VRAM: {dado2} GiB", intent=_escape(widget.get('labels', {}).get(intent, intent)), dado=_escape(model_widget.rig_label(gpu) if gpu else t("sem dado")), dado2=_decimal(vram_gib, 1) if vram_gib is not None else t("sem dado"))}'
+        '</p><p class="small muted" style="margin:0 0 .85rem">'
+        f'{t("Fonte: API pública do bestmodel, contrato")} <code>model-pick-v1</code>'
+        f'{t(". Todo número abaixo vem da resposta da fonte, com o nível de confiança que ela declarou.")}'
+        f'</p>{widget_table}{floor_html}{snapshot_html}</div>'
     )
 
 
@@ -2494,10 +2497,10 @@ def render_repo(
     topics = repo.get("topics") or ()
     topics_text = ", ".join(str(topic) for topic in topics)
     license_spdx = repo.get("license_spdx")
-    license_text = license_spdx if license_spdx else "sem licença declarada"
+    license_text = license_spdx if license_spdx else t("sem licença declarada")
     html_url = repo.get("html_url") or ""
     source_link = (
-        f'<a href="{_escape(html_url)}">{_escape(html_url)}</a>' if html_url else "sem dado"
+        f'<a href="{_escape(html_url)}">{_escape(html_url)}</a>' if html_url else t("sem dado")
     )
 
     share_url = base_url + _repo_path(full_name) if base_url else ""
@@ -2510,7 +2513,7 @@ def render_repo(
     )
     stars_text = _thousands(repo.get("stars") or 0)
     pushed_raw = str(repo.get("pushed_at") or "")
-    pushed_text = _date_br(pushed_raw)
+    pushed_text = _date(pushed_raw)
     if panel:
         # The panel carries the collection of today; the catalog carries
         # the one of the seed. The freshest number wins, and it is the
@@ -2519,22 +2522,46 @@ def render_repo(
             stars_text = _thousands(panel.get("stars"))
         if panel.get("pushed_at"):
             pushed_raw = str(panel.get("pushed_at"))
-            pushed_text = str(panel.get("pushed_label") or _date_br(pushed_raw))
+            pushed_text = str(panel.get("pushed_label") or _date(pushed_raw))
 
+    extra_rows = []
+    if _field(repo, "origem") == "bookmark-x":
+        extra_rows.append(
+            f"<dt>{_escape(t('Origem'))}</dt><dd>{_escape(t('Bookmark X'))}</dd>"
+        )
+    status = _field(repo, "status_ativo")
+    if status in _STATUS:
+        extra_rows.append(
+            f"<dt>{_escape(t('Status'))}</dt><dd>{_escape(t(status))}</dd>"
+        )
+    catalogued = _field(repo, "data_catalogacao")
+    if catalogued:
+        extra_rows.append(
+            f"<dt>{_escape(t('Catalogação'))}</dt>"
+            f"<dd>{_escape(_date(catalogued))}</dd>"
+        )
+    summary = _field(repo, "descricao_curta")
+    if summary and not is_english():
+        # The short description is written in Portuguese. The English page
+        # already shows the description the project wrote itself.
+        extra_rows.append(
+            f"<dt>{_escape(t('Resumo'))}</dt><dd>{_escape(summary)}</dd>"
+        )
+    post_url = _field(repo, "post_url")
+    if post_url:
+        extra_rows.append(
+            f"<dt>{_escape(t('Post no X'))}</dt>"
+            f'<dd><a href="{_escape(post_url)}">{_escape(t("Post no X"))}</a></dd>'
+        )
     ficha = (
-        '<div class="card">'
-        "<h3>Ficha do repositório</h3>"
-        '<dl class="meta">'
-        f"<dt>Categoria</dt><dd>{_escape(repo.get('category') or '')}</dd>"
-        f"<dt>Substitui</dt><dd>{_escape(repo.get('saas_replaced') or '')}</dd>"
-        f"<dt>Estrelas</dt><dd>{_escape(stars_text)}</dd>"
-        f"<dt>Licença</dt><dd>{_escape(license_text)}</dd>"
-        f"<dt>Último push</dt><dd><span title=\"{_escape(pushed_raw)}\">"
-        f"{_escape(pushed_text)}</span></dd>"
-        f"<dt>Tópicos</dt><dd>{_escape(topics_text) if topics_text else 'sem dado'}</dd>"
-        f"<dt>Código</dt><dd>{source_link}</dd>"
-        "</dl>"
-        "</div>"
+        f'<div class="card"><h3>{t("Ficha do repositório")}</h3><dl class="meta"><dt>'
+        f'{t("Categoria")}</dt><dd>{_escape(category_label(str(repo.get('category') or '')))}'
+        f'</dd><dt>{t("Substitui")}</dt><dd>{_escape(repo.get('saas_replaced') or '')}'
+        f'</dd><dt>{t("Estrelas")}</dt><dd>{_escape(stars_text)}</dd><dt>{t("Licença")}'
+        f'</dt><dd>{_escape(license_text)}</dd><dt>{t("Último push")}</dt><dd><span title="'
+        f'{_escape(pushed_raw)}">{_escape(pushed_text)}</span></dd><dt>{t("Tópicos")}</dt><dd>'
+        f'{_escape(topics_text) if topics_text else t("sem dado")}</dd><dt>{t("Código")}'
+        f'</dt><dd>{source_link}</dd>{''.join(extra_rows)}</dl></div>'
     )
 
     top = f"<section>{ficha}</section>"
@@ -2551,9 +2578,10 @@ def render_repo(
 {title_html}
 <p class="lead">{_escape(repo.get("description") or "")}</p>
 <div class="meta" style="display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.75rem">
-<span class="badge badge--cat">{_escape(repo.get("category") or "")}</span>
-<span class="badge">substitui {_escape(repo.get("saas_replaced") or "")}</span>
-<span class="badge">{_escape(stars_text)} estrelas</span>
+{_category_badge(str(repo.get("category") or ""))}
+{_catalog_badges(repo)}
+<span class="badge">{t("substitui {saas_replaced}", saas_replaced=_escape(repo.get("saas_replaced") or ""))}</span>
+<span class="badge">{t("{stars_text} estrelas", stars_text=_escape(stars_text))}</span>
 <span class="badge">{_escape(license_text)}</span>
 </div>
 </section>
@@ -2564,9 +2592,9 @@ def render_repo(
 
 <section>
 <div class="note">
-{_share_links(share_url, f"{full_name} no repository.best — a alternativa open source que responde a esta busca.") if share_url else ""}
+{_share_links(share_url, t("{full_name} no repository.best — a alternativa open source que responde a esta busca.", full_name=full_name)) if share_url else ""}
 <p style="margin:.85rem 0 0" class="small">
-<a href="/compare?a={_escape(quote(full_name, safe=""))}">Comparar este repositório com outro</a>
+<a href="/compare?a={_escape(quote(full_name, safe=""))}">{t("Comparar este repositório com outro")}</a>
 </p>
 </div>
 </section>
@@ -2578,7 +2606,7 @@ def render_repo(
         body,
         description=str(repo.get("description") or ""),
         og_url=share_url,
-        og_image=(base_url.rstrip("/") + "/og.png") if base_url else "",
+        og_image=og_image_url(base_url),
     )
 
 
@@ -2594,15 +2622,11 @@ def _compare_picker(name_a: str, name_b: str = "", catalog: Sequence[str] = ()) 
             f"{_escape(full_name)}</option>"
         )
     return (
-        '<form class="compare-picker" action="/compare" method="get">'
-        f'<input type="hidden" name="a" value="{_escape(name_a)}">'
-        '<label for="compare-b">Comparar com</label>'
-        '<select id="compare-b" name="b">'
-        '<option value="">escolha um repositório…</option>'
-        f'{"".join(options)}'
-        "</select>"
-        '<button class="btn" type="submit">Comparar</button>'
-        "</form>"
+        '<form class="compare-picker" action="/compare" method="get"><input type="hidden" name="a" value="'
+        f'{_escape(name_a)}"><label for="compare-b">{t("Comparar com")}'
+        '</label><select id="compare-b" name="b"><option value="">'
+        f'{t("escolha um repositório…")}</option>{"".join(options)}'
+        f'</select><button class="btn" type="submit">{t("Comparar")}</button></form>'
     )
 
 
@@ -2623,34 +2647,32 @@ def render_compare_start(
     options_html = "".join(options)
     body = f"""
 <section>
-<h1>Comparar dois repositários</h1>
+<h1>{t("Comparar dois repositórios")}</h1>
 <p class="lead">
-Escolha dois repositórios do catálogo. A comparação põe lado a lado os
-mesmos números do painel de maturidade — e as curvas, na mesma escala.
+{t("Escolha dois repositórios do catálogo. A comparação põe lado a lado os mesmos números do painel de maturidade — e as curvas, na mesma escala.")}
 </p>
 <form class="card compare-form" action="/compare" method="get">
-<label for="compare-a">Primeiro repositório</label>
+<label for="compare-a">{t("Primeiro repositório")}</label>
 <select id="compare-a" name="a">
-<option value="">escolha…</option>
+<option value="">{t("escolha…")}</option>
 {options_html}
 </select>
-<label for="compare-b">Segundo repositório</label>
+<label for="compare-b">{t("Segundo repositório")}</label>
 <select id="compare-b" name="b">
-<option value="">escolha…</option>
+<option value="">{t("escolha…")}</option>
 {options_html}
 </select>
-<button class="btn" type="submit">Comparar</button>
+<button class="btn" type="submit">{t("Comparar")}</button>
 </form>
 </section>
 """
     return _layout(
-        "Comparar dois repositórios - repository.best",
+        t("Comparar dois repositórios - repository.best"),
         body,
         description=(
-            "Comparação de maturidade entre dois repositórios open source: "
-            "números de desenvolvimento e curvas lado a lado."
+            t("Comparação de maturidade entre dois repositórios open source: números de desenvolvimento e curvas lado a lado.")
         ),
-        og_image=(base_url.rstrip("/") + "/og.png") if base_url else "",
+        og_image=og_image_url(base_url),
     )
 
 
@@ -2676,17 +2698,15 @@ def render_compare(
         state = panel.get("state") or {}
         full_name = str(repo.get("full_name") or "")
         return (
-            '<div class="card compare-card">'
-            f'<h3><a href="{_escape(_repo_path(full_name))}">'
-            f"{_escape(full_name)}</a></h3>"
-            f'<p class="small muted">{_escape(repo.get("description") or "")}</p>'
-            '<div class="meta" style="display:flex;gap:.35rem;flex-wrap:wrap;'
-            'margin-top:.6rem">'
-            f'<span class="badge">{_thousands(panel.get("stars") or 0)} estrelas</span>'
-            f'<span class="state-pill" data-state="{_escape(state.get("label"))}">'
-            f'{_escape(state.get("label"))}</span>'
-            "</div>"
-            "</div>"
+            f'<div class="card compare-card"><h3><a href="{_escape(_repo_path(full_name))}">'
+            f'{_escape(full_name)}</a></h3><p class="small muted">'
+            f'{_escape(repo.get("description") or "")}'
+            '</p><div class="meta" style="display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.6rem">'
+            f'{_category_badge(str(repo.get("category") or ""), only_labeled=True)}'
+            f'{_catalog_badges(repo)}<span class="badge">'
+            f'{t("{stars} estrelas", stars=_thousands(panel.get("stars") or 0))}'
+            f'</span><span class="state-pill" data-state="{_escape(state.get("label"))}">'
+            f'{_escape(t(str(state.get("label") or "")))}</span></div></div>'
         )
 
     table_rows = []
@@ -2720,12 +2740,10 @@ def render_compare(
         charts.append(
             {
                 "id": "commits",
-                "chip": "Commits por semana",
-                "title": "Commits por semana",
+                "chip": t("Commits por semana"),
+                "title": t("Commits por semana"),
                 "caption": (
-                    "As 52 últimas semanas de cada projeto, na mesma escala. "
-                    "A linha de cima é o primeiro repositório; a de baixo, o "
-                    "segundo."
+                    t("As 52 últimas semanas de cada projeto, na mesma escala. A linha de cima é o primeiro repositório; a de baixo, o segundo.")
                 ),
                 "svg": _svg_compare(
                     [
@@ -2765,11 +2783,10 @@ def render_compare(
         charts.append(
             {
                 "id": "prs",
-                "chip": "PRs mesclados",
-                "title": "Pull requests mesclados por mês",
+                "chip": t("PRs mesclados"),
+                "title": t("Pull requests mesclados por mês"),
                 "caption": (
-                    "Quantos pull requests entraram em cada mês, nos dois "
-                    "projetos, na mesma escala."
+                    t("Quantos pull requests entraram em cada mês, nos dois projetos, na mesma escala.")
                 ),
                 "svg": _svg_compare(
                     [
@@ -2809,12 +2826,10 @@ def render_compare(
         charts.append(
             {
                 "id": "merge",
-                "chip": "Tempo até o merge",
-                "title": "Tempo mediano até o merge",
+                "chip": t("Tempo até o merge"),
+                "title": t("Tempo mediano até o merge"),
                 "caption": (
-                    "As horas entre abrir e mesclar um pull request, mês a mês, "
-                    "nos dois projetos. A linha mais baixa é a que responde "
-                    "mais rápido a quem contribui."
+                    t("As horas entre abrir e mesclar um pull request, mês a mês, nos dois projetos. A linha mais baixa é a que responde mais rápido a quem contribui.")
                 ),
                 "svg": _svg_compare(
                     [
@@ -2841,10 +2856,7 @@ def render_compare(
         return {str(item.get("week") or ""): int(item.get("stars") or 0) for item in weeks}
 
     def week_label(week: str) -> str:
-        parts = week.split("-")
-        if len(parts) == 3:
-            return f"{parts[2]}/{parts[1]}/{parts[0]}"
-        return week
+        return _date(week)
 
     weeks_a = weekly_stars(panel_a)
     weeks_b = weekly_stars(panel_b)
@@ -2855,12 +2867,10 @@ def render_compare(
         charts.append(
             {
                 "id": "estrelas",
-                "chip": "Estrelas por semana",
-                "title": "Estrelas por semana",
+                "chip": t("Estrelas por semana"),
+                "title": t("Estrelas por semana"),
                 "caption": (
-                    "As estrelas de cada semana nos dois projetos, na mesma "
-                    "escala. A fonte é a API de histórico de estrelas do "
-                    "GitHub, a mesma que o star-history.com lê."
+                    t("As estrelas de cada semana nos dois projetos, na mesma escala. A fonte é a API de histórico de estrelas do GitHub, a mesma que o star-history.com lê.")
                 ),
                 "svg": _svg_compare(
                     [
@@ -2883,17 +2893,16 @@ def render_compare(
         )
 
     swap = (
-        f'<a class="btn btn--ghost" href="{_escape("/compare?a=" + quote(name_b, safe="") + "&b=" + quote(name_a, safe=""))}">'
-        "Trocar de lugar</a>"
+        '<a class="btn btn--ghost" href="'
+        f'{_escape("/compare?a=" + quote(name_b, safe="") + "&b=" + quote(name_a, safe=""))}">'
+        f'{t("Trocar de lugar")}</a>'
     )
     picker = _compare_picker(name_a, name_b, catalog)
     body = f"""
 <section>
-<h1>Comparar dois repositórios</h1>
+<h1>{t("Comparar dois repositórios")}</h1>
 <p class="lead">
-Os mesmos números dos painéis, lado a lado. A coluna em destaque é a que
-lidera cada linha — e, nas linhas de tempo, a que é melhor: uma fila curta e
-um merge rápido valem mais do que um número grande.
+{t("Os mesmos números dos painéis, lado a lado. A coluna em destaque é a que lidera cada linha — e, nas linhas de tempo, a que é melhor: uma fila curta e um merge rápido valem mais do que um número grande.")}
 </p>
 <div class="compare-head">
 {head_card(repo_a, panel_a)}
@@ -2905,39 +2914,37 @@ um merge rápido valem mais do que um número grande.
 
 <section>
 <div class="card">
-<h2>Número a número</h2>
+<h2>{t("Número a número")}</h2>
 <div class="table-wrap">
 <table class="compare-table">
 <thead><tr>
-<th scope="col">Métrica</th>
+<th scope="col">{t("Métrica")}</th>
 <th scope="col">{_escape(name_a)}</th>
 <th scope="col">{_escape(name_b)}</th>
-<th scope="col">Diferença</th>
+<th scope="col">{t("Diferença")}</th>
 </tr></thead>
 <tbody>{"".join(table_rows)}</tbody>
 </table>
 </div>
 <p class="panel-note">
-A diferença é a razão entre o maior e o menor. Nas linhas de tempo, o
-destaque é de quem tem menos: a fila curta e o merge rápido.
+{t("A diferença é a razão entre o maior e o menor. Nas linhas de tempo, o destaque é de quem tem menos: a fila curta e o merge rápido.")}
 </p>
 </div>
 </section>
 
 <section>
-<h2>Curvas lado a lado</h2>
+<h2>{t("Curvas lado a lado")}</h2>
 {_chart_set(charts)}
 </section>
 """
     return _layout(
-        f"{name_a} contra {name_b} - repository.best",
+        t("{name_a} contra {name_b} - repository.best", name_a=name_a, name_b=name_b),
         body,
         description=(
-            f"Comparação de maturidade entre {name_a} e {name_b}: números de "
-            "desenvolvimento e curvas lado a lado."
+            t("Comparação de maturidade entre {name_a} e {name_b}: números de desenvolvimento e curvas lado a lado.", name_a=name_a, name_b=name_b)
         ),
         og_url=(base_url.rstrip("/") + "/compare?a=" + quote(name_a, safe="") + "&b=" + quote(name_b, safe="")) if base_url else "",
-        og_image=(base_url.rstrip("/") + "/og.png") if base_url else "",
+        og_image=og_image_url(base_url),
     )
 
 
@@ -2949,7 +2956,7 @@ def render_error(title: str, message: str, base_url: str = "") -> str:
 <h1 style="margin-bottom:.5rem">{_escape(title)}</h1>
 <p class="lead" style="margin:0 auto 1.5rem">{_escape(message)}</p>
 {_search_form()}
-<p style="margin:0"><a href="/">Voltar para a página inicial</a></p>
+<p style="margin:0"><a href="/">{t("Voltar para a página inicial")}</a></p>
 </div>
 </section>
 """
@@ -2964,54 +2971,48 @@ def render_wall(entries: Sequence[Mapping[str, Any]], base_url: str = "") -> str
             query = str(entry.get("query") or "")
             link = base_url + "/search?q=" + quote(query, safe="") if base_url else ""
             cards.append(
-                '<div class="card demand">'
-                "<div>"
-                f'<a class="q" href="/search?q={_escape(query)}">{_escape(query)}</a>'
-                f'<div class="when">primeira vez {_date_br(entry.get("first_seen"))}'
-                f' · última vez {_date_br(entry.get("last_seen"))}</div>'
-                "</div>"
-                f'<span class="count">{_escape(entry.get("occurrences") or 0)}× pedido</span>'
-                "</div>"
+                f'<div class="card demand"><div><a class="q" href="/search?q={_escape(query)}">'
+                f'{_escape(query)}</a><div class="when">'
+                f'{t("primeira vez {first_seen} · última vez {last_seen}", first_seen=_date(entry.get("first_seen")), last_seen=_date(entry.get("last_seen")))}'
+                '</div></div><span class="count">'
+                f'{t("{occurrences}× pedido", occurrences=_escape(entry.get("occurrences") or 0))}'
+                '</span></div>'
             )
         table = "".join(cards)
     else:
-        table = '<p class="muted">Nenhuma busca sem resposta ainda.</p>'
+        table = f'<p class="muted">{t("Nenhuma busca sem resposta ainda.")}</p>'
 
     body = f"""
 <section>
-<h1>Mural de buscas sem resposta</h1>
+<h1>{t("Mural de buscas sem resposta")}</h1>
 <p class="lead">
-O que o catálogo ainda não cobre. A demanda mais repetida fica no topo: é ela
-que diz o que o diretório ainda não tem — e o que dá para construir.
+{t("O que o catálogo ainda não cobre. A demanda mais repetida fica no topo: é ela que diz o que o diretório ainda não tem — e o que dá para construir.")}
 </p>
 <div class="grid" style="gap:.6rem">{table}</div>
 </section>
 
 <section>
-<h2>Espalhe o mural</h2>
+<h2>{t("Espalhe o mural")}</h2>
 <div class="note">
 <p style="margin:0 0 .75rem">
-O mural é público e cresce com o uso. Três caminhos para levar a demanda
-para mais gente:
+{t("O mural é público e cresce com o uso. Três caminhos para levar a demanda para mais gente:")}
 </p>
-{_share_links(base_url + "/unanswered", "repository.best — o Mural de Buscas sem Resposta") if base_url else ""}
+{_share_links(base_url + "/unanswered", t("repository.best — o Mural de Buscas sem Resposta")) if base_url else ""}
 <p style="margin:.85rem 0 0" class="small">
-<a href="/embed">Embutir o mural no seu site</a> ·
-<a href="/unanswered.xml">Assinar o RSS</a>
+<a href="/embed">{t("Embutir o mural no seu site")}</a> ·
+<a href="/unanswered.xml">{t("Assinar o RSS")}</a>
 </p>
 </div>
 </section>
 """
     return _layout(
-        "Mural de buscas sem resposta - repository.best",
+        t("Mural de buscas sem resposta - repository.best"),
         body,
         description=(
-            "As buscas que o catálogo do repository.best não cobre: cada uma é "
-            "uma demanda registrada, aberta para quem quiser construir a "
-            "alternativa open source que falta."
+            t("As buscas que o catálogo do repository.best não cobre: cada uma é uma demanda registrada, aberta para quem quiser construir a alternativa open source que falta.")
         ),
         og_url=(base_url + "/unanswered") if base_url else "",
-        og_image=(base_url.rstrip("/") + "/og.png") if base_url else "",
+        og_image=og_image_url(base_url),
     )
 
 
@@ -3019,54 +3020,51 @@ def render_embed_page(base_url: str = "") -> str:
     """The page that explains how to embed the wall on another site."""
     origin = base_url.rstrip("/")
     snippet = (
-        f'<iframe src="{origin}/embed/mural" width="100%" height="320" '
-        'style="border:0;border-radius:14px" title="Mural de buscas sem resposta"></iframe>'
+        f'<iframe src="{origin}'
+        '/embed/mural" width="100%" height="320" style="border:0;border-radius:14px" title="'
+        f'{t("Mural de buscas sem resposta")}"></iframe>'
     )
     body = f"""
 <section>
-<h1>Widget do mural</h1>
+<h1>{t("Widget do mural")}</h1>
 <p class="lead">
-Um iframe e nada mais. Quem embute o mural traz gente para o diretório, e o
-mural mostra a demanda que essa pessoa não achou — o começo do ciclo.
+{t("Um iframe e nada mais. Quem embute o mural traz gente para o diretório, e o mural mostra a demanda que essa pessoa não achou — o começo do ciclo.")}
 </p>
 <div class="grid-2">
 <div class="card">
-<h3>O código</h3>
+<h3>{t("O código")}</h3>
 <pre><code>{_escape(snippet)}</code></pre>
 <div class="share">
-<span class="label">Copiar</span>
-<button class="btn btn--ghost btn--sm" type="button" data-copy="{_escape(snippet)}" data-toast="Código copiado">Código do widget</button>
+<span class="label">{t("Copiar")}</span>
+<button class="btn btn--ghost btn--sm" type="button" data-copy="{_escape(snippet)}" data-toast="{t("Código copiado")}">{t("Código do widget")}</button>
 </div>
 <p class="small muted" style="margin-top:.75rem">
-A altura é livre: ajuste pelo atributo <code>height</code>.
+{t("A altura é livre: ajuste pelo atributo")} <code>height</code>.
 </p>
 </div>
 <div class="card">
-<h3>Como ele se paga</h3>
+<h3>{t("Como ele se paga")}</h3>
 <p class="muted small" style="margin:.35rem 0 0">
-Cada visitante do widget vê a demanda mais pedida. Ao clicar, ele chega na
-busca — que, se o catálogo não cobrir, registra uma demanda nova. O mural
-cresce, a demanda mais repetida sobe, e o diretório ganha o que falta.
+{t("Cada visitante do widget vê a demanda mais pedida. Ao clicar, ele chega na busca — que, se o catálogo não cobrir, registra uma demanda nova. O mural cresce, a demanda mais repetida sobe, e o diretório ganha o que falta.")}
 </p>
 </div>
 </div>
 </section>
 
 <section>
-<h2>Prévia real</h2>
+<h2>{t("Prévia real")}</h2>
 <p class="muted small" style="margin:.25rem 0 .85rem">
-O widget é servido pelo próprio diretório. O que está abaixo é ele rodando,
-sem mockup.
+{t("O widget é servido pelo próprio diretório. O que está abaixo é ele rodando, sem mockup.")}
 </p>
 <div class="embed-preview">{snippet}</div>
 </section>
 """
     return _layout(
-        "Widget do mural - repository.best",
+        t("Widget do mural - repository.best"),
         body,
-        description="O widget para embutir o Mural de Buscas sem Resposta em outro site.",
+        description=t("O widget para embutir o Mural de Buscas sem Resposta em outro site."),
         og_url=(base_url + "/embed") if base_url else "",
-        og_image=(base_url.rstrip("/") + "/og.png") if base_url else "",
+        og_image=og_image_url(base_url),
     )
 
 
@@ -3088,14 +3086,14 @@ def render_embed_widget(
         )
         listing = f'<ul class="embed-list">{items}</ul>'
     else:
-        listing = '<p class="empty">Nenhuma busca sem resposta ainda.</p>'
+        listing = f'<p class="empty">{t("Nenhuma busca sem resposta ainda.")}</p>'
 
     return f"""<!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="{_html_lang()}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mural de buscas sem resposta - repository.best</title>
+<title>{t("Mural de buscas sem resposta - repository.best")}</title>
 <style>
 body.embed {{
   margin: 0; background: transparent;
@@ -3128,7 +3126,7 @@ body.embed .empty {{ color: #5b6472; margin: 0; font-size: .88rem; }}
 </head>
 <body class="embed">
 <div class="embed-card">
-<h3>Mural de buscas sem resposta <a href="{origin}/unanswered">no repository.best →</a></h3>
+<h3>{t("Mural de buscas sem resposta")} <a href="{origin}/unanswered">{t("no repository.best →")}</a></h3>
 {listing}
 </div>
 </body>

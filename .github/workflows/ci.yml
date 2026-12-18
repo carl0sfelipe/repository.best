@@ -23,4 +23,4 @@ jobs:
       - run: pip install -e . pytest
       - run: bash bin/oracle.sh core
       - run: bash bin/oracle.sh api
-      - run: python bin/check-i18n-pt.py
+      - run: bash bin/oracle.sh i18n

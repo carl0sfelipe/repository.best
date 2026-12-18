@@ -53,6 +53,6 @@ PATH="$PWD/.venv/bin:$PATH" bash bin/oracle.sh core
 PATH="$PWD/.venv/bin:$PATH" bash bin/oracle.sh api
 ```
 
-Add a test for what you change. Code, comments and commit messages are in English; the pages of the site are in Portuguese for now.
+Add a test for what you change. Code, comments and commit messages are in English. Text shown on a page is written as `t("frase em português")`, with its English in `src/rb/i18n.py`; `bash bin/oracle.sh i18n` tells you what is missing.
 
 AI-assisted contributions are welcome. Read what your agent wrote before you send it: you answer for it.

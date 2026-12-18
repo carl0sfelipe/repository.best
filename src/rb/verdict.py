@@ -20,6 +20,11 @@ class Candidate:
     topics: tuple[str, ...]
     score: float
     matched_terms: tuple[str, ...]
+    origem: str = ""
+    data_catalogacao: str = ""
+    status_ativo: str = ""
+    descricao_curta: str = ""
+    post_url: str = ""
 
 
 @dataclass(frozen=True)

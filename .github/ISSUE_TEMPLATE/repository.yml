@@ -14,7 +14,7 @@ body:
     id: category
     attributes:
       label: Category
-      options: [agents, analytics, apps, design, docs, forms, mailing, observability, paas, passwords, scraping, video, workflows]
+      options: [agents, ai-inference, ai-models, analytics, apps, audio-music, design, docs, forms, gamedev-3d, infra, mailing, observability, paas, passwords, scraping, video, workflows]
     validations:
       required: true
   - type: input
