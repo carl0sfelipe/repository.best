@@ -147,6 +147,10 @@ def test_picks_are_copied_from_the_response(monkeypatch):
         confidence="reported",
         n_runs=9,
         source="/m/poolside-laguna-xs-2-1-gguf?as=agent",
+        bits=4,
+        quant=None,
+        quality_eval_score=0.9587628865979382,
+        quality_n_evals=1,
     )
 
 

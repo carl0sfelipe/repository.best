@@ -16,8 +16,8 @@ cd "$(dirname "$0")/.."
 
 STAGE="${1:-core}"
 case "$STAGE" in
-  core|api|all) ;;
-  *) echo "unknown stage: $STAGE (core|api|all)" >&2; exit 3 ;;
+  core|api|all|i18n) ;;
+  *) echo "unknown stage: $STAGE (core|api|all|i18n)" >&2; exit 3 ;;
 esac
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
@@ -266,9 +266,411 @@ with TestClient(create_app()) as client:
         print("FAIL: the GAP page does not say that no candidate matched",
               file=sys.stderr)
         sys.exit(1)
+    # O outro GAP: a busca não é coberta, mas há vizinhos. A página tem de
+    # dizer que nenhum deles cobre — senão "Não existe" em cima de "Candidatos
+    # ranqueados" se lê como se a lista fosse a resposta.
+    near = client.get("/search", params={"q": "crm automoção de vendas"})
+    if near.status_code != 200:
+        print(f"FAIL: /search returned {near.status_code}", file=sys.stderr)
+        sys.exit(1)
+    if "Não existe" not in near.text:
+        print("FAIL: the near-miss search is not a GAP", file=sys.stderr)
+        sys.exit(1)
+    if "Nenhum deles cobre a busca inteira" not in near.text:
+        print("FAIL: the GAP page with near candidates does not say that "
+              "none of them covers the search", file=sys.stderr)
+        sys.exit(1)
 print("ok: the GAP page says that no candidate matched")
 PYGAPSITE
   rm -rf "$WALL_DIR"
+
+  # The widget of the bestmodel appears only on the repositories that run a
+  # model, and the maturity panel appears only where there is a collection.
+  MATURITY_DIR="$(mktemp -d)"
+  RB_MATURITY_DB="$MATURITY_DIR/maturity.sqlite3" "$PY" - <<'PYWIDGET' || exit 1
+import json, os, pathlib, sys
+sys.path.insert(0, "src")
+try:
+    from fastapi.testclient import TestClient
+except Exception as exc:
+    print(f"FAIL: cannot import fastapi TestClient: {exc}", file=sys.stderr)
+    sys.exit(1)
+
+# The curated list is a judgement about the catalog: every repository on it
+# has to be a repository of the catalog, with a reason and valid intents.
+config = json.loads(pathlib.Path("data/model-widget.json").read_text(encoding="utf-8"))
+catalog = json.loads(pathlib.Path("data/seed/repos.json").read_text(encoding="utf-8"))
+known = {repo["full_name"] for repo in catalog["repos"]}
+for full_name, entry in (config.get("repos") or {}).items():
+    if full_name not in known:
+        print(f"FAIL: the curated list has {full_name}, which the catalog "
+              "does not have", file=sys.stderr)
+        sys.exit(1)
+    if not (entry.get("reason") or "").strip():
+        print(f"FAIL: the curated entry of {full_name} has no reason",
+              file=sys.stderr)
+        sys.exit(1)
+    for intent in entry.get("intents") or []:
+        if intent not in ("audio", "chat", "image.generate", "vision"):
+            print(f"FAIL: {full_name} has an unknown intent {intent!r}",
+                  file=sys.stderr)
+            sys.exit(1)
+
+from rb.api import create_app
+MACHINE = {"gpu": "rtx-3090-24gb", "vram": 24}
+with TestClient(create_app()) as client:
+    # The section of the local model asks the question of the token
+    # independence before it asks the source anything.
+    bare = client.get("/repos/anomalyco/opencode")
+    if bare.status_code != 200:
+        print(f"FAIL: /repos/anomalyco/opencode returned {bare.status_code}",
+              file=sys.stderr)
+        sys.exit(1)
+    for wanted in ("Independência de tokens", "camada de tokens",
+                   "rodar este projeto localmente", 'name="gpu"'):
+        if wanted not in bare.text:
+            print(f"FAIL: the local section does not show {wanted!r}",
+                  file=sys.stderr)
+            sys.exit(1)
+    if "VRAM pico" in bare.text:
+        print("FAIL: the widget answered before the reader named a machine",
+              file=sys.stderr)
+        sys.exit(1)
+    harness = client.get("/repos/anomalyco/opencode", params=MACHINE)
+    if harness.status_code != 200:
+        print(f"FAIL: /repos/anomalyco/opencode returned {harness.status_code}",
+              file=sys.stderr)
+        sys.exit(1)
+    if "Modelo local no agente de código" not in harness.text:
+        print("FAIL: the widget is not on the repository that runs a model",
+              file=sys.stderr)
+        sys.exit(1)
+    other = client.get("/repos/coollabsio/coolify", params=MACHINE)
+    if other.status_code != 200:
+        print(f"FAIL: /repos/coollabsio/coolify returned {other.status_code}",
+              file=sys.stderr)
+        sys.exit(1)
+    if "VRAM pico" in other.text or "Modelo local no agente de código" in other.text:
+        print("FAIL: the widget is on a repository that does not run a model",
+              file=sys.stderr)
+        sys.exit(1)
+    if "Maturidade do projeto" in other.text:
+        print("FAIL: a repository without a collection shows a panel of zeros",
+              file=sys.stderr)
+        sys.exit(1)
+print("ok: the widget is only where it makes sense")
+PYWIDGET
+
+  # With a collection, the page shows the measured numbers of the project.
+  RB_MATURITY_DB="$MATURITY_DIR/maturity.sqlite3" "$PY" - <<'PYMATURITY' || exit 1
+import os, sys
+sys.path.insert(0, "src")
+try:
+    from fastapi.testclient import TestClient
+except Exception as exc:
+    print(f"FAIL: cannot import fastapi TestClient: {exc}", file=sys.stderr)
+    sys.exit(1)
+from rb.maturity import Maturity, MaturityStore
+from rb.api import create_app
+
+store = MaturityStore(os.environ["RB_MATURITY_DB"])
+store.save(
+    Maturity(
+        full_name="coollabsio/coolify",
+        collected_at="2026-11-18T10:00:00Z",
+        stars=1000,
+        forks=10,
+        watchers=5,
+        open_issues=3,
+        created_at="2024-01-01T00:00:00Z",
+        pushed_at="2026-11-17T00:00:00Z",
+        commits_total=1000,
+        commits_weeks=tuple([10] * 52),
+        prs_open=40,
+        merged_months=(("2026-11", 10, 2.0), ("2026-10", 12, 3.0), ("2026-09", 8, 4.0)),
+        contributors_total=20,
+        top_contributor="alice",
+        top_contributor_share=0.25,
+        releases_total=30,
+        releases_12m=4,
+    )
+)
+
+with TestClient(create_app()) as client:
+    page = client.get("/repos/coollabsio/coolify")
+    if page.status_code != 200:
+        print(f"FAIL: /repos/coollabsio/coolify returned {page.status_code}",
+              file=sys.stderr)
+        sys.exit(1)
+    for wanted in ("Maturidade do projeto", "Commits por semana",
+                   "Pull requests mesclados por mês", "Curva de estrelas",
+                   "<h4>Tempo até o merge</h4>",
+                   "Concentração do trabalho", "A fila e o ritmo",
+                   'data-chartset', 'class="insight"'):
+        if wanted not in page.text:
+            print(f"FAIL: the maturity panel does not show {wanted!r}",
+                  file=sys.stderr)
+            sys.exit(1)
+    if "1.000" not in page.text:
+        print("FAIL: the panel does not show the measured number of commits",
+              file=sys.stderr)
+        sys.exit(1)
+
+# A month with more merged pull requests than one search answer holds is
+# measured on a sample. The page has to say so.
+store.save(
+    Maturity(
+        full_name="grafana/grafana",
+        collected_at="2026-11-18T10:00:00Z",
+        stars=1000,
+        forks=10,
+        watchers=5,
+        open_issues=3,
+        created_at="2024-01-01T00:00:00Z",
+        pushed_at="2026-11-17T00:00:00Z",
+        commits_total=1000,
+        commits_weeks=tuple([10] * 52),
+        merged_months=(("2026-11", 10, 2.0), ("2026-10", 500, 3.0), ("2026-09", 8, 4.0)),
+        contributors_total=20,
+        top_contributor="alice",
+        top_contributor_share=0.25,
+        releases_total=30,
+        releases_12m=4,
+    )
+)
+
+with TestClient(create_app()) as client:
+    page = client.get("/repos/grafana/grafana")
+    if page.status_code != 200:
+        print(f"FAIL: /repos/grafana/grafana returned {page.status_code}",
+              file=sys.stderr)
+        sys.exit(1)
+    for wanted in ("numa amostra", "100 PRs", "medida numa amostra de 100"):
+        if wanted not in page.text:
+            print(f"FAIL: the panel does not declare the sample ({wanted!r})",
+                  file=sys.stderr)
+            sys.exit(1)
+print("ok: the maturity panel shows the measured numbers")
+PYMATURITY
+
+  # The governance: the OpenSSF Scorecard and the community profile, as
+  # they are read and as the page shows them.
+  RB_MATURITY_DB="$MATURITY_DIR/maturity.sqlite3" "$PY" - <<'PYGOV' || exit 1
+import os, sys
+sys.path.insert(0, "src")
+try:
+    from fastapi.testclient import TestClient
+except Exception as exc:
+    print(f"FAIL: cannot import fastapi TestClient: {exc}", file=sys.stderr)
+    sys.exit(1)
+from rb.governance import Community, Scorecard
+from rb.maturity import Maturity, MaturityStore
+from rb.api import create_app
+
+store = MaturityStore(os.environ["RB_MATURITY_DB"])
+store.save(
+    Maturity(
+        full_name="coollabsio/coolify",
+        collected_at="2026-11-18T10:00:00Z",
+        stars=1000,
+        commits_total=1000,
+        commits_weeks=tuple([10] * 52),
+    )
+)
+store.save_scorecard(
+    Scorecard(
+        full_name="coollabsio/coolify",
+        date="2026-11-09",
+        score=7.4,
+        checks=(("Maintained", 10, "30 commits nos ultimos 90 dias"),
+                ("Branch-Protection", -1, "internal error")),
+    )
+)
+store.save_community(
+    Community(
+        full_name="coollabsio/coolify",
+        health=87,
+        files=(("README", True), ("Modelo de issue", False)),
+        license="AGPL-3.0",
+        rulesets=3,
+        rulesets_active=2,
+    )
+)
+
+with TestClient(create_app()) as client:
+    page = client.get("/repos/coollabsio/coolify")
+    if page.status_code != 200:
+        print(f"FAIL: /repos/coollabsio/coolify returned {page.status_code}",
+              file=sys.stderr)
+        sys.exit(1)
+    for wanted in ("Governança e segurança", "OpenSSF Scorecard",
+                   "A saúde do projeto", "7,4", "09/11/2026",
+                   "Modelo de issue"):
+        if wanted not in page.text:
+            print(f"FAIL: the panel does not show {wanted!r}", file=sys.stderr)
+            sys.exit(1)
+    # A varredura que não alcançou o repositório se declara: nenhum número,
+    # nenhum zero, e a frase que diz o que houve.
+    store.save(
+        Maturity(
+            full_name="anomalyco/opencode",
+            collected_at="2026-11-18T10:00:00Z",
+            stars=100,
+            commits_total=100,
+            commits_weeks=tuple([10] * 52),
+        )
+    )
+    store.save_scorecard(
+        Scorecard(
+            full_name="anomalyco/opencode",
+            date="",
+            score=None,
+            checks=(),
+            missing="o OpenSSF ainda não examinou este repositório",
+        )
+    )
+    unscanned = client.get("/repos/anomalyco/opencode")
+    if unscanned.status_code != 200:
+        print(f"FAIL: /repos/anomalyco/opencode returned "
+              f"{unscanned.status_code}", file=sys.stderr)
+        sys.exit(1)
+    if "ainda não examinou este repositório" not in unscanned.text:
+        print("FAIL: the panel hides the fact that the OpenSSF scan did not "
+              "reach this repository", file=sys.stderr)
+        sys.exit(1)
+print("ok: the panel shows the governance of the project")
+PYGOV
+
+  # Two repositories side by side: the comparison answers with the numbers of
+  # the two, and with the curves on the same scale.
+  RB_MATURITY_DB="$MATURITY_DIR/maturity.sqlite3" "$PY" - <<'PYCOMPARE' || exit 1
+import os, sys
+sys.path.insert(0, "src")
+try:
+    from fastapi.testclient import TestClient
+except Exception as exc:
+    print(f"FAIL: cannot import fastapi TestClient: {exc}", file=sys.stderr)
+    sys.exit(1)
+from rb.maturity import Maturity, MaturityStore
+from rb.api import create_app
+
+store = MaturityStore(os.environ["RB_MATURITY_DB"])
+for name, stars, weeks in (("grafana/grafana", 1000, 30),
+                           ("anomalyco/opencode", 100, 5)):
+    store.save(
+        Maturity(
+            full_name=name,
+            collected_at="2026-11-18T10:00:00Z",
+            stars=stars,
+            forks=10,
+            watchers=5,
+            open_issues=3,
+            created_at="2024-01-01T00:00:00Z",
+            pushed_at="2026-11-17T00:00:00Z",
+            commits_total=1000,
+            commits_weeks=tuple([weeks] * 52),
+            prs_open=40,
+            merged_months=(("2026-11", 10, 2.0), ("2026-10", 12, 3.0),
+                           ("2026-09", 8, 4.0)),
+            contributors_total=20,
+            top_contributor="alice",
+            top_contributor_share=0.25,
+            releases_total=30,
+            releases_12m=4,
+        )
+    )
+
+with TestClient(create_app()) as client:
+    page = client.get("/compare", params={"a": "grafana/grafana",
+                                         "b": "anomalyco/opencode"})
+    if page.status_code != 200:
+        print(f"FAIL: /compare returned {page.status_code}", file=sys.stderr)
+        sys.exit(1)
+    for wanted in ("Número a número", "Curvas lado a lado",
+                   "grafana/grafana", "anomalyco/opencode",
+                   "Estrelas"):
+        if wanted not in page.text:
+            print(f"FAIL: the comparison does not show {wanted!r}",
+                  file=sys.stderr)
+            sys.exit(1)
+    # Without a pair the page asks which two, instead of failing.
+    empty = client.get("/compare")
+    if empty.status_code != 200 or "Comparar dois repositórios" not in empty.text:
+        print("FAIL: /compare without a pair does not ask for one",
+              file=sys.stderr)
+        sys.exit(1)
+print("ok: the comparison of two repositories answers")
+PYCOMPARE
+  rm -rf "$MATURITY_DIR"
+fi
+
+# ── 9. the site answers in the language of the reader ───────────────────────
+if [ "$STAGE" = "i18n" ] || [ "$STAGE" = "all" ]; then
+  test -f bin/extract-i18n.py || fail "bin/extract-i18n.py missing"
+
+  # The English reading of the pages has no Portuguese left in it, and the
+  # numbers and the dates follow the language of the reader. The pages are
+  # rendered with controlled data, so what is measured is the text of the
+  # code and not the content of the catalog.
+  "$PY" bin/extract-i18n.py --gate || fail "the English page still shows Portuguese"
+
+  # The second language is an addition, never a rewrite: the page in
+  # Portuguese reads exactly as it read before the translation.
+  "$PY" bin/check-i18n-pt.py || fail "the Portuguese reading changed"
+
+  "$PY" - <<'PYLANG' || exit 1
+import sys
+sys.path.insert(0, "src")
+try:
+    from fastapi.testclient import TestClient
+except Exception as exc:
+    print(f"FAIL: cannot import fastapi TestClient: {exc}", file=sys.stderr)
+    sys.exit(1)
+from rb.api import create_app
+
+with TestClient(create_app()) as client:
+    default = client.get("/")
+    if default.status_code != 200:
+        print(f"FAIL: / returned {default.status_code}", file=sys.stderr)
+        sys.exit(1)
+    if '<html lang="pt-BR">' not in default.text:
+        print("FAIL: the page without a language is not pt-BR", file=sys.stderr)
+        sys.exit(1)
+    # The link that changes the language is in both readings.
+    if "lang=en" not in default.text:
+        print("FAIL: the Portuguese page has no link to the English one",
+              file=sys.stderr)
+        sys.exit(1)
+
+    english = client.get("/", params={"lang": "en"})
+    if english.status_code != 200:
+        print(f"FAIL: /?lang=en returned {english.status_code}", file=sys.stderr)
+        sys.exit(1)
+    if '<html lang="en">' not in english.text:
+        print("FAIL: the page asked for English does not answer in English",
+              file=sys.stderr)
+        sys.exit(1)
+    if "lang=pt" not in english.text:
+        print("FAIL: the English page has no link to the Portuguese one",
+              file=sys.stderr)
+        sys.exit(1)
+
+    # The choice of the reader stays: the cookie carries it to the next page.
+    again = client.get("/unanswered", cookies={"rb_lang": "en"})
+    if '<html lang="en">' not in again.text:
+        print("FAIL: the cookie does not carry the language of the reader",
+              file=sys.stderr)
+        sys.exit(1)
+
+    # A language that does not exist is not a crash: the page answers in
+    # the default language.
+    unknown = client.get("/", params={"lang": "xx"})
+    if unknown.status_code != 200 or '<html lang="pt-BR">' not in unknown.text:
+        print("FAIL: an unknown language does not fall back to the default",
+              file=sys.stderr)
+        sys.exit(1)
+print("ok: the page answers in the language of the reader")
+PYLANG
 fi
 
 ok "repository.best oracle [$STAGE]: all checks green"

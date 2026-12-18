@@ -1,0 +1,33 @@
+name: Refresh the catalog
+# Fetches the numbers from GitHub after a suggestion is merged, and weekly.
+on:
+  push:
+    branches: [master]
+    paths: ["data/contrib/repos/**"]
+  schedule:
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: refresh-catalog
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -e . pytest
+      - run: python bin/fetch-seed-metadata.py
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - run: python -m rb.calibrate
+      - name: Keep the old catalog if the new one fails the checks
+        run: bash bin/oracle.sh core
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/seed/repos.json data/eval/calibration.json
+          git diff --cached --quiet || { git commit -m "data: refresh the catalog"; git push; }

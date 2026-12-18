@@ -1,0 +1,9 @@
+{
+  "intent": "scrape websites and automate what happens with the data",
+  "repos": [
+    "firecrawl/firecrawl",
+    "n8n-io/n8n"
+  ],
+  "how": "Run both with Docker. In n8n, an HTTP Request node calls the REST API of your self-hosted Firecrawl, and the next nodes filter the returned markdown and send it to a database, a sheet or a chat.",
+  "status": "idea"
+}

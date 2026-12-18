@@ -1,0 +1,27 @@
+name: Suggest a repository
+description: An open source project that replaces a commercial product. No git needed.
+title: "[repo] "
+body:
+  - type: input
+    id: repository
+    attributes:
+      label: Repository
+      description: "The GitHub address. It must have an open source licence."
+      placeholder: "https://github.com/owner/name"
+    validations:
+      required: true
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      options: [agents, analytics, apps, design, docs, forms, mailing, observability, paas, passwords, scraping, video, workflows]
+    validations:
+      required: true
+  - type: input
+    id: replaces
+    attributes:
+      label: Replaces
+      description: "The commercial product it replaces."
+      placeholder: "Notion"
+    validations:
+      required: true

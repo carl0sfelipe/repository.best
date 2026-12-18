@@ -1,0 +1,9 @@
+{
+  "intent": "newsletter with privacy friendly analytics on the public pages",
+  "repos": [
+    "knadh/listmonk",
+    "plausible/analytics"
+  ],
+  "how": "listmonk sends the newsletter and hosts the public subscription and archive pages. Add the Plausible script to those pages through the custom JavaScript field of the listmonk appearance settings, and read the visits in Plausible.",
+  "status": "idea"
+}

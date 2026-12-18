@@ -1,0 +1,44 @@
+name: Suggest a fusion
+description: Two open source projects that solve a problem together. No git needed.
+title: "[fusion] "
+body:
+  - type: input
+    id: intent
+    attributes:
+      label: Intent
+      description: "What would somebody search for? 10 to 140 characters."
+      placeholder: "scrape websites and automate what happens with the data"
+    validations:
+      required: true
+  - type: input
+    id: first
+    attributes:
+      label: First repository
+      description: "It must already be in the catalog. If not, suggest it first."
+      placeholder: "https://github.com/owner/one"
+    validations:
+      required: true
+  - type: input
+    id: second
+    attributes:
+      label: Second repository
+      description: "It must already be in the catalog. If not, suggest it first."
+      placeholder: "https://github.com/owner/two"
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: How they connect
+      description: "40 to 600 characters."
+      placeholder: "Which API, plugin, webhook or file links them?"
+    validations:
+      required: true
+  - type: input
+    id: proof
+    attributes:
+      label: Proof
+      description: "Optional. A demo, repository or write-up that shows it working."
+      placeholder: "https://..."
+    validations:
+      required: false
