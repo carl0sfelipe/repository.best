@@ -84,9 +84,10 @@ def test_the_record_survives_the_round_trip(tmp_path):
 
 def test_the_trend_of_the_commits_compares_two_periods():
     """The signal of the commits compares four weeks with the four before."""
-    weeks = [1] * 48 + [10] * 4
+    # The last week is in progress, so it is out of the comparison.
+    weeks = [1] * 47 + [10] * 4 + [3]
     signals = signals_of(_maturity(commits_weeks=tuple(weeks)))
-    commits = next(s for s in signals if s.label == "Commits nas últimas 4 semanas")
+    commits = next(s for s in signals if s.label == "Commits nas últimas 4 semanas completas")
 
     assert commits.value == "40"
     assert "as 4 semanas anteriores: 4" in commits.detail
@@ -151,3 +152,25 @@ def test_the_star_curve_says_where_the_points_come_from():
     two = view_model(_maturity(), [("2026-11-01T00:00:00Z", 900)])
     assert len(two["stars_curve"]["points"]) == 1
     assert two["stars_curve"]["points"][0]["stars"] == 900
+
+
+def test_what_was_not_measured_never_wins_the_comparison():
+    """A project without medians or scan has no number, and no green cell."""
+    from rb.maturity import comparison
+
+    measured = _maturity()
+    unknown = _maturity(merged_months=(), top_contributor_share=None)
+    rows = {row["label"]: row for row in comparison(measured, unknown, (), (), None, None)}
+
+    for label in ("Governança (OpenSSF)", "Concentração do maior contribuidor", "Fila de PRs, em dias"):
+        assert rows[label]["b"] == "—"
+        assert rows[label]["leader"] == ""
+
+
+def test_the_week_in_progress_never_looks_like_a_fall():
+    """Six equal weeks and a Monday: the pace did not change."""
+    from rb.maturity import insights_of
+
+    maturity = _maturity()
+    text = insights_of(maturity, [50] * 51 + [2], [], [])["activity"]
+    assert "quase o mesmo" in text

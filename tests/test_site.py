@@ -289,7 +289,7 @@ def test_the_panel_shows_the_time_to_merge(client, maturity_db):
     response = client.get("/repos/coollabsio/coolify")
 
     assert response.status_code == 200
-    assert "<h4>Tempo até o merge</h4>" in response.text
+    assert "<h3>Tempo até o merge</h3>" in response.text
     # The median of October, in hours, with the Brazilian decimal comma.
     assert "3,0 h" in response.text
 
@@ -338,28 +338,21 @@ def test_the_panel_says_when_the_median_came_from_a_sample(client, maturity_db):
     assert "medida numa amostra de 100" in response.text
 
 
-def test_the_panel_offers_the_metrics_to_choose(client, maturity_db):
-    """The charts come with a switcher, and each one with its sentence.
-
-    Six stacked graphs ask the reader to guess which one matters. The
-    switcher lets them pick, and the sentence under each chart says what
-    the numbers mean.
-    """
+def test_the_panel_answers_four_questions_and_proves_them(client, maturity_db):
+    """The panel opens with the answers, and each one leads to its chart."""
     _collect(maturity_db)
 
-    response = client.get("/repos/coollabsio/coolify")
+    text = client.get("/repos/coollabsio/coolify").text
 
-    assert response.status_code == 200
-    # The switcher: one button per metric, and the panel it switches.
-    assert 'data-chartset' in response.text
-    assert 'data-chart-panel="ritmo"' in response.text
-    assert 'data-chart-panel="fila"' in response.text
-    assert 'aria-pressed="true"' in response.text
+    for target in ("ritmo", "merge", "pessoas"):
+        assert f'class="ask" href="#{target}"' in text
+        assert f'id="{target}"' in text
     # The sentence: what the numbers say, said by the page.
-    assert 'class="insight"' in response.text
-    assert "Nas últimas 4 semanas" in response.text
+    assert "Nas últimas 4 semanas completas" in text
     # The queue of pull requests against the rhythm of the merges.
-    assert "pull requests abertos hoje" in response.text
+    assert "pull requests abertos hoje" in text
+    # Every number of a chart is also in a table.
+    assert "Ver os números em tabela" in text
 
 
 def test_the_panel_shows_the_star_history_of_the_api(client, maturity_db):

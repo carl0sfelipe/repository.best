@@ -21,6 +21,5 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
       - run: pip install -e . pytest
-      - run: bash bin/oracle.sh core
-      - run: bash bin/oracle.sh api
-      - run: bash bin/oracle.sh i18n
+      # Every stage: core, api, the MCP server, the site and the two languages.
+      - run: bash bin/oracle.sh all

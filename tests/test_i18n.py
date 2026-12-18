@@ -129,11 +129,11 @@ def test_the_maturity_panel_is_in_the_language_of_the_reader(client):
     )
     store.close()
     english = client.get("/repos/grafana/grafana?lang=en").text
-    assert "Commits in the last 4 weeks" in english
+    assert "Commits in the last 4 full weeks" in english
     assert "78,007" in english
     assert "últimas" not in english
     portuguese = client.get("/repos/grafana/grafana?lang=pt").text
-    assert "Commits nas últimas 4 semanas" in portuguese
+    assert "Commits nas últimas 4 semanas completas" in portuguese
 
 
 def test_the_social_preview_follows_the_language(client):
