@@ -405,7 +405,7 @@ with TestClient(create_app()) as client:
     for wanted in ("Maturidade do projeto", "Commits por semana",
                    "Pull requests mesclados por mês", "Curva de estrelas",
                    "<h3>Tempo até o merge</h3>",
-                   "Concentração do trabalho", "A fila e o ritmo",
+                   "Quem segura o projeto", "PRs abertos hoje",
                    'data-tc="', 'class="ask"', 'class="tc-x"', 'class="insight"'):
         if wanted not in page.text:
             print(f"FAIL: the maturity panel does not show {wanted!r}",
