@@ -27,7 +27,7 @@ def thresholds() -> tuple[float, float]:
 
 
 def test_catalog_loads_the_real_seed(catalog: Catalog) -> None:
-    assert len(catalog.repos) == 72
+    assert len(catalog.repos) == 73
     assert catalog.fetched_at == "2026-11-18T04:57:10+00:00"
 
 
@@ -154,7 +154,7 @@ def test_search_is_deterministic(catalog: Catalog, thresholds: tuple[float, floa
 
 def test_labeled_queries_are_present() -> None:
     payload = json.loads(LABELED_PATH.read_text(encoding="utf-8"))
-    assert len(payload["rows"]) == 61
+    assert len(payload["rows"]) == 62
 
 
 BOOKMARKS = {
@@ -179,6 +179,7 @@ BOOKMARKS = {
     "cobanov/PS5LM",
     "Leonxlnx/cinetic",
     "algorithmicsuperintelligence/optillm",
+    "51bodila/101-percent-of-astra-6.3",
 }
 
 

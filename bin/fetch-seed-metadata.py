@@ -166,6 +166,12 @@ def apply_curated(row: dict, previous: dict | None, extras: dict | None) -> dict
             value = extras.get(key)
             if value not in (None, ""):
                 merged[key] = value
+    # A repository can be catalogued before GitHub has topics. The curated
+    # list fills that gap and is not used once the API publishes its own.
+    if not merged.get("topics"):
+        curated_topics = (extras or {}).get("topics") or (previous or {}).get("topics") or []
+        if curated_topics:
+            merged["topics"] = list(curated_topics)
     if merged.get("archived"):
         if merged.get("status_ativo"):
             merged["status_ativo"] = "arquivado"

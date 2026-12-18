@@ -92,3 +92,39 @@ def test_a_fetch_refreshes_github_numbers_and_keeps_curated_fields(tmp_path, mon
     assert repo["data_catalogacao"] == "2026-12-18"
     assert repo["status_ativo"] == "arquivado"
     assert repo["nota_interna"] == "manter"
+
+
+def test_empty_github_topics_keep_the_curated_list():
+    """A repository catalogued before GitHub has topics keeps the curated list."""
+    module = _loader()
+    row = module.github_row(
+        "agents",
+        "Claude Code",
+        {
+            "full_name": "51bodila/101-percent-of-astra-6.3",
+            "stargazers_count": 940,
+            "forks_count": 35,
+            "open_issues_count": 0,
+            "license": {"spdx_id": "MIT"},
+            "pushed_at": "2026-12-18T17:55:35Z",
+            "created_at": "2026-12-17T17:43:09Z",
+            "description": "unlock 101% of GPT-6.3 Astra",
+            "html_url": "https://github.com/51bodila/101-percent-of-astra-6.3",
+            "archived": False,
+            "topics": [],
+            "default_branch": "main",
+        },
+    )
+    merged = module.apply_curated(
+        row,
+        None,
+        {"topics": ["codex", "agent-skills", "agents-md"]},
+    )
+    assert merged["topics"] == ["codex", "agent-skills", "agents-md"]
+
+    published = module.apply_curated(
+        {**row, "topics": ["from-github"]},
+        None,
+        {"topics": ["codex"]},
+    )
+    assert published["topics"] == ["from-github"]

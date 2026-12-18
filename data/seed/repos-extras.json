@@ -147,6 +147,21 @@
       "status_ativo": "ativo",
       "descricao_curta": "Proxy de inferência compatível com a API da OpenAI com 20+ técnicas de test-time compute (Best-of-N, MCTS, MoA, CePO) para elevar em 2–10x a acurácia de LLMs sem fine-tuning.",
       "post_url": "https://x.com/i/status/2133737363767726555"
+    },
+    "51bodila/101-percent-of-astra-6.3": {
+      "origem": "bookmark-x",
+      "data_catalogacao": "2026-12-18",
+      "status_ativo": "ativo",
+      "descricao_curta": "Pacote open source com 16 Agent Skills, 10 regras de AGENTS.md e perfil codex -p astra para configurar o GPT-6.3 Astra no Codex conforme recomendações da OpenAI.",
+      "post_url": "https://x.com/i/status/2133668581871177842",
+      "topics": [
+        "codex",
+        "agent-skills",
+        "agents-md",
+        "gpt-6-3-astra",
+        "openai",
+        "coding-agent"
+      ]
     }
   }
 }
