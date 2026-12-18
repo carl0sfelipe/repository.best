@@ -11,7 +11,7 @@ permissions:
 concurrency: suggestion-${{ github.event.issue.number }}
 jobs:
   propose:
-    if: github.event.issue.state == 'open' && (startsWith(github.event.issue.title, '[repo]') || startsWith(github.event.issue.title, '[fusion]'))
+    if: github.event.issue.state == 'open' && (startsWith(github.event.issue.title, '[repo]') || startsWith(github.event.issue.title, '[fusion]') || startsWith(github.event.issue.title, '[build]'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:

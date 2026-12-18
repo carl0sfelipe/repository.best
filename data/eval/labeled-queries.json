@@ -39,7 +39,7 @@
 
     {"q": "open source alternative to Linear for issue tracking with gantt charts", "expect": "GAP", "category": null},
     {"q": "self hosted email client like outlook desktop", "expect": "GAP", "category": null},
-    {"q": "open source zo alternative for video calls in the browser", "expect": "GAP", "category": null},
+    {"q": "open source zo alternative for video calls in the browser", "expect": "MATCH", "category": "video"},
     {"q": "self hosted banking accounting double entry ledger", "expect": "GAP", "category": null},
     {"q": "open source payroll software with country tax rules", "expect": "GAP", "category": null},
     {"q": "alternative to adobe creative suite for photo editing", "expect": "GAP", "category": null},

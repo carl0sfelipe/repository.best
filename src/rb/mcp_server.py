@@ -11,11 +11,12 @@ import os
 from pathlib import Path
 from typing import Any
 
+from anyio import to_thread
 from mcp.server.mcpserver import MCPServer
 
+from .assist import Assistant, clean_turns, from_environment, resolve
 from .catalog import Catalog
 from .i18n import category_label
-from .search import search_intents
 from .verdict import SearchResult
 from .wall import AnswerWall, default_db_path
 
@@ -39,6 +40,7 @@ def _resolve(path: Path) -> Path:
 
 _catalog: Catalog | None = None
 _thresholds: tuple[float, float] | None = None
+_assistant: Assistant | None = None
 _wall: AnswerWall | None = None
 
 
@@ -84,6 +86,20 @@ def close_wall(wall: AnswerWall | None = None) -> None:
     if _wall is not None:
         _wall.close()
         _wall = None
+
+
+def get_assistant() -> Assistant | None:
+    """The assistant, or None when it has no key."""
+    return _assistant
+
+
+def reset_assistant() -> Assistant | None:
+    """The assistant of a new application, with the settings of now."""
+    global _assistant
+    if _assistant is not None:
+        _assistant.close()
+    _assistant = from_environment(load_catalog())
+    return _assistant
 
 
 def reset_wall() -> AnswerWall:
@@ -137,22 +153,31 @@ def result_to_dict(result: SearchResult) -> dict[str, Any]:
             if result.fusion
             else None
         ),
+        "parts": [
+            {"need": part.en, "need_pt": part.pt, "repos": list(part.repos), "missing": not part.repos}
+            for part in result.parts
+        ],
         "candidates": [candidate_to_dict(candidate) for candidate in result.candidates],
     }
 
 
-def search(query: str, limit: int = 10) -> dict[str, Any]:
-    """Run the search engine and return the three-mode verdict.
+def search(query: str, limit: int = 10, visitor: str = "mcp") -> dict[str, Any]:
+    """Run the search and return the three-mode verdict.
 
     This is the single entry point used by both the HTTP API and the MCP
-    tools, so both surfaces answer identically.
+    tools, so both surfaces answer identically, and an agent that asks for
+    something new teaches the search just as a person does.
     """
-    catalog = load_catalog()
-    match_threshold, fusion_threshold = load_thresholds()
-    result = search_intents(
-        catalog, query, match_threshold, fusion_threshold, limit=limit
-    )
-    return result_to_dict(result)
+    turns = clean_turns([query]) or [""]
+    result, advice, source = resolve(
+        _assistant, load_catalog(), turns, load_thresholds(), "en", limit, visitor)
+    payload = result_to_dict(result) | {"source": source}
+    if advice is not None:
+        payload["advice"] = {
+            "understood": advice.understood, "size": advice.size, "why": advice.why,
+            "question": advice.question, "steps": list(advice.steps), "done": list(advice.done),
+        }
+    return payload
 
 
 def create_mcp_server() -> MCPServer:
@@ -165,13 +190,16 @@ def create_mcp_server() -> MCPServer:
     server = MCPServer(name="repository.best")
 
     @server.tool()
-    def search_repositories(query: str) -> dict[str, Any]:
-        """Search the repository catalog for an open-source alternative.
+    async def search_repositories(query: str) -> dict[str, Any]:
+        """Search the repository catalog for what somebody wants to do.
 
         Returns the three-mode verdict (MATCH, FUSION or GAP), the primary
-        or fused candidates, and the ranked candidate list.
+        or fused candidates, the ranked candidate list, and the parts of the
+        request with the ones that are missing. "advice", when present, was
+        written by a language model: check it before acting on it.
         """
-        return search(query)
+        # The model can take seconds, and this server has one event loop.
+        return await to_thread.run_sync(search, query)
 
     @server.tool()
     def list_unanswered(limit: int = 50) -> dict[str, Any]:

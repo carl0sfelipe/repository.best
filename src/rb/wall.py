@@ -27,7 +27,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .search import STOPWORDS
+from .search import STOPWORDS, fold
 
 # Two recorded queries are the same demand when their distinctive tokens
 # overlap at least this much. The measure is the Jaccard index of the two
@@ -75,7 +75,7 @@ def normalize(query: str) -> frozenset[str]:
     characters, as a set."""
     return frozenset(
         token
-        for token in _TOKEN_RE.findall(str(query).lower())
+        for token in _TOKEN_RE.findall(fold(str(query)))
         if len(token) >= MIN_TOKEN_LENGTH
     )
 

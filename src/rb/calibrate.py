@@ -14,7 +14,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from rb.catalog import Catalog
-from rb.search import search_intents
+from rb.search import search_intents, tokenize
+from rb.verdict import strongest_pair
 
 # The repository root is two levels above this file (src/rb/calibrate.py).
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -36,27 +37,38 @@ def load_labeled_queries(path: Path = LABELED_QUERIES_PATH) -> list[dict]:
     return list(raw.get("rows") or ())
 
 
+def strengths(catalog: Catalog, rows: list[dict]) -> list[tuple[str, float, float]]:
+    """For every labeled row: the expected verdict, the score of the best
+    candidate and the score of the best pair.
+
+    None of the three depends on the thresholds, so each query is scored
+    once, and not once for every pair of thresholds of the grid.
+    """
+    measured = []
+    for row in rows:
+        ranked = search_intents(catalog, row["q"], 2.0, 2.0, limit=len(catalog.repos)).candidates
+        _, pair_score = strongest_pair(ranked, tokenize(row["q"]))
+        measured.append((row["expect"], ranked[0].score if ranked else -1.0, pair_score if ranked else -1.0))
+    return measured
+
+
 def measure(
-    catalog: Catalog,
-    rows: list[dict],
+    measured: list[tuple[str, float, float]],
     match_threshold: float,
     fusion_threshold: float,
 ) -> tuple[int, dict[str, int]]:
-    """Score every labeled row and count the hits per expected verdict."""
+    """Count the hits per expected verdict, with the rule of `classify`."""
     per_verdict = {verdict: 0 for verdict in VERDICTS}
-    hits = 0
-    for row in rows:
-        result = search_intents(
-            catalog,
-            row["q"],
-            match_threshold,
-            fusion_threshold,
-        )
-        expected = row["expect"]
-        if expected in per_verdict and result.verdict == expected:
+    for expected, best, pair in measured:
+        if best >= match_threshold:
+            verdict = "MATCH"
+        elif pair > 0 and pair >= fusion_threshold:
+            verdict = "FUSION"
+        else:
+            verdict = "GAP"
+        if verdict == expected:
             per_verdict[expected] += 1
-            hits += 1
-    return hits, per_verdict
+    return sum(per_verdict.values()), per_verdict
 
 
 def calibrate(
@@ -72,12 +84,11 @@ def calibrate(
     fusion_threshold, so the search prefers the most conservative (highest)
     bar that still explains the labeled data.
     """
+    measured = strengths(catalog, rows)
     best = None
     for match_threshold in match_grid:
         for fusion_threshold in fusion_grid:
-            hits, per_verdict = measure(
-                catalog, rows, match_threshold, fusion_threshold
-            )
+            hits, per_verdict = measure(measured, match_threshold, fusion_threshold)
             accuracy = hits / len(rows) if rows else 0.0
             key = (-accuracy, match_threshold, fusion_threshold)
             if best is None or key < best[0]:

@@ -211,7 +211,9 @@ def test_bookmark_imports_keep_github_metadata_and_provenance(catalog: Catalog) 
     by_name = {repo["full_name"]: repo for repo in catalog.repos}
     assert BOOKMARKS <= set(by_name)
     assert len(catalog.repos) == len(by_name)
-    originals = [repo for repo in catalog.repos if repo["full_name"] not in BOOKMARKS]
+    proposed = {json.loads(path.read_text(encoding="utf-8"))["repo"]
+                for path in (REPO_ROOT / "data" / "contrib" / "repos").glob("*.json")}
+    originals = [repo for repo in catalog.repos if repo["full_name"] not in BOOKMARKS | proposed]
     assert len(originals) == 51
     assert all("origem" not in repo for repo in originals)
     for name in BOOKMARKS:

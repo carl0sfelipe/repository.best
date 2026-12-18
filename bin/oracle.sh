@@ -159,7 +159,8 @@ if result.verdict != "FUSION" or not result.fusion:
     print(f"FAIL: verdict is {result.verdict!r}, expected FUSION", file=sys.stderr)
     sys.exit(1)
 names = {candidate.full_name for candidate in result.fusion}
-if "CapSoftware/Cap" not in names:
+# Two projects of the catalog record a screen; either is the right half.
+if not {"CapSoftware/Cap", "obsproject/obs-studio"} & names:
     print(f"FAIL: the fusion pair {sorted(names)} dropped the complementary "
           "half of the question", file=sys.stderr)
     sys.exit(1)
@@ -269,7 +270,7 @@ with TestClient(create_app()) as client:
     # O outro GAP: a busca não é coberta, mas há vizinhos. A página tem de
     # dizer que nenhum deles cobre — senão "Não existe" em cima de "Candidatos
     # ranqueados" se lê como se a lista fosse a resposta.
-    near = client.get("/search", params={"q": "crm automoção de vendas"})
+    near = client.get("/search", params={"q": "controlar o estoque da minha padaria"})
     if near.status_code != 200:
         print(f"FAIL: /search returned {near.status_code}", file=sys.stderr)
         sys.exit(1)

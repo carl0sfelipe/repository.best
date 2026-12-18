@@ -92,3 +92,25 @@ Grades are the author's own, from 0 to 10. Anything under 9.5 is open, and what 
 ## Already considered good
 
 Axes and dates, the unfinished period drawn apart, the readout by pointer, touch and keys, the table under each chart, and the order of the dashboard. Improve them if you can; do not lose them.
+
+## The answer to a request (added after the list above)
+
+This is the page that makes the directory different, so it deserves the most care.
+Code: `src/rb/answers.py` (the page), `src/rb/kit.py` (the text to copy), the block
+"the request, part by part" of the CSS and "The conversation" of the script in
+`src/rb/templates.py`. Try: `/search?q=quero tirar print`, `/search?q=gerar vídeo com IA e
+postar no YouTube`, `/search?q=colocar legenda em vídeo e publicar no tiktok`,
+`/search?q=controlar o estoque da minha padaria`.
+
+What must stay true: the page answers at once, without a model and without scripts; a
+project from GitHub is marked as not checked by us; the text to copy can be read before
+it is copied; both ways to start are always offered; the notice about DeepSeek is visible
+wherever a visitor can write to it.
+
+| Gap | Grade | What is missing |
+| --- | --- | --- |
+| From the answer to the start | 6.5 | The path is complete, but it is a column of similar boxes. The eye should go from "this exists" to "this is missing" to "start" without reading. |
+| Two boxes to write in | 6 | The search box and the conversation box look the same and sit close together. |
+| The wait for the model | 6 | One line with a dot, for 3 to 8 seconds, and then the region is swapped at once. |
+| The parts of the request | 7 | A numbered list. It could show how the parts connect, above all in a fusion. |
+| Nothing exists | 6 | It should feel like an invitation. It is correct, and flat. |

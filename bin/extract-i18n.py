@@ -49,6 +49,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from rb import i18n  # noqa: E402
 from rb import fusions as F  # noqa: E402
+from rb import answers as A  # noqa: E402
 from rb import templates as T  # noqa: E402
 from rb.verdict import Candidate, SearchResult  # noqa: E402
 
@@ -231,10 +232,10 @@ def render_pages(language: str, with_panel: bool = False) -> dict[str, str]:
     searches = _searches()
     pages: dict[str, str] = {
         "home": T.render_home(list(FAKE_CATEGORIES), [FAKE_WALL_ENTRY], "http://x"),
-        "search_match": T.render_search("logs", searches["match"], "http://x"),
-        "search_fusion": T.render_search("logs", searches["fusion"], "http://x"),
-        "search_gap": T.render_search("crm", searches["gap"], "http://x"),
-        "search_near": T.render_search("crm", searches["near"], "http://x"),
+        "search_match": A.render_search("logs", searches["match"], "http://x"),
+        "search_fusion": A.render_search("logs", searches["fusion"], "http://x"),
+        "search_gap": A.render_search("crm", searches["gap"], "http://x"),
+        "search_near": A.render_search("crm", searches["near"], "http://x"),
         "repo": T.render_repo(dict(FAKE_REPO), None, None, "http://x"),
         "compare_start": T.render_compare_start("acme/widget", "acme/other", ["acme/widget", "acme/other"], "http://x"),
         "compare": T.render_compare(dict(FAKE_REPO), dict(FAKE_REPO), [], {}, {}, "http://x", ["acme/widget", "acme/other"]),
@@ -492,7 +493,7 @@ def main() -> int:
         return 0
 
     if args.literals:
-        targets = [ROOT / "src" / "rb" / "templates.py"]
+        targets = [ROOT / "src" / "rb" / name for name in ("templates.py", "answers.py", "kit.py")]
         if args.with_panel:
             targets.append(ROOT / "src" / "rb" / "maturity.py")
         for text in literals(targets):

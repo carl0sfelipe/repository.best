@@ -219,8 +219,61 @@ section { margin: 0 0 2.75rem; }
 .verdict--match .seal { background: var(--ok-soft); color: var(--ok); }
 .verdict--fusion { border-left: 4px solid var(--warn); }
 .verdict--fusion .seal { background: var(--warn-soft); color: var(--warn); }
-.verdict--gap { border-left: 4px solid var(--danger); }
-.verdict--gap .seal { background: var(--danger-soft); color: var(--danger); }
+.verdict--gap { border-left: 4px solid var(--accent); }
+.verdict--gap .seal { background: var(--accent-soft); color: var(--accent); }
+
+/* ── the request, part by part, and how to start ────────────────────────── */
+.ask-title { margin: 0 0 .6rem; font-size: 1.05rem; }
+.understood { margin: 0 0 .8rem; color: var(--muted); }
+.thinking { margin: .7rem 0 0; color: var(--muted); font-size: .9rem; }
+.thinking:not([hidden])::before {
+  content: ""; display: inline-block; width: .55rem; height: .55rem; margin-right: .5rem;
+  border-radius: 50%; background: var(--accent); animation: think 1.1s ease-in-out infinite;
+}
+.thinking.failed::before { animation: none; background: var(--faint); }
+@keyframes think { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .thinking::before { animation: none !important; } }
+#answer.busy { opacity: .55; transition: opacity .15s ease; }
+.talk { margin-top: 1rem; }
+.talk .ask-q { margin: 0 0 .5rem; font-weight: 600; }
+.talk .examples { margin: 0 0 .7rem; }
+.talk .small { margin: .5rem 0 0; }
+.chip-btn {
+  font: inherit; font-size: .9rem; color: var(--ink); background: var(--surface); cursor: pointer;
+  border: 1px solid var(--line); border-radius: 999px; padding: .4rem .85rem; text-align: left;
+}
+.chip-btn:hover { border-color: var(--accent); }
+.parts { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+.part {
+  display: flex; gap: .9rem; background: var(--surface); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: .95rem 1.1rem;
+}
+.part > div { min-width: 0; flex: 1; }
+.step-n {
+  flex: 0 0 auto; width: 1.7rem; height: 1.7rem; border-radius: 50%; display: grid; place-items: center;
+  font-size: .85rem; font-weight: 700; color: var(--accent); background: var(--accent-soft);
+}
+.part-body { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; align-items: center; margin-top: .4rem; }
+.finds { flex: 1 1 100%; display: grid; gap: .5rem; justify-items: start; }
+.find {
+  width: 100%; display: flex; flex-wrap: wrap; gap: .2rem .8rem; align-items: baseline;
+  border-top: 1px solid var(--line); padding-top: .5rem;
+}
+.find p { flex: 1 1 100%; margin: 0; font-size: .88rem; color: var(--muted); overflow-wrap: anywhere; }
+.paths { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
+#answer h2 { margin-bottom: .8rem; }
+#answer .verdict h2 { margin-bottom: .25rem; }
+.paths .card { margin: 0; }
+.path h3 { margin: 0 0 .4rem; }
+.path p { margin: 0 0 .8rem; }
+.do { margin: 0; padding-left: 1.2rem; display: grid; gap: .8rem; }
+.brief { margin-top: .6rem; }
+.brief summary { cursor: pointer; color: var(--muted); font-size: .88rem; }
+.brief pre {
+  white-space: pre-wrap; overflow-wrap: anywhere; font-size: .82rem; max-height: 22rem; overflow: auto;
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: .9rem;
+}
+.brief .cand-list { margin-top: .8rem; }
 
 /* ── candidates ─────────────────────────────────────────────────────────── */
 .cand-list { display: grid; gap: .6rem; }
@@ -231,7 +284,7 @@ section { margin: 0 0 2.75rem; }
   transition: border-color .12s ease, transform .12s ease;
 }
 .cand:hover { border-color: var(--accent); transform: translateY(-1px); }
-.cand > div:first-child { min-width: 0; }
+.cand > div:nth-child(2) { flex: 1; min-width: 0; }
 .cand .name { font-weight: 650; color: var(--ink); }
 .cand .meta { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .45rem; align-items: center; }
 .score { flex: 0 0 8.5rem; display: flex; align-items: center; gap: .45rem; }
@@ -653,33 +706,124 @@ SCRIPT = """
   });
 
   // The comparison: two marked candidates go to the comparison page.
-  var compareBoxes = document.querySelectorAll('[data-compare]');
-  var compareGo = document.querySelector('[data-compare-go]');
-  if (compareBoxes.length && compareGo) {
-    var refresh = function () {
-      var marked = [];
-      compareBoxes.forEach(function (box) {
-        if (box.checked) { marked.push(box.getAttribute('data-compare')); }
-      });
-      compareGo.disabled = marked.length !== 2;
-      compareGo.textContent = marked.length === 2
-        ? (english ? 'Compare ' : 'Comparar ') + marked[0] + (english ? ' with ' : ' com ') + marked[1]
-        : (english ? 'Compare the marked ones' : 'Comparar os marcados');
-    };
-    compareBoxes.forEach(function (box) {
-      box.addEventListener('change', refresh);
-    });
-    compareGo.addEventListener('click', function () {
-      var marked = [];
-      compareBoxes.forEach(function (box) {
-        if (box.checked) { marked.push(box.getAttribute('data-compare')); }
-      });
-      if (marked.length === 2) {
-        window.location.href = '/compare?a=' + encodeURIComponent(marked[0]) +
-          '&b=' + encodeURIComponent(marked[1]);
-      }
-    });
+  // The listeners are on the document because the answer can be replaced.
+  function marked() {
+    return Array.prototype.map.call(
+      document.querySelectorAll('[data-compare]:checked'),
+      function (box) { return box.getAttribute('data-compare'); });
   }
+  document.addEventListener('change', function (event) {
+    var go = document.querySelector('[data-compare-go]');
+    if (!go || !event.target.matches('[data-compare]')) { return; }
+    var two = marked();
+    go.disabled = two.length !== 2;
+    go.textContent = two.length === 2
+      ? (english ? 'Compare ' : 'Comparar ') + two[0] + (english ? ' with ' : ' com ') + two[1]
+      : (english ? 'Compare the marked ones' : 'Comparar os marcados');
+  });
+  document.addEventListener('click', function (event) {
+    var two = marked();
+    if (event.target.closest('[data-compare-go]') && two.length === 2) {
+      window.location.href = '/compare?a=' + encodeURIComponent(two[0]) +
+        '&b=' + encodeURIComponent(two[1]);
+    }
+  });
+
+  // What the catalog does not have, looked up on GitHub from this browser.
+  // The names and descriptions there are written by anyone: text only.
+  function find(slot) {
+    if (slot._asked) { return; }
+    slot._asked = true;
+    var words = slot.getAttribute('data-github');
+    var fallback = slot.querySelector('[data-find]');
+    fetch('https://api.github.com/search/repositories?per_page=8&q=' +
+          encodeURIComponent(words + ' stars:>50 archived:false'), {referrerPolicy: 'no-referrer'})
+      .then(function (reply) { if (!reply.ok) { throw new Error(reply.status); } return reply.json(); })
+      .then(function (data) {
+        var found = (data.items || []).filter(function (item) {
+          return item.license && String(item.html_url).indexOf('https://github.com/') === 0;
+        }).slice(0, 3);
+        var note = document.createElement('span');
+        note.className = 'small muted';
+        note.textContent = found.length
+          ? (english ? 'Found on GitHub just now, not checked by us:' : 'Achados agora no GitHub, ainda sem a nossa conferência:')
+          : (english ? 'Nothing well known on GitHub either. The field is open.' : 'Nada conhecido no GitHub também. O campo está livre.');
+        slot.insertBefore(note, fallback);
+        found.forEach(function (item) {
+          var row = document.createElement('div');
+          row.className = 'find';
+          var link = document.createElement('a');
+          link.href = item.html_url; link.target = '_blank'; link.rel = 'noopener nofollow';
+          link.textContent = item.full_name;
+          var stars = document.createElement('span');
+          stars.className = 'small muted';
+          stars.textContent = item.stargazers_count.toLocaleString(english ? 'en' : 'pt-BR') +
+            (english ? ' stars' : ' estrelas');
+          var add = document.createElement('a');
+          add.className = 'small'; add.target = '_blank'; add.rel = 'noopener';
+          add.href = slot.getAttribute('data-add') + '&repository=' + encodeURIComponent(item.html_url);
+          add.textContent = english ? 'Add to the catalog' : 'Colocar no catálogo';
+          var about = document.createElement('p');
+          about.textContent = (item.description || '').slice(0, 140);
+          row.append(link, stars, add, about);
+          slot.insertBefore(row, fallback);
+        });
+        fallback.textContent = english ? 'See more on GitHub' : 'Ver mais no GitHub';
+      })
+      .catch(function () { fallback.textContent = english ? 'Search on GitHub' : 'Procurar no GitHub'; });
+  }
+  function findAll() { document.querySelectorAll('[data-github][data-auto]').forEach(find); }
+  document.addEventListener('click', function (event) {
+    var link = event.target.closest('[data-find]');
+    var slot = link && link.closest('[data-github]');
+    if (slot && !slot._asked && window.fetch) { event.preventDefault(); find(slot); }
+  });
+
+  // The conversation: the first request, then what the person adds to it.
+  var answer = document.querySelector('#answer[data-said]');
+  var thinking = document.querySelector('[data-thinking]');
+  var working = thinking ? thinking.textContent : '';
+  var busy = false;
+  function ask(said, first) {
+    if (busy) { return; }
+    busy = true;
+    thinking.hidden = false;
+    thinking.classList.remove('failed');
+    thinking.textContent = working;
+    if (!first) { answer.classList.add('busy'); thinking.scrollIntoView({block: 'center'}); }
+    fetch('/api/assist?lang=' + (english ? 'en' : 'pt'), {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({said: said, wall: /[?&]from=wall(&|$)/.test(window.location.search)})
+    }).then(function (reply) { if (!reply.ok) { throw new Error(reply.status); } return reply.json(); })
+      .then(function (data) {
+        if (!data.html) { throw new Error('no answer'); }
+        answer.innerHTML = data.html;
+        answer.setAttribute('data-said', JSON.stringify(said));
+        thinking.hidden = true;
+      })
+      .catch(function () {
+        thinking.classList.add('failed');
+        thinking.textContent = thinking.getAttribute('data-failed');
+      })
+      .then(function () { busy = false; answer.classList.remove('busy'); findAll(); });
+  }
+  function say(text) {
+    var said = JSON.parse(answer.getAttribute('data-said'));
+    if (text.trim()) { ask(said.concat([text.trim()]), false); }
+  }
+  document.addEventListener('submit', function (event) {
+    if (!answer || !event.target.matches('[data-talk]')) { return; }
+    event.preventDefault();
+    say(event.target.querySelector('input').value);
+  });
+  document.addEventListener('click', function (event) {
+    var chip = event.target.closest('[data-say]');
+    if (answer && chip) { say(chip.getAttribute('data-say')); }
+  });
+  if (answer && answer.hasAttribute('data-pending')) {
+    ask(JSON.parse(answer.getAttribute('data-said')), true);
+  } else { findAll(); }
 
   // The chart switcher of the maturity panel: the reader chooses which
   // metric to look at. Without JavaScript every chart stays visible.
@@ -833,10 +977,10 @@ ICON_GAP = (
 
 # The examples of the home page: real queries, from the labeled set.
 EXAMPLE_QUERIES = (
-    "alternativa ao Datadog para logs",
-    "survey que manda o resultado para a minha mailing list",
-    "self hosted paas para times pequenos",
-    "loom alternative for screen recording",
+    "tirar print da tela",
+    "transcrever áudio de reuniões",
+    "remover o fundo de uma foto",
+    "controlar minhas finanças",
     "alternativa ao Notion para documentação de time",
 )
 
@@ -1047,14 +1191,19 @@ def _layout(
 """
 
 
-def _search_form(placeholder: str = "") -> str:
-    """The search box of the pages."""
-    placeholder = placeholder or t("ex.: alternativa ao Datadog para logs")
+def _search_form(value: str = "") -> str:
+    """The search box of the pages. It keeps what was asked, to be corrected."""
     return (
-        '<form class="search" action="/search" method="get" role="search"><input type="search" name="q" placeholder="'
-        f'{_escape(placeholder)}" aria-label="{t("O que você procura")}'
+        '<form class="search" action="/search" method="get" role="search"><input type="search" name="q" maxlength="300" placeholder="'
+        f'{t("ex.: gerar vídeo com IA e postar no YouTube")}" value="{_escape(value)}" aria-label="{t("O que você quer fazer?")}'
         f'" required><button class="btn" type="submit">{t("Buscar")}</button></form>'
     )
+
+
+def _wall_path(query: object) -> str:
+    """The page of a demand, opened from the wall: reading the wall is not
+    asking again, so this visit does not count as a new request."""
+    return "/search?q=" + quote(str(query), safe="") + "&amp;from=wall"
 
 
 def _wall_items(entries: Sequence[Mapping[str, Any]]) -> str:
@@ -1066,7 +1215,7 @@ def _wall_items(entries: Sequence[Mapping[str, Any]]) -> str:
         query = entry.get("query") or ""
         items.append(
             "<li>"
-            f'<a href="/search?q={_escape(query)}">{_escape(query)}</a> '
+            f'<a href="{_wall_path(query)}">{_escape(query)}</a> '
             f'<span class="count">{_escape(entry.get("occurrences") or 0)}×</span></li>'
         )
     return '<ul class="plain" style="list-style:none;padding:0;margin:0">' + "".join(items) + "</ul>"
@@ -1076,6 +1225,8 @@ def render_home(
     categories: Sequence[tuple[str, int]],
     wall_preview: Sequence[Mapping[str, Any]],
     base_url: str = "",
+    popular: Sequence[str] = (),
+    model: bool = False,
 ) -> str:
     """The home page: the search box, the categories and the wall preview."""
     category_cards = []
@@ -1086,9 +1237,10 @@ def render_home(
             % (_escape(name), _escape(category_label(name)), _escape(count))
         )
 
+    # What people really ask takes the place of our own examples.
     examples = "".join(
-        f'<a href="/search?q={_escape(query)}">{_escape(query)}</a>'
-        for query in map(t, EXAMPLE_QUERIES)
+        f'<a href="/search?q={quote(query, safe="")}">{_escape(query)}</a>'
+        for query in [*popular, *map(t, EXAMPLE_QUERIES)][:6]
     )
 
     body = f"""
@@ -1097,8 +1249,10 @@ def render_home(
 <p class="lead">
 {t("O diretório responde por")} <strong>{t("intenção")}</strong>{t(", não por nome de produto: você diz o que quer fazer, e ele diz se já existe uma alternativa open source, se existem duas que juntas dão conta, ou se não existe — e nesse caso registra a demanda.")}
 </p>
+<h2 class="ask-title">{t("O que você quer fazer?")}</h2>
 {_search_form()}
 <div class="examples">{examples}</div>
+{f'<p class="small muted">{t("Quando o catálogo não sabe responder, um modelo da DeepSeek lê o seu pedido.")}</p>' if model else ""}
 </section>
 
 <section>
@@ -1121,7 +1275,7 @@ def render_home(
 </div>
 <div class="step">
 <h3>{t("Alguém constrói")}</h3>
-<p>{t("Com a demanda na frente, a alternativa que falta passa a ter dono — e entra no catálogo.")}</p>
+<p>{t("Quem pediu já sai com o plano pronto: uma gambiarra só para si ou um projeto novo para todo mundo.")}</p>
 </div>
 </div>
 </section>
@@ -1203,174 +1357,13 @@ def _candidate_card(candidate: Any, summary: Mapping[str, Any] | None = None) ->
         + (f'<div class="chips">{chips}</div>' if chips else "")
         + maturity_html
         + "</div>"
-        f'<div class="score" title="score {_escape(round(score, 3))}">'
-        f'<span class="bar"><i style="width:{percent}%"></i></span>'
-        f'<span class="num">{_escape(round(score, 3))}</span>'
-        "</div>"
-        "</div>"
-    )
-
-
-def render_search(
-    query: str,
-    result: "SearchResult",
-    base_url: str = "",
-    summaries: Mapping[str, Mapping[str, Any]] | None = None,
-) -> str:
-    """The search page: the three-mode verdict and the ranked candidates.
-
-    The summaries carry the short maturity of each candidate, so the
-    page shows which of them is alive without another click.
-    """
-    verdict = getattr(result, "verdict", "GAP")
-    primary = getattr(result, "primary", None)
-    fusion = getattr(result, "fusion", None)
-    candidates = getattr(result, "candidates", ()) or ()
-
-    if verdict == "MATCH" and primary is not None:
-        title = t("Existe")
-        icon = ICON_MATCH
-        detail = (
-            f'<a href="{_repo_path(getattr(primary, "full_name", ""))}">'
-            f'{_escape(getattr(primary, "full_name", ""))}</a> {t("responde à busca.")}'
-        )
-        tone = "match"
-    elif verdict == "FUSION" and fusion:
-        first, second = fusion[0], fusion[1]
-        title = t("Fusão")
-        icon = ICON_FUSION
-        detail = (
-            f'{t("Nenhum repositório sozinho cobre a busca, mas")} <a href="'
-            f'{_repo_path(getattr(first, "full_name", ""))}">'
-            f'{_escape(getattr(first, "full_name", ""))}</a> {t("e")} <a href="'
-            f'{_repo_path(getattr(second, "full_name", ""))}">'
-            f'{_escape(getattr(second, "full_name", ""))}</a> {t("juntos cobrem.")}'
-        )
-        tone = "fusion"
-    else:
-        title = t("Não existe")
-        icon = ICON_GAP
-        detail = (
-            t("O catálogo não cobre essa busca. A demanda foi registrada no mural, e a lacuna está aberta para quem quiser construir a alternativa que falta.")
-        )
-        tone = "gap"
-
-    verdict_html = (
-        f'<div class="verdict verdict--{tone}">'
-        f'<div class="seal">{icon}</div>'
-        "<div>"
-        f"<h2>{_escape(title)}</h2>"
-        f"<p>{detail}</p>"
-        "</div></div>"
-    )
-
-    if candidates:
-        cards = "".join(
-            _candidate_card(
-                candidate,
-                (summaries or {}).get(str(getattr(candidate, "full_name", ""))),
-            )
-            for candidate in candidates
-        )
-        # No GAP, o catálogo não cobre a busca: a lista embaixo são os
-        # vizinhos mais próximos, e a página diz que nenhum cobre. Sem
-        # essa frase, o leitor lia "Não existe" e depois "Candidatos
-        # ranqueados" como se fossem a resposta.
-        lead = ""
-        if verdict == "GAP":
-            lead = (
-                '<p class="count">'
-                f'{t("Nenhum deles cobre a busca inteira. Estes são os mais próximos, e nenhum chega perto o bastante:")}'
-                '</p>'
-            )
-        candidates_html = (
-            f'{lead}<div class="cand-list">{cards}'
-            '</div><div class="compare-bar"><span class="small muted">'
-            f'{t("Marque dois candidatos para comparar a maturidade deles lado a lado.")}'
-            '</span><button type="button" class="btn btn--ghost" data-compare-go disabled>'
-            f'{t("Comparar os marcados")}</button></div>'
-        )
-    elif verdict == "GAP":
-        candidates_html = (
-            '<p class="no-data">'
-            f'{t("Nenhum repositório do catálogo coincide com essa busca. A lista de candidatos está vazia de propósito: um repositório que não casa com nenhum termo da pergunta não é um candidato.")}'
-            '</p>'
-        )
-    else:
-        candidates_html = f'<p class="muted">{t("Nenhum candidato ranqueado.")}</p>'
-
-    # O título acompanha o que a lista é: uma lista de candidatos ranqueados
-    # ou a constatação de que ela está vazia de propósito.
-    if candidates:
-        candidates_title = t("Candidatos ranqueados")
-    elif verdict == "GAP":
-        candidates_title = t("Nenhum candidato para esta busca")
-    else:
-        candidates_title = t("Candidatos ranqueados")
-
-    share_url = base_url + "/search?q=" + quote(query, safe="") if base_url else ""
-    if verdict == "GAP":
-        share_text = (
-            t("Procurei “{query}” no repository.best e o catálogo open source não cobre essa busca — a demanda está aberta.", query=query)
-        )
-    else:
-        share_text = t("No repository.best: “{query}” — {lower}.", query=query, lower=title.lower())
-
-    flywheel = ""
-    if verdict == "GAP":
-        flywheel = f"""
-<section>
-<h2>{t("Esta lacuna pode virar produto")}</h2>
-<div class="note">
-<p style="margin:0 0 .75rem">
-{t("A demanda que você acabou de registrar é pública.")} <strong>{t("Compartilhe com quem pode construir")}</strong> {t("— quem vê a demanda, monta a alternativa. O mural é ordenado por repetição: quanto mais gente procura, mais visível fica.")}
-</p>
-{_share_links(share_url, share_text)}
-<p style="margin:.85rem 0 0" class="small">
-<a href="/unanswered">{t("Ver o mural completo")}</a> ·
-<a href="/embed">{t("Embutir o mural no seu site")}</a> ·
-<a href="/unanswered.xml">{t("Assinar por RSS")}</a>
-</p>
-</div>
-</section>
-"""
-    elif share_url:
-        flywheel = f"""
-<section>
-<h2>{t("Leve esta busca com você")}</h2>
-<div class="note">
-<p style="margin:0 0 .75rem">
-{t("O veredito é público e o link é o mesmo para qualquer pessoa. Compartilhar a busca traz mais gente para o catálogo — e mais buscas.")}
-</p>
-{_share_links(share_url, share_text)}
-</div>
-</section>
-"""
-
-    threshold = getattr(result, "threshold_used", None)
-    body = f"""
-<section style="margin-bottom:1.5rem">
-{_search_form(t("buscar de novo: {query}", query=query))}
-</section>
-
-<section>
-{verdict_html}
-</section>
-
-<section>
-<h2>{_escape(candidates_title)}</h2>
-{candidates_html}
-<p class="small muted" style="margin-top:1rem">{t("Limiar usado: {threshold}.", threshold=_escape(threshold))}</p>
-</section>
-
-{flywheel}
-"""
-    return _layout(
-        t("Busca: {query} - repository.best", query=query),
-        body,
-        description=t("Veredito do catálogo para “{query}”: {lower}.", query=query, lower=title.lower()),
-        og_url=share_url,
-        og_image=og_image_url(base_url),
+        # The score counts words in common. A project chosen for what it
+        # does has no such words, and no number to show.
+        + (
+            f'<div class="score" title="score {_escape(round(score, 3))}">'
+            f'<span class="bar"><i style="width:{percent}%"></i></span>'
+            f'<span class="num">{_escape(round(score, 3))}</span></div>' if matched else "")
+        + "</div>"
     )
 
 
@@ -2425,12 +2418,12 @@ def render_wall(entries: Sequence[Mapping[str, Any]], base_url: str = "") -> str
             query = str(entry.get("query") or "")
             link = base_url + "/search?q=" + quote(query, safe="") if base_url else ""
             cards.append(
-                f'<div class="card demand"><div><a class="q" href="/search?q={_escape(query)}">'
+                f'<div class="card demand"><div><a class="q" href="{_wall_path(query)}">'
                 f'{_escape(query)}</a><div class="when">'
                 f'{t("primeira vez {first_seen} · última vez {last_seen}", first_seen=_date(entry.get("first_seen")), last_seen=_date(entry.get("last_seen")))}'
                 '</div></div><span class="count">'
                 f'{t("{occurrences}× pedido", occurrences=_escape(entry.get("occurrences") or 0))}'
-                '</span></div>'
+                f'</span><a class="btn btn--ghost btn--sm" href="{_wall_path(query)}#start">{t("Começar")}</a></div>'
             )
         table = "".join(cards)
     else:

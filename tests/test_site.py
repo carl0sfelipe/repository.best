@@ -185,7 +185,7 @@ def test_the_gap_page_says_that_the_near_candidates_do_not_cover(client):
     Sem essa frase, "Não existe" em cima de "Candidatos ranqueados" se lê
     como se a lista fosse a resposta da busca.
     """
-    response = client.get("/search", params={"q": "crm automoção de vendas"})
+    response = client.get("/search", params={"q": "controlar o estoque da minha padaria"})
 
     assert response.status_code == 200
     assert "Não existe" in response.text
