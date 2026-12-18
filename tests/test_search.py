@@ -27,7 +27,7 @@ def thresholds() -> tuple[float, float]:
 
 
 def test_catalog_loads_the_real_seed(catalog: Catalog) -> None:
-    assert len(catalog.repos) == 74
+    assert len(catalog.repos) == 94
     assert catalog.fetched_at == "2026-11-18T04:57:10+00:00"
 
 
@@ -154,7 +154,7 @@ def test_search_is_deterministic(catalog: Catalog, thresholds: tuple[float, floa
 
 def test_labeled_queries_are_present() -> None:
     payload = json.loads(LABELED_PATH.read_text(encoding="utf-8"))
-    assert len(payload["rows"]) == 63
+    assert len(payload["rows"]) == 82
 
 
 BOOKMARKS = {
@@ -181,6 +181,26 @@ BOOKMARKS = {
     "algorithmicsuperintelligence/optillm",
     "51bodila/101-percent-of-astra-6.3",
     "apple-aiml-research/ml-flito",
+    "Anjok07/ultimatevocalremovergui",
+    "ACE-Music/ACE-Step",
+    "nomadkaraoke/python-audio-separator",
+    "sonic-pi-net/sonic-pi",
+    "VCVRack/Rack",
+    "surge-synthesizer/surge",
+    "mtytel/vital",
+    "LMMS/lmms",
+    "hydrogen-music/hydrogen",
+    "milkytracker/MilkyTracker",
+    "mixxxdj/mixxx",
+    "audacity/audacity",
+    "Ardour/ardour",
+    "katspaugh/wavesurfer.js",
+    "spotify/basic-pitch",
+    "spotify/pedalboard",
+    "librosa/librosa",
+    "MTG/essentia",
+    "musescore/MuseScore",
+    "juce-framework/JUCE",
 }
 
 
@@ -197,7 +217,7 @@ def test_bookmark_imports_keep_github_metadata_and_provenance(catalog: Catalog) 
         repo = by_name[name]
         assert repo["origem"] == "bookmark-x"
         assert repo["data_catalogacao"] == "2026-12-18"
-        assert repo["status_ativo"] == "ativo"
+        assert repo["status_ativo"] == ("inativo" if name == "mtytel/vital" else "ativo")
         assert repo["archived"] is False
         assert repo["descricao_curta"]
         assert str(repo["post_url"]).startswith("https://x.com/i/status/")
@@ -221,10 +241,12 @@ def test_new_category_labels_follow_the_language() -> None:
         assert category_label("ai-models") == "Modelos de IA"
         assert category_label("gamedev-3d") == "Game dev e 3D"
         assert category_label("infra") == "Infraestrutura"
+        assert category_label("audio-music") == "Áudio e produção musical"
         assert category_label("observability") == "observability"
         set_language("en")
         assert category_label("ai-inference") == "AI inference"
         assert category_label("infra") == "Infrastructure"
+        assert category_label("audio-music") == "Audio and music production"
     finally:
         set_language("pt")
 

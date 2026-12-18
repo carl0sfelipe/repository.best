@@ -196,6 +196,7 @@ EN: dict[str, str] = {
     "Modelos de IA": "AI models",
     "Game dev e 3D": "Game dev and 3D",
     "Infraestrutura": "Infrastructure",
+    "Áudio e produção musical": "Audio and music production",
     # --- provenance of a catalogued repository ----------------------------
     "Bookmark X": "X bookmark",
     "Origem": "Source",
@@ -219,6 +220,7 @@ CATEGORY_LABELS: dict[str, str] = {
     "ai-models": "Modelos de IA",
     "gamedev-3d": "Game dev e 3D",
     "infra": "Infraestrutura",
+    "audio-music": "Áudio e produção musical",
 }
 
 

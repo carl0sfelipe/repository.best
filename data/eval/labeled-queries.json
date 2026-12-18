@@ -68,6 +68,25 @@
     {"q": "cinematic launch video from code with a coding agent", "expect": "MATCH", "category": "video"},
     {"q": "openai compatible inference proxy with test time compute", "expect": "MATCH", "category": "ai-inference"},
     {"q": "agents.md setup for gpt astra in codex", "expect": "MATCH", "category": "agents"},
-    {"q": "image to 3d gaussian splatting on apple silicon", "expect": "MATCH", "category": "gamedev-3d"}
+    {"q": "image to 3d gaussian splatting on apple silicon", "expect": "MATCH", "category": "gamedev-3d"},
+    {"q": "separate vocals from a song with a neural network", "expect": "MATCH", "category": "audio-music"},
+    {"q": "music generation foundation model", "expect": "MATCH", "category": "ai-models"},
+    {"q": "stem separation python package", "expect": "MATCH", "category": "audio-music"},
+    {"q": "live coding music synthesizer", "expect": "MATCH", "category": "audio-music"},
+    {"q": "virtual eurorack modular synth", "expect": "MATCH", "category": "audio-music"},
+    {"q": "hybrid synthesizer vst3 plugin", "expect": "MATCH", "category": "audio-music"},
+    {"q": "open source daw to produce music", "expect": "MATCH", "category": "audio-music"},
+    {"q": "drum machine for midi beats", "expect": "MATCH", "category": "audio-music"},
+    {"q": "fasttracker music tracker editor", "expect": "MATCH", "category": "audio-music"},
+    {"q": "free dj software for live mixes", "expect": "MATCH", "category": "audio-music"},
+    {"q": "multitrack audio editor and recorder", "expect": "MATCH", "category": "audio-music"},
+    {"q": "ardour daw for recording and mixing audio", "expect": "MATCH", "category": "audio-music"},
+    {"q": "audio waveform player for the web", "expect": "MATCH", "category": "audio-music"},
+    {"q": "convert audio to midi with pitch detection", "expect": "MATCH", "category": "ai-models"},
+    {"q": "spotify pedalboard python audio effects vst3", "expect": "MATCH", "category": "audio-music"},
+    {"q": "librosa python library for audio analysis", "expect": "MATCH", "category": "audio-music"},
+    {"q": "music information retrieval audio analysis", "expect": "MATCH", "category": "audio-music"},
+    {"q": "sheet music notation software", "expect": "MATCH", "category": "audio-music"},
+    {"q": "c++ framework for vst audio plugins", "expect": "MATCH", "category": "audio-music"}
   ]
 }

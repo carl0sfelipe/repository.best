@@ -178,6 +178,146 @@
         "pbr",
         "cuda"
       ]
+    },
+    "Anjok07/ultimatevocalremovergui": {
+      "origem": "bookmark-x",
+      "data_catalogacao": "2026-12-18",
+      "status_ativo": "ativo",
+      "descricao_curta": "GUI open source para separação de vocais e stems usando redes neurais profundas.",
+      "post_url": "https://x.com/i/status/2133979103867064342"
+    },
+    "ACE-Music/ACE-Step": {
+      "origem": "bookmark-x",
+      "data_catalogacao": "2026-12-18",
+      "status_ativo": "ativo",
+      "descricao_curta": "Modelo fundacional open source de geração musical por IA.",
+      "post_url": "https://x.com/i/status/2133979103867064342"
+    },
+    "nomadkaraoke/python-audio-separator": {
+      "origem": "bookmark-x",
+      "data_catalogacao": "2026-12-18",
+      "status_ativo": "ativo",
+      "descricao_curta": "CLI e pacote Python para separação de stems (vocais/instrumental) com modelos de IA.",
+      "post_url": "https://x.com/i/status/2133979103867064342"
+    },
+    "sonic-pi-net/sonic-pi": {
+      "origem": "bookmark-x",
+      "data_catalogacao": "2026-12-18",
+      "status_ativo": "ativo",
+      "descricao_curta": "Ambiente open source de live coding musical e sintetizador programável em tempo real.",
+      "post_url": "https://x.com/i/status/2133979103867064342"
+    },
+    "VCVRack/Rack": {
+      "origem": "bookmark-x",
+      "data_catalogacao": "2026-12-18",
+      "status_ativo": "ativo",
+      "descricao_curta": "Estúdio virtual modular Eurorack open source para síntese de áudio.",
+      "post_url": "https://x.com/i/status/2133979103867064342"
+    },
+    "surge-synthesizer/surge": {
+      "origem": "bookmark-x",
+      "data_catalogacao": "2026-12-18",
+      "status_ativo": "ativo",
+      "descricao_curta": "Sintetizador híbrido open source (VST3/AU/CLAP) de alta performance.",
+      "post_url": "https://x.com/i/status/2133979103867064342"
+    },
+    "mtytel/vital": {
+      "origem": "bookmark-x",
+      "data_catalogacao": "2026-12-18",
+      "status_ativo": "inativo",
+      "descricao_curta": "Sintetizador wavetable com warping espectral open source (último push em 2023-05-25).",
+      "post_url": "https://x.com/i/status/2133979103867064342"
+    },
+    "LMMS/lmms": {
+      "origem": "bookmark-x",
+      "data_catalogacao": "2026-12-18",
+      "status_ativo": "ativo",
+      "descricao_curta": "DAW multiplataforma open source para produção musical, beats e síntese.",
+      "post_url": "https://x.com/i/status/2133979103867064342"
+    },
+    "hydrogen-music/hydrogen": {
+      "origem": "bookmark-x",
+      "data_catalogacao": "2026-12-18",
+      "status_ativo": "ativo",
+      "descricao_curta": "Drum machine avançada open source para Linux, macOS e Windows.",
+      "post_url": "https://x.com/i/status/2133979103867064342"
+    },
+    "milkytracker/MilkyTracker": {
+      "origem": "bookmark-x",
+      "data_catalogacao": "2026-12-18",
+      "status_ativo": "ativo",
+      "descricao_curta": "Editor musical tracker open source compatível com Fasttracker II.",
+      "post_url": "https://x.com/i/status/2133979103867064342"
+    },
+    "mixxxdj/mixxx": {
+      "origem": "bookmark-x",
+      "data_catalogacao": "2026-12-18",
+      "status_ativo": "ativo",
+      "descricao_curta": "Software open source de DJ e mixagem ao vivo com suporte a controladores.",
+      "post_url": "https://x.com/i/status/2133979103867064342"
+    },
+    "audacity/audacity": {
+      "origem": "bookmark-x",
+      "data_catalogacao": "2026-12-18",
+      "status_ativo": "ativo",
+      "descricao_curta": "Editor e gravador de áudio multipista open source multiplataforma.",
+      "post_url": "https://x.com/i/status/2133979103867064342"
+    },
+    "Ardour/ardour": {
+      "origem": "bookmark-x",
+      "data_catalogacao": "2026-12-18",
+      "status_ativo": "ativo",
+      "descricao_curta": "DAW profissional open source para gravação, edição e mixagem de áudio e MIDI.",
+      "post_url": "https://x.com/i/status/2133979103867064342"
+    },
+    "katspaugh/wavesurfer.js": {
+      "origem": "bookmark-x",
+      "data_catalogacao": "2026-12-18",
+      "status_ativo": "ativo",
+      "descricao_curta": "Biblioteca TypeScript/JS interativa para visualização e reprodução de formas de onda de áudio na web.",
+      "post_url": "https://x.com/i/status/2133979103867064342"
+    },
+    "spotify/basic-pitch": {
+      "origem": "bookmark-x",
+      "data_catalogacao": "2026-12-18",
+      "status_ativo": "ativo",
+      "descricao_curta": "Conversor leve de áudio para MIDI com detecção de pitch bend da Spotify.",
+      "post_url": "https://x.com/i/status/2133979103867064342"
+    },
+    "spotify/pedalboard": {
+      "origem": "bookmark-x",
+      "data_catalogacao": "2026-12-18",
+      "status_ativo": "ativo",
+      "descricao_curta": "Biblioteca Python/C++ da Spotify para processamento de áudio e efeitos com qualidade de estúdio.",
+      "post_url": "https://x.com/i/status/2133979103867064342"
+    },
+    "librosa/librosa": {
+      "origem": "bookmark-x",
+      "data_catalogacao": "2026-12-18",
+      "status_ativo": "ativo",
+      "descricao_curta": "Biblioteca Python padrão para análise de áudio, ritmo, espectro e música.",
+      "post_url": "https://x.com/i/status/2133979103867064342"
+    },
+    "MTG/essentia": {
+      "origem": "bookmark-x",
+      "data_catalogacao": "2026-12-18",
+      "status_ativo": "ativo",
+      "descricao_curta": "Biblioteca C++/Python para análise, extração de descritores e síntese de áudio e música.",
+      "post_url": "https://x.com/i/status/2133979103867064342"
+    },
+    "musescore/MuseScore": {
+      "origem": "bookmark-x",
+      "data_catalogacao": "2026-12-18",
+      "status_ativo": "ativo",
+      "descricao_curta": "Software open source completo de notação musical e criação de partituras.",
+      "post_url": "https://x.com/i/status/2133979103867064342"
+    },
+    "juce-framework/JUCE": {
+      "origem": "bookmark-x",
+      "data_catalogacao": "2026-12-18",
+      "status_ativo": "ativo",
+      "descricao_curta": "Framework C++ multiplataforma líder para desenvolvimento de plugins VST/AU e apps de áudio.",
+      "post_url": "https://x.com/i/status/2133979103867064342"
     }
   }
 }
