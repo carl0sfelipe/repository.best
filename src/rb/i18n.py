@@ -406,10 +406,124 @@ EN: dict[str, str] = {
         "Answer, correct or add something",
     "Enviar":
         "Send",
-    "Quem responde aqui é um modelo da DeepSeek, e o que você escreve vai para ele. Não escreva senhas nem dados pessoais.":
-        "A DeepSeek model answers here, and what you write is sent to it. Do not write passwords or personal data.",
-    "Quando o catálogo não sabe responder, um modelo da DeepSeek lê o seu pedido.":
-        "When the catalog has no answer, a DeepSeek model reads your request.",
+    "Quem responde é a IA do llms.surf, que usa um provedor externo. Não escreva senhas nem dados pessoais.":
+        "The llms.surf AI answers here, using an external provider. Do not write passwords or personal data.",
+    "Quando o catálogo não sabe responder, a IA do llms.surf lê o seu pedido, usando um provedor externo.":
+        "When the catalog has no answer, the llms.surf AI reads your request, using an external provider.",
+    "patrocinado pelo llms.surf":
+        "sponsored by llms.surf",
+    "Ainda não achamos isso pronto. Seja o mantenedor da primeira versão.":
+        "We have not found this ready-made. Be the maintainer of the first version.",
+    "A fábrica de software do llms.surf escreve a primeira versão, o projeto fica na sua conta do GitHub, e os tokens são por nossa conta.":
+        "The llms.surf software factory writes the first version, the project lives in your GitHub account, and the tokens are on us.",
+    "Criar a primeira versão de graça":
+        "Create the first version for free",
+    "Você já usou a sua primeira versão patrocinada dos últimos 30 dias.":
+        "You already used your sponsored first version of the last 30 days.",
+    "Foram tentativas demais hoje. Tente de novo amanhã.":
+        "Too many attempts today. Try again tomorrow.",
+    'O patrocínio de hoje acabou. Ele volta às 21h, no horário de Brasília.':
+        "Today's sponsorship is over. It is back at midnight UTC.",
+    "Há outros projetos sendo escritos agora. Tente de novo em alguns minutos.":
+        "Other projects are being written now. Try again in a few minutes.",
+    "Para evitar abuso, a sua conta do GitHub precisa ter pelo menos 30 dias.":
+        "To prevent abuse, your GitHub account must be at least 30 days old.",
+    "Você entrou no GitHub com outra conta. Use a mesma conta que pediu o projeto.":
+        "You signed in to GitHub with another account. Use the one that asked for the project.",
+    "O GitHub não criou o repositório. O projeto continua guardado: tente de novo ou baixe o arquivo.":
+        "GitHub did not create the repository. Your project is still here: try again or download it.",
+    "A entrada pelo GitHub não terminou. Tente de novo.":
+        "The GitHub sign-in did not finish. Try again.",
+    "Já existe um projeto pronto para isso, então não faz sentido criar outro.":
+        "A project already does this, so there is no point in making another.",
+    "Não deu certo agora. Tente de novo.":
+        "It did not work this time. Try again.",
+    "Você entrou como {login}.":
+        "You are signed in as {login}.",
+    "Guardamos o seu nome do GitHub e os projetos que você criou aqui.":
+        "We keep your GitHub name and the projects you created here.",
+    "Apagar mesmo? O que já está no seu GitHub continua lá.":
+        "Delete for real? What is already on your GitHub stays there.",
+    "Sair e apagar os meus dados":
+        "Sign out and delete my data",
+    "a parte que falta":
+        "the missing part",
+    "Entrar com o GitHub":
+        "Sign in with GitHub",
+    "Entrar só lê o seu perfil público. Ainda não tem conta? O GitHub cria uma de graça no mesmo caminho, mas ela precisa ter 30 dias para usar o patrocínio.":
+        "Signing in only reads your public profile. No account yet? GitHub makes one for free along the way, but it must be 30 days old to use the sponsorship.",
+    "Voltar e copiar o plano para fazer com o seu agente":
+        "Go back and copy the plan to do it with your own agent",
+    "Quer dar algum detalhe? (opcional)":
+        "Any detail to add? (optional)",
+    "Exemplo: uso Windows, e o resumo deve chegar às 18h.":
+        "Example: I use Windows, and the summary should arrive at 6 pm.",
+    "A fábrica do llms.surf usa um provedor externo de IA, que recebe o pedido e os detalhes. Não escreva senhas nem dados pessoais.":
+        "The llms.surf factory uses an external AI provider, which receives the request and the details. Do not write passwords or personal data.",
+    "Criar a minha primeira versão":
+        "Create my first version",
+    "Seus projetos":
+        "Your projects",
+    "Seja o mantenedor da primeira versão":
+        "Be the maintainer of the first version",
+    "O que você recebe":
+        "What you get",
+    "Um projeto de código aberto com um caminho que vai do começo ao fim, instruções e testes.":
+        "An open source project with one path from start to end, instructions and tests.",
+    "O repositório na sua conta do GitHub. Você manda nele.":
+        "The repository in your GitHub account. You are in charge.",
+    "Os tokens por conta do llms.surf: uma primeira versão por pessoa a cada 30 dias.":
+        "The tokens on llms.surf: one first version per person every 30 days.",
+    "É uma primeira versão escrita por IA. Ninguém executa o código antes de entregar, então leia e teste antes de confiar nela. A licença é MIT.":
+        "It is a first version written by AI. Nobody runs the code before delivery, so read it and test it before you trust it. The licence is MIT.",
+    "O que ele vai juntar":
+        "What it will join",
+    "Primeira versão patrocinada - repository.best":
+        "Sponsored first version - repository.best",
+    "Tentar de novo":
+        "Try again",
+    "Fazendo o plano":
+        "Making the plan",
+    "Escrevendo os arquivos":
+        "Writing the files",
+    "Revisando o que escreveu":
+        "Reviewing what it wrote",
+    "Escrevendo a sua primeira versão":
+        "Writing your first version",
+    "Leva alguns minutos. Você pode fechar esta página e voltar depois: o endereço é o mesmo.":
+        "It takes a few minutes. You can close this page and come back later at the same address.",
+    "Este projeto não vai ser criado":
+        "This project will not be created",
+    "O seu patrocínio continua disponível para outra ideia.":
+        "Your sponsorship is still there for another idea.",
+    "A primeira versão não ficou boa":
+        "The first version was not good enough",
+    "O que a IA escreveu não passou na nossa conferência, então não vamos entregar. O seu patrocínio não foi gasto.":
+        "What the AI wrote did not pass our check, so we will not deliver it. Your sponsorship was not used.",
+    "Baixar os arquivos":
+        "Download the files",
+    "Está no ar, e é seu":
+        "It is live, and it is yours",
+    "Abrir o meu repositório":
+        "Open my repository",
+    "Já devolvemos ao GitHub a permissão que você deu.":
+        "We already gave the permission back to GitHub.",
+    "Pronto. Agora leve para o seu GitHub":
+        "Ready. Now take it to your GitHub",
+    "Criar o repositório na minha conta":
+        "Create the repository in my account",
+    "O GitHub vai pedir permissão para os seus repositórios públicos, porque não existe uma menor para isso. Usamos uma vez, para criar este, e devolvemos na hora. Se preferir não dar, baixe os arquivos.":
+        "GitHub will ask for access to your public repositories, because there is no smaller permission for this. We use it once, to create this one, and give it back at once. If you would rather not, download the files.",
+    "Escrito por IA e ainda não executado por ninguém. Siga o README, rode os testes e só depois confie nele.":
+        "Written by AI and not run by anyone yet. Follow the README, run the tests, and only then trust it.",
+    "Leia antes":
+        "Read it first",
+    "Sua primeira versão - repository.best":
+        "Your first version - repository.best",
+    "Não foi desta vez":
+        "Not this time",
+    "Para melhorar a nossa biblioteca aberta de receitas, guardamos o pedido, o plano e os erros que a conferência achou, sem o seu nome e sem os detalhes que você escreveu. Uma pessoa revisa antes de publicar. Se você apagar os seus dados, isso some também.":
+        "To improve our open library of specs, we keep the request, the plan and the mistakes the check found, without your name and without the details you wrote. A person reviews it before anything is published. If you delete your data, this goes too.",
     "Entendi assim:":
         "How I understood it:",
     "Não consegui pensar melhor agora. A resposta abaixo continua valendo.":

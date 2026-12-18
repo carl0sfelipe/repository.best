@@ -25,6 +25,7 @@ from urllib.parse import parse_qsl, quote, urlencode
 from . import i18n
 from .answers import render_answer, render_search
 from .builds import builds_for
+from .sponsor_pages import register_sponsor
 from .fusions import load_fusions, render_fusions
 from .i18n import t
 from .templates import (
@@ -244,8 +245,9 @@ def _maturity_summaries(result: Any) -> dict[str, dict[str, Any]]:
     return summaries
 
 
-def register_site(app: "FastAPI") -> None:
-    """Register the HTML pages on an existing FastAPI app.
+def register_site(app: "FastAPI") -> bool:
+    """Register the HTML pages on an existing FastAPI app, and say whether the
+    sponsored first version is on.
 
     Pages:
       GET /             the home page: search box, categories, wall preview
@@ -276,6 +278,13 @@ def register_site(app: "FastAPI") -> None:
         machine.
         """
         return str(request.base_url).rstrip("/")
+
+    def find(query: str, language: str) -> Any:
+        """What the search knows about a request, without calling the model."""
+        return resolve(assistant, load_catalog(), clean_turns([query]), load_thresholds(), language,
+                       CANDIDATE_LIMIT, may_ask=False)[0]
+
+    sponsored = register_sponsor(app, find, render_page, use_language)
 
     @app.get("/", response_class=HTMLResponse)
     def home(request: Request) -> HTMLResponse:
@@ -317,7 +326,7 @@ def register_site(app: "FastAPI") -> None:
             request,
             lambda: render_search(
                 query, result, origin_of(request), _maturity_summaries(result), advice,
-                assistant is not None, _by_name(catalog), builds_for(query), pending))
+                assistant is not None, _by_name(catalog), builds_for(query), pending, sponsored))
 
     @app.post("/api/assist")
     def assist_endpoint(request: Request, body: dict[str, Any]) -> dict[str, Any]:
@@ -341,7 +350,7 @@ def register_site(app: "FastAPI") -> None:
             return {"html": None}
         return {"html": render_answer(
             query, result, origin_of(request), _maturity_summaries(result), advice,
-            True, _by_name(catalog), builds_for(query))}
+            True, _by_name(catalog), builds_for(query), sponsored)}
 
     @app.get("/repos/{owner}/{name}", response_class=HTMLResponse)
     def repository_page(
@@ -556,3 +565,5 @@ def register_site(app: "FastAPI") -> None:
         return PlainTextResponse(
             LLMS_TXT_PATH.read_text(encoding="utf-8"), media_type="text/plain"
         )
+
+    return sponsored

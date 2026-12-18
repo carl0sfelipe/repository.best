@@ -90,10 +90,11 @@ def new_repository_url(query: str) -> str:
         {"name": project_name(query), "description": query[:200], "visibility": "public"})
 
 
-def announce_url(query: str) -> str:
+def announce_url(query: str, repo: str = "") -> str:
     """The form that tells the wall somebody is building this."""
     return f"{REPOSITORY_URL}/issues/new?" + urlencode(
-        {"template": "build.yml", "title": f"[build] {query[:80]}", "intent": query[:140]})
+        {"template": "build.yml", "title": f"[build] {query[:80]}", "intent": query[:140],
+         **({"repository": repo} if repo else {})})
 
 
 def suggest_url() -> str:
