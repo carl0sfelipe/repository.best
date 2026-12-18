@@ -20,7 +20,7 @@ pública.
 
 Nada neste repositório é número inventado:
 
-- **O catálogo** (`data/seed/repos.json`) tem 51 repositórios open source,
+- **O catálogo** (`data/seed/repos.json`) tem 94 repositórios open source,
   buscados da API do GitHub em 2026-11-18. Cada linha tem estrelas, forks,
   licença SPDX, data do último push, descrição, topics, se está arquivado e o
   SaaS que ele substitui. `bin/fetch-seed-metadata.py` é o script que produz
@@ -262,7 +262,7 @@ Recalibrar depois de mexer no score:
 | `src/rb/numbers.py` | os números e as datas no formato brasileiro |
 | `bin/fetch-maturity.py` | a coleta da maturidade do catálogo, com token do GitHub |
 | `data/model-widget.json` | a lista curada dos repositórios que rodam um modelo |
-| `static/og-card.png` | a imagem da prévia social |
+| `static/og-card.html` | a fonte da imagem da prévia social, em português e em inglês |
 | `data/seed/` | o catálogo real e a lista semente |
 | `data/eval/` | as queries rotuladas e a calibração medida |
 | `docs/specs/` | as specs que o llms.surf executou |

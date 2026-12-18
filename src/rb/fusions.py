@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 from .i18n import t
-from .templates import _escape, _layout, _repo_path
+from .templates import _escape, _layout, _repo_path, og_image_url
 
 # Resolved from this file, so that the working directory does not matter.
 FUSIONS_PATH = Path(__file__).resolve().parents[2] / "data" / "contrib" / "fusions"
@@ -68,5 +68,5 @@ def render_fusions(fusions: Sequence[Mapping[str, Any]], base_url: str = "") -> 
         body,
         description=t("Pares de projetos open source que funcionam juntos."),
         og_url=(base_url + "/fusions") if base_url else "",
-        og_image=(base_url.rstrip("/") + "/og.png") if base_url else "",
+        og_image=og_image_url(base_url),
     )

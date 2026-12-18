@@ -93,6 +93,7 @@ DATA_STRINGS = {
     "logs",
     "http://x",
     "http://x/og.png",
+    "http://x/og.png?lang=en",
 }
 
 # The strings that are the same in both languages: proper names, data of the

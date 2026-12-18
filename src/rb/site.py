@@ -494,14 +494,15 @@ def register_site(app: "FastAPI") -> None:
         return Response(content=feed, media_type="application/rss+xml")
 
     @app.get("/og.png")
-    def social_card() -> Response:
+    def social_card(lang: str | None = None) -> Response:
         """The image of the social preview of the directory.
 
         A shared link has to show something: the card is a static file,
         served as it is. It is the same picture for every page, because it
-        is the picture of the directory.
+        is the picture of the directory. There is one for each language.
         """
-        card = REPOSITORY_ROOT / "static" / "og-card.png"
+        name = "og-card-en.png" if lang == "en" else "og-card.png"
+        card = REPOSITORY_ROOT / "static" / name
         if not card.is_file():
             return Response(content=b"", media_type="image/png", status_code=404)
         return Response(content=card.read_bytes(), media_type="image/png")

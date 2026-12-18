@@ -765,6 +765,13 @@ def _html_lang() -> str:
     return "en" if is_english() else "pt-BR"
 
 
+def og_image_url(base_url: str) -> str:
+    """The image of the social preview, in the language of the page."""
+    if not base_url:
+        return ""
+    return base_url.rstrip("/") + "/og.png" + ("?lang=en" if is_english() else "")
+
+
 def _language_links() -> tuple[str, str]:
     """The link of the other language, and the alternates of the head.
 
@@ -992,7 +999,7 @@ def render_home(
             t("Diretório de alternativas open source a produtos SaaS, com busca por intenção e veredito de três modos: existe, fusão ou não existe.")
         ),
         og_url=base_url or "",
-        og_image=(base_url.rstrip("/") + "/og.png") if base_url else "",
+        og_image=og_image_url(base_url),
     )
 
 
@@ -1208,7 +1215,7 @@ def render_search(
         body,
         description=t("Veredito do catálogo para “{query}”: {lower}.", query=query, lower=title.lower()),
         og_url=share_url,
-        og_image=(base_url.rstrip("/") + "/og.png") if base_url else "",
+        og_image=og_image_url(base_url),
     )
 
 
@@ -2599,7 +2606,7 @@ def render_repo(
         body,
         description=str(repo.get("description") or ""),
         og_url=share_url,
-        og_image=(base_url.rstrip("/") + "/og.png") if base_url else "",
+        og_image=og_image_url(base_url),
     )
 
 
@@ -2665,7 +2672,7 @@ def render_compare_start(
         description=(
             t("Comparação de maturidade entre dois repositórios open source: números de desenvolvimento e curvas lado a lado.")
         ),
-        og_image=(base_url.rstrip("/") + "/og.png") if base_url else "",
+        og_image=og_image_url(base_url),
     )
 
 
@@ -2937,7 +2944,7 @@ def render_compare(
             t("Comparação de maturidade entre {name_a} e {name_b}: números de desenvolvimento e curvas lado a lado.", name_a=name_a, name_b=name_b)
         ),
         og_url=(base_url.rstrip("/") + "/compare?a=" + quote(name_a, safe="") + "&b=" + quote(name_b, safe="")) if base_url else "",
-        og_image=(base_url.rstrip("/") + "/og.png") if base_url else "",
+        og_image=og_image_url(base_url),
     )
 
 
@@ -3005,7 +3012,7 @@ def render_wall(entries: Sequence[Mapping[str, Any]], base_url: str = "") -> str
             t("As buscas que o catálogo do repository.best não cobre: cada uma é uma demanda registrada, aberta para quem quiser construir a alternativa open source que falta.")
         ),
         og_url=(base_url + "/unanswered") if base_url else "",
-        og_image=(base_url.rstrip("/") + "/og.png") if base_url else "",
+        og_image=og_image_url(base_url),
     )
 
 
@@ -3057,7 +3064,7 @@ def render_embed_page(base_url: str = "") -> str:
         body,
         description=t("O widget para embutir o Mural de Buscas sem Resposta em outro site."),
         og_url=(base_url + "/embed") if base_url else "",
-        og_image=(base_url.rstrip("/") + "/og.png") if base_url else "",
+        og_image=og_image_url(base_url),
     )
 
 

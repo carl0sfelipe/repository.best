@@ -134,3 +134,10 @@ def test_the_maturity_panel_is_in_the_language_of_the_reader(client):
     assert "últimas" not in english
     portuguese = client.get("/repos/grafana/grafana?lang=pt").text
     assert "Commits nas últimas 4 semanas" in portuguese
+
+
+def test_the_social_preview_follows_the_language(client):
+    assert "/og.png?lang=en" in client.get("/?lang=en").text
+    english = client.get("/og.png?lang=en")
+    assert english.content.startswith(b"\x89PNG")
+    assert english.content != client.get("/og.png").content
