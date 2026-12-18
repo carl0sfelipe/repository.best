@@ -250,6 +250,7 @@ def test_from_the_search_to_the_repository(site):
     done = site.get("/sponsor/callback", params={"state": asked["state"][0], "code": "c"})
     assert done.headers["location"] == url
     assert "https://github.com/ana/video-fax" in site.get(url).text
+    assert "repository=ana%2Fvideo-fax" in site.get(url).text
     # Both permissions went back, and a second click makes no second repository.
     assert site.sponsor.github.returned == 2
     assert site.post(url + "/publish").headers["location"] == url

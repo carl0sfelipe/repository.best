@@ -269,6 +269,7 @@ section { margin: 0 0 2.75rem; }
 .sponsor { border-color: var(--accent, #4262ef); margin: 0 0 .8rem; }
 .sponsor h3, .sponsor h2 { margin: .5rem 0 .4rem; }
 .sponsor p { margin: 0 0 .8rem; }
+form + p.small, .do + p.small { margin-top: .8rem; }
 .stages { display: grid; gap: .6rem; padding-left: 1.2rem; color: var(--muted, #667085); }
 .stages .is-now { color: inherit; font-weight: 700; }
 .stages .is-done::after { content: " ✓"; }

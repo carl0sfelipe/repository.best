@@ -23,7 +23,7 @@ def offer_card(query: str) -> str:
     """The invitation inside the answer to a search."""
     return (
         f'<div class="card sponsor"><span class="badge badge--ok">{t("patrocinado pelo llms.surf")}</span>'
-        f'<h3>{t("Ninguém fez isso ainda. Seja o mantenedor da primeira versão.")}</h3>'
+        f'<h3>{t("Ainda não achamos isso pronto. Seja o mantenedor da primeira versão.")}</h3>'
         f'<p>{t("A fábrica de software do llms.surf escreve a primeira versão, o projeto fica na sua conta do GitHub, e os tokens são por nossa conta.")}</p>'
         f'<a class="btn" href="{_escape(offer_url(query))}" rel="nofollow">{t("Criar a primeira versão de graça")}</a></div>'
     )

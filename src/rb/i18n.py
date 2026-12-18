@@ -412,8 +412,8 @@ EN: dict[str, str] = {
         "When the catalog has no answer, the llms.surf AI reads your request, using an external provider.",
     "patrocinado pelo llms.surf":
         "sponsored by llms.surf",
-    "Ninguém fez isso ainda. Seja o mantenedor da primeira versão.":
-        "Nobody has made this yet. Be the maintainer of the first version.",
+    "Ainda não achamos isso pronto. Seja o mantenedor da primeira versão.":
+        "We have not found this ready-made. Be the maintainer of the first version.",
     "A fábrica de software do llms.surf escreve a primeira versão, o projeto fica na sua conta do GitHub, e os tokens são por nossa conta.":
         "The llms.surf software factory writes the first version, the project lives in your GitHub account, and the tokens are on us.",
     "Criar a primeira versão de graça":
