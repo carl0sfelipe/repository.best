@@ -24,6 +24,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SEED = ROOT / "data" / "seed" / "repos.tsv"
+CONTRIB = ROOT / "data" / "contrib" / "repos"
 OUT = ROOT / "data" / "seed" / "repos.json"
 
 API = "https://api.github.com/repos/{repo}"
@@ -79,6 +80,20 @@ def fetch(repo: str, token: str) -> tuple[dict | None, str]:
     return payload, ""
 
 
+def wanted() -> list[tuple[str, str, str]]:
+    """The (category, repo, saas) rows: the seed list, then the proposals."""
+    rows = []
+    for line in SEED.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line and not line.startswith("#"):
+            category, repo, saas = line.split("\t")
+            rows.append((category, repo, saas))
+    for path in sorted(CONTRIB.glob("*.json")):
+        data = json.loads(path.read_text(encoding="utf-8"))
+        rows.append((data["category"], data["repo"], data["replaces"]))
+    return rows
+
+
 def main() -> int:
     token = os.environ.get("GITHUB_TOKEN", "").strip()
     if not token:
@@ -88,11 +103,7 @@ def main() -> int:
     rows: list[dict] = []
     failures: list[tuple[str, str]] = []
 
-    for line in SEED.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if not line or line.startswith("#"):
-            continue
-        category, repo, saas = line.split("\t")
+    for category, repo, saas in wanted():
         payload, error = fetch(repo, token)
         if payload is None:
             failures.append((repo, error))

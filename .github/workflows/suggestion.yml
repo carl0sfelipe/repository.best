@@ -1,0 +1,46 @@
+name: Suggestion to pull request
+# Turns an issue form into a file and a pull request. The issue is untrusted
+# text: it only reaches the script as an environment variable.
+on:
+  issues:
+    types: [opened, edited]
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+concurrency: suggestion-${{ github.event.issue.number }}
+jobs:
+  propose:
+    if: github.event.issue.state == 'open' && (startsWith(github.event.issue.title, '[repo]') || startsWith(github.event.issue.title, '[fusion]'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GITHUB_TOKEN: ${{ github.token }}
+      ISSUE: ${{ github.event.issue.number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Write and check the file
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: |
+          if ! { python bin/contrib.py from-issue && python bin/contrib.py validate --online; } > result.txt 2>&1; then
+            { echo "This suggestion cannot be added yet. Edit the issue and I will try again."; echo; sed 's/^/    /' result.txt; } > comment.md
+            gh issue comment "$ISSUE" --body-file comment.md
+            exit 1
+          fi
+      - name: Open the pull request
+        run: |
+          branch="suggestion/issue-$ISSUE"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add data/contrib
+          git commit -m "data: suggestion from issue #$ISSUE"
+          git push --force origin "$branch"
+          if [ -z "$(gh pr list --head "$branch" --state open --json number --jq '.[].number')" ]; then
+            gh pr create --head "$branch" --base master --title "Suggestion from issue #$ISSUE" --body "Closes #$ISSUE. The file was written from the form and passed the checks."
+          fi

@@ -2,6 +2,8 @@
 name = "repository-best"
 version = "0.1.0"
 description = "Directory of open-source alternatives to commercial SaaS, with a three-mode intent search."
+readme = "README.md"
+license = "AGPL-3.0-only"
 requires-python = ">=3.13"
 dependencies = [
     "fastapi",

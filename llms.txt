@@ -23,6 +23,7 @@ data/eval/calibration.json.
 - GET /compare?a=<owner>/<repo>&b=<owner>/<repo>  dois repositórios lado a
   lado: os números de maturidade e as curvas na mesma escala.
 - GET /unanswered       o Mural de Buscas sem Resposta.
+- GET /fusions          as fusões propostas pela comunidade.
 - GET /embed            como embutir o mural em outro site.
 - GET /embed/mural      o mural sozinho, como widget (HTML autocontido).
 - GET /unanswered.xml   o RSS do mural.
@@ -50,6 +51,16 @@ data/eval/calibration.json.
 - GET /api/unanswered?limit=<n>
   Devolve a lista do mural, da demanda mais repetida para a menos repetida.
   Cada entrada tem `id`, `query`, `occurrences`, `first_seen` e `last_seen`.
+
+- GET /api/fusions
+  Devolve as fusões propostas pela comunidade: `slug`, `intent`, `repos` (o
+  par), `how`, `status` (`idea` ou `working`) e, quando existe, `proof`.
+
+## Como contribuir (pessoa ou agente)
+
+O código é aberto: https://github.com/carl0sfelipe/repository.best. Um
+repositório ou uma fusão nova é um arquivo JSON pequeno em `data/contrib/`,
+enviado por pull request. O passo a passo está em AGENTS.md e CONTRIBUTING.md.
 
 O mesmo motor responde pelo servidor MCP, montado em /mcp, com as tools
 `search_repositories(query)` e `list_unanswered(limit)`.

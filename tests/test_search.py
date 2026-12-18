@@ -1,5 +1,6 @@
 """Tests for the catalog loader and the lexical search engine."""
 
+from datetime import datetime
 import json
 from pathlib import Path
 
@@ -27,8 +28,8 @@ def thresholds() -> tuple[float, float]:
 
 
 def test_catalog_loads_the_real_seed(catalog: Catalog) -> None:
-    assert len(catalog.repos) == 51
-    assert catalog.fetched_at == "2026-11-18T04:57:10+00:00"
+    assert len(catalog.repos) >= 51
+    assert datetime.fromisoformat(catalog.fetched_at).tzinfo is not None
 
 
 def test_catalog_keeps_every_repo_field(catalog: Catalog) -> None:

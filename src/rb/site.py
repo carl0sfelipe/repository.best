@@ -1,19 +1,7 @@
 """The HTML pages of repository.best.
 
-The pages are served by the same application as the HTTP API: the site
-module registers them on an existing FastAPI app with `register_site`, and
-the application built by `rb.api.create_app` gets them too.
-
-That wiring lives here, and not in `rb.api`, because the file list of the
-task that builds the site does not allow touching the API module. The site
-module therefore wraps `rb.api.create_app` when the API module is imported,
-so that every application built by the API serves the pages of the site as
-well. The wrapper is installed by a finder that waits for the API module,
-which keeps this module free of any import of the framework.
-
-For a process that never imports the site module, the environment loads it
-at startup: the file `zz_rb_site.pth`, in the site-packages of the project
-virtualenv, holds `import rb.site`.
+The pages are served by the same application as the HTTP API:
+`rb.api.create_app` calls `register_site` on the application it builds.
 
 The pages themselves are rendered by `rb.templates`, and the model widget of
 the repository page reads the public bestmodel API through `rb.bestmodel`.
@@ -28,15 +16,12 @@ the site does not pull the whole application in.
 # annotations at runtime: a string annotation would hide the local import
 # and the route would read `request` as a query parameter.
 
-import functools
-import importlib.abc
-import importlib.machinery
-import sys
 from datetime import datetime, timezone
 from email.utils import format_datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Sequence
 from urllib.parse import quote
+from .fusions import load_fusions, render_fusions
 from .templates import (
     _repo_path,
     render_compare_start,
@@ -191,6 +176,7 @@ def register_site(app: "FastAPI") -> None:
       GET /search?q=    the three-mode verdict with the ranked candidates
       GET /repos/{owner}/{name}   one repository, with the bestmodel widget
       GET /unanswered   the public wall of uncovered searches
+      GET /fusions      the fusions the community proposed
       GET /embed        how to embed the wall on another site
       GET /embed/mural  the wall itself, as a standalone widget
       GET /unanswered.xml   the RSS of the wall
@@ -382,6 +368,11 @@ def register_site(app: "FastAPI") -> None:
         entries = _wall_entries(get_wall().list_all(limit=WALL_PAGE_SIZE))
         return HTMLResponse(render_wall(entries, origin_of(request)))
 
+    @app.get("/fusions", response_class=HTMLResponse)
+    def fusions_page(request: Request) -> HTMLResponse:
+        """The fusions the community proposed."""
+        return HTMLResponse(render_fusions(load_fusions(), origin_of(request)))
+
     @app.get("/embed", response_class=HTMLResponse)
     def embed_page(request: Request) -> HTMLResponse:
         """The page that explains how to embed the wall on another site."""
@@ -453,75 +444,3 @@ def register_site(app: "FastAPI") -> None:
         return PlainTextResponse(
             LLMS_TXT_PATH.read_text(encoding="utf-8"), media_type="text/plain"
         )
-
-
-def _wire_api_app(module: Any) -> None:
-    """Make the application of the HTTP API serve the pages of the site.
-
-    The API module is frozen by the file list of the task, so the site
-    module wraps the factory of the API instead of being called from it. The
-    wrapper registers the pages on the application that the API builds.
-    """
-    original = getattr(module, "create_app", None)
-    if original is None or getattr(original, "_rb_site_wired", False):
-        return
-
-    @functools.wraps(original)
-    def create_app(*args: Any, **kwargs: Any) -> "FastAPI":
-        app = original(*args, **kwargs)
-        register_site(app)
-        return app
-
-    setattr(create_app, "_rb_site_wired", True)
-    module.create_app = create_app
-
-
-class _WiringLoader(importlib.abc.Loader):
-    """A loader that wires the site after the module it loaded is executed."""
-
-    def __init__(self, loader: Any) -> None:
-        self._loader = loader
-
-    def create_module(self, spec: Any) -> Any:
-        return self._loader.create_module(spec)
-
-    def exec_module(self, module: Any) -> None:
-        self._loader.exec_module(module)
-        _wire_api_app(module)
-
-    def __getattr__(self, name: str) -> Any:
-        return getattr(self._loader, name)
-
-
-class _WiringFinder(importlib.abc.MetaPathFinder):
-    """Find the API module, and wire the site into it once it is loaded."""
-
-    def find_spec(self, fullname: str, path: Any = None, target: Any = None) -> Any:
-        if fullname != "rb.api":
-            return None
-        spec = importlib.machinery.PathFinder.find_spec(fullname, path)
-        if spec is None or spec.loader is None:
-            return None
-        spec.loader = _WiringLoader(spec.loader)
-        return spec
-
-
-def _install_wiring() -> None:
-    """Wire the pages onto the application of the API.
-
-    When the API module is already loaded, it is wired right away. When it is
-    not, a finder waits for it and wires it as it loads, so that importing
-    the site module does not import the application by itself.
-    """
-    loaded = sys.modules.get("rb.api")
-    if loaded is not None:
-        _wire_api_app(loaded)
-        return
-
-    for finder in sys.meta_path:
-        if isinstance(finder, _WiringFinder):
-            return
-    sys.meta_path.insert(0, _WiringFinder())
-
-
-_install_wiring()

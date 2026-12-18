@@ -1,0 +1,286 @@
+#!/usr/bin/env python3
+"""contrib.py — propose repositories and fusions, and check the proposals.
+
+One proposal is one small JSON file, so two contributors never edit the same
+line. Only the standard library is used: no install, no account, no token.
+
+Usage:
+    python3 bin/contrib.py add-repo OWNER/NAME --category docs --replaces Notion
+    python3 bin/contrib.py add-fusion --intent "..." --repos A/B C/D --how "..."
+    python3 bin/contrib.py validate [--online]
+    python3 bin/contrib.py from-issue        (CI only: reads ISSUE_BODY)
+
+Exit: 0 = every proposal is valid, 1 = at least one problem, 2 = bad usage.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import sys
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(os.environ.get("RB_CONTRIB_ROOT") or Path(__file__).resolve().parent.parent)
+SEED = ROOT / "data" / "seed" / "repos.tsv"
+REPOS = ROOT / "data" / "contrib" / "repos"
+FUSIONS = ROOT / "data" / "contrib" / "fusions"
+
+REPO_RE = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/[A-Za-z0-9._-]{1,100}")
+CATEGORY_RE = re.compile(r"[a-z][a-z0-9-]{1,23}")
+SLUG_RE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+REPO_KEYS = {"repo", "category", "replaces"}
+FUSION_KEYS = {"intent", "repos", "how", "status"}
+STATUSES = ("idea", "working")
+
+
+class Problem(ValueError):
+    """A proposal that cannot be accepted, with a message for its author."""
+
+
+def seed_rows() -> list[tuple[str, str, str]]:
+    """The (category, repo, replaces) rows the directory started with."""
+    rows = []
+    for line in SEED.read_text(encoding="utf-8").splitlines():
+        if line.strip() and not line.startswith("#"):
+            category, repo, replaces = line.strip().split("\t")
+            rows.append((category, repo, replaces))
+    return rows
+
+
+def text(data: dict, key: str, low: int, high: int) -> str:
+    """One plain-text field: a single line, inside its length limits."""
+    value = data.get(key)
+    if not isinstance(value, str) or not low <= len(value.strip()) <= high:
+        raise Problem(f'"{key}" must be text with {low} to {high} characters')
+    if value != value.strip() or not value.isprintable():
+        raise Problem(f'"{key}" must be one line, without spaces around it')
+    return value
+
+
+def keys(data: object, required: set[str], optional: set[str] = frozenset()) -> dict:
+    """The object itself, after checking that it has the expected keys."""
+    if not isinstance(data, dict):
+        raise Problem("the file must hold one JSON object")
+    missing, extra = required - data.keys(), data.keys() - required - optional
+    if missing or extra:
+        raise Problem(f"missing keys: {sorted(missing)}; unknown keys: {sorted(extra)}")
+    return data
+
+
+def repo_name(value: object) -> str:
+    """A GitHub repository as owner/name."""
+    if not isinstance(value, str) or not REPO_RE.fullmatch(value):
+        raise Problem(f"not an owner/name GitHub repository: {value!r}")
+    return value
+
+
+def check_repo(data: object) -> dict:
+    """Check one repository proposal."""
+    data = keys(data, REPO_KEYS)
+    repo_name(data["repo"])
+    if not CATEGORY_RE.fullmatch(str(data["category"])):
+        raise Problem('"category" must be a short lowercase word, such as "docs"')
+    text(data, "replaces", 2, 60)
+    return data
+
+
+def check_fusion(data: object) -> dict:
+    """Check one fusion proposal."""
+    data = keys(data, FUSION_KEYS, {"proof"})
+    text(data, "intent", 10, 140)
+    text(data, "how", 40, 600)
+    pair = data["repos"]
+    if not isinstance(pair, list) or len(pair) != 2:
+        raise Problem('"repos" must list exactly two repositories')
+    if repo_name(pair[0]).lower() == repo_name(pair[1]).lower():
+        raise Problem("a fusion needs two different repositories")
+    if data["status"] not in STATUSES:
+        raise Problem(f'"status" must be one of {STATUSES}')
+    if "proof" in data and not text(data, "proof", 12, 300).startswith("https://"):
+        raise Problem('"proof" must be an https:// link')
+    if data["status"] == "working" and "proof" not in data:
+        raise Problem('a "working" fusion needs a "proof" link (demo, repository or write-up)')
+    return data
+
+
+def repo_file(repo: str) -> str:
+    """The file name of a repository proposal."""
+    return repo.lower().replace("/", "__") + ".json"
+
+
+def slug(intent: str) -> str:
+    """The file name of a fusion, taken from its intent."""
+    words = re.sub(r"[^a-z0-9]+", "-", intent.lower()).strip("-")
+    return words if len(words) <= 60 else (words[:61].rsplit("-", 1)[0] or words[:60]).strip("-")
+
+
+def load(path: Path) -> object:
+    """Read one proposal; broken JSON is a problem of the author, not a crash."""
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+        raise Problem(f"invalid JSON: {exc}") from exc
+
+
+def proposals(folder: Path) -> list[Path]:
+    """The files of a folder; .gitkeep only keeps an empty folder in git."""
+    return sorted(path for path in folder.glob("*") if path.name != ".gitkeep")
+
+
+def validate() -> tuple[list[str], list[dict], list[dict]]:
+    """Check every proposal. Returns (problems, repositories, fusions)."""
+    problems: list[str] = []
+    repos: list[dict] = []
+    fusions: list[dict] = []
+    known = {repo.lower() for _, repo, _ in seed_rows()}
+    for path in proposals(REPOS):
+        try:
+            data = check_repo(load(path))
+            if path.name != repo_file(data["repo"]):
+                raise Problem(f"the file must be named {repo_file(data['repo'])}")
+            if data["repo"].lower() in known:
+                raise Problem(f"{data['repo']} is already in the catalog")
+            known.add(data["repo"].lower())
+            repos.append(data)
+        except Problem as exc:
+            problems.append(f"{path.relative_to(ROOT)}: {exc}")
+    pairs: set[frozenset[str]] = set()
+    for path in proposals(FUSIONS):
+        try:
+            data = check_fusion(load(path))
+            if path.suffix != ".json" or not SLUG_RE.fullmatch(path.stem):
+                raise Problem("the file name must look like my-fusion.json")
+            for repo in data["repos"]:
+                if repo.lower() not in known:
+                    raise Problem(f"{repo} is not in the catalog: propose it in the same pull request")
+            pair = frozenset(repo.lower() for repo in data["repos"])
+            if pair in pairs:
+                raise Problem("this pair already has a fusion: improve that file instead")
+            pairs.add(pair)
+            fusions.append(data)
+        except Problem as exc:
+            problems.append(f"{path.relative_to(ROOT)}: {exc}")
+    return problems, repos, fusions
+
+
+def check_online(repo: str) -> str | None:
+    """Ask GitHub about one repository. Returns the problem, or None."""
+    headers = {"Accept": "application/vnd.github+json", "User-Agent": "repository-best-contrib"}
+    if os.environ.get("GITHUB_TOKEN"):
+        headers["Authorization"] = "Bearer " + os.environ["GITHUB_TOKEN"]
+    request = urllib.request.Request(f"https://api.github.com/repos/{repo}", headers=headers)
+    try:
+        with urllib.request.urlopen(request, timeout=20) as response:
+            payload = json.load(response)
+    except urllib.error.HTTPError as exc:
+        return "does not exist or is private" if exc.code == 404 else f"GitHub answered HTTP {exc.code}"
+    except (urllib.error.URLError, TimeoutError) as exc:
+        return f"could not reach GitHub: {exc}"
+    if payload["full_name"].lower() != repo.lower():
+        return f"was renamed: use {payload['full_name']}"
+    if payload.get("archived"):
+        return "is archived, nobody maintains it"
+    if not payload.get("license"):
+        return "has no licence, so it is not open source"
+    return None
+
+
+def write(path: Path, data: dict) -> Path:
+    """Write a new proposal; an existing file is never overwritten."""
+    if path.exists():
+        raise Problem(f"{path.relative_to(ROOT)} already exists")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"wrote {path.relative_to(ROOT)}")
+    return path
+
+
+def add_repo(repo: str, category: str, replaces: str) -> Path:
+    """Create the file of a repository proposal."""
+    data = check_repo({"repo": repo, "category": category, "replaces": replaces})
+    if repo.lower() in {row[1].lower() for row in seed_rows()}:
+        raise Problem(f"{repo} is already in the catalog")
+    return write(REPOS / repo_file(repo), data)
+
+
+def add_fusion(intent: str, repos: list[str], how: str, status: str, proof: str) -> Path:
+    """Create the file of a fusion proposal."""
+    data = {"intent": intent, "repos": repos, "how": how, "status": status}
+    if proof:
+        data["proof"] = proof
+    check_fusion(data)
+    if not slug(intent):
+        raise Problem('"intent" needs at least one plain letter or number')
+    return write(FUSIONS / f"{slug(intent)}.json", data)
+
+
+def from_issue(body: str) -> Path:
+    """Turn the body of a GitHub issue form into a proposal file.
+
+    The body is untrusted text: it is only ever parsed and validated here.
+    """
+    fields: dict[str, str] = {}
+    for block in re.split(r"^### ", body.replace("\r\n", "\n"), flags=re.M)[1:]:
+        label, _, value = block.partition("\n")
+        value = " ".join(value.split())
+        fields[label.strip().lower()] = "" if value == "_No response_" else value
+
+    def repository(label: str) -> str:
+        value = re.sub(r"^(https?://)?(www\.)?github\.com/", "", fields.get(label, ""))
+        return value.strip("/").removesuffix(".git")
+
+    if "intent" in fields:
+        pair = [repository("first repository"), repository("second repository")]
+        proof = fields.get("proof", "")
+        return add_fusion(fields["intent"], pair, fields.get("how they connect", ""),
+                          "working" if proof else "idea", proof)
+    if "repository" in fields:
+        return add_repo(repository("repository"), fields.get("category", "").lower(), fields.get("replaces", ""))
+    raise Problem("this issue does not come from one of the forms")
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    commands = parser.add_subparsers(dest="command", required=True)
+    one = commands.add_parser("add-repo", help="propose a repository")
+    one.add_argument("repo", help="owner/name on GitHub")
+    one.add_argument("--category", required=True, help=", ".join(sorted({row[0] for row in seed_rows()})))
+    one.add_argument("--replaces", required=True, help="the commercial product it replaces")
+    two = commands.add_parser("add-fusion", help="propose a fusion of two repositories")
+    two.add_argument("--intent", required=True, help="what somebody would search for")
+    two.add_argument("--repos", required=True, nargs=2, metavar="OWNER/NAME")
+    two.add_argument("--how", required=True, help="how the two connect")
+    two.add_argument("--status", choices=STATUSES, default="idea")
+    two.add_argument("--proof", default="", help="https link, required when the status is working")
+    three = commands.add_parser("validate", help="check every proposal")
+    three.add_argument("--online", action="store_true", help="also ask GitHub about each proposed repository")
+    commands.add_parser("from-issue", help="CI: read the ISSUE_BODY variable")
+    args = parser.parse_args(argv)
+    try:
+        if args.command == "add-repo":
+            add_repo(args.repo, args.category, args.replaces)
+        elif args.command == "add-fusion":
+            add_fusion(args.intent, args.repos, args.how, args.status, args.proof)
+        elif args.command == "from-issue":
+            from_issue(os.environ.get("ISSUE_BODY", ""))
+    except Problem as exc:
+        print(f"FAIL: {exc}", file=sys.stderr)
+        return 1
+    problems, repos, fusions = validate()
+    if getattr(args, "online", False):
+        for data in repos:
+            problem = check_online(data["repo"])
+            if problem:
+                problems.append(f"{data['repo']} {problem}")
+    for problem in problems:
+        print(f"FAIL: {problem}", file=sys.stderr)
+    if not problems:
+        print(f"ok: {len(repos)} proposed repositories, {len(fusions)} fusions")
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

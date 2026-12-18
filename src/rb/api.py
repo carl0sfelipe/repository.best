@@ -12,6 +12,7 @@ from typing import Any
 from fastapi import FastAPI, HTTPException, Query
 from mcp.server.transport_security import TransportSecuritySettings
 
+from .fusions import load_fusions
 from .mcp_server import (
     close_wall,
     create_mcp_server,
@@ -20,6 +21,7 @@ from .mcp_server import (
     reset_wall,
     search,
 )
+from .site import register_site
 
 # Hosts the MCP transport accepts. "testserver" is the host the FastAPI
 # TestClient sends; "localhost" and "127.0.0.1" serve a local run. The list
@@ -45,8 +47,9 @@ def create_app() -> FastAPI:
       GET /api/search?q=...
       GET /api/repos/{owner}/{name}
       GET /api/unanswered
+      GET /api/fusions
 
-    It also mounts the MCP server at /mcp.
+    It also mounts the MCP server at /mcp and the pages of the site.
     """
     catalog = load_catalog()
     # The thresholds are loaded here so that a missing or broken calibration
@@ -129,4 +132,10 @@ def create_app() -> FastAPI:
             for entry in wall.list_all(limit=limit)
         ]
 
+    @app.get("/api/fusions")
+    def fusions() -> list[dict[str, Any]]:
+        """The fusions the community proposed, one pair of repositories each."""
+        return load_fusions()
+
+    register_site(app)
     return app
