@@ -50,3 +50,22 @@ mailing	maildev/maildev	Mailchimp
 design	excalidraw/excalidraw	Figma
 design	penpot/penpot	Figma
 design	tldraw/tldraw	Figma
+scraping	browser-use/browser-use	Browserbase
+ai-models	unslothai/unsloth	OpenAI
+ai-models	datalab-to/indra	Amazon Textract
+gamedev-3d	ahujasid/mcp-for-blender	Spline
+video	motion-canvas/motion-canvas	After Effects
+video	remotion-dev/remotion	After Effects
+gamedev-3d	jrouwe/JoltPhysics	Havok
+gamedev-3d	danielwh2/ply2d	Unity
+gamedev-3d	ngspades/atyha	PlayFab
+gamedev-3d	SifuInTheShell/Effigy	Meshy
+gamedev-3d	yunfanye/openhouse-3d	Matterport
+design	dickwu/apple-design-skill	Sketch
+agents	soaresfellipe/myagents	Claude Code
+agents	cloudflare/security-audit-skill	Snyk
+infra	mohankumarpaluru/oracle-freetier-instance-creation	AWS
+ai-inference	Niko1221/Strata	Groq
+ai-inference	syv-ai/HyperQwen	Fireworks
+infra	Zagitta/gpu-unlock	Lambda
+ai-inference	cobanov/PS5LM	OpenAI

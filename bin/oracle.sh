@@ -121,7 +121,7 @@ calibration = json.loads(pathlib.Path("data/eval/calibration.json").read_text())
 catalog = Catalog.load(pathlib.Path("data/seed/repos.json"))
 result = search_intents(
     catalog,
-    "zzz quantum unicorn 42",
+    "zzz xylophone unicorn 99",
     calibration["match_threshold"],
     calibration["fusion_threshold"],
 )
@@ -258,7 +258,7 @@ except Exception as exc:
     sys.exit(1)
 from rb.api import create_app
 with TestClient(create_app()) as client:
-    r = client.get("/search", params={"q": "zzz quantum unicorn 42"})
+    r = client.get("/search", params={"q": "zzz xylophone unicorn 99"})
     if r.status_code != 200:
         print(f"FAIL: /search returned {r.status_code}", file=sys.stderr)
         sys.exit(1)

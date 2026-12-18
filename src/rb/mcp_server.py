@@ -14,6 +14,7 @@ from typing import Any
 from mcp.server.mcpserver import MCPServer
 
 from .catalog import Catalog
+from .i18n import category_label
 from .search import search_intents
 from .verdict import SearchResult
 from .wall import AnswerWall, default_db_path
@@ -96,8 +97,13 @@ def reset_wall() -> AnswerWall:
 
 
 def candidate_to_dict(candidate: Any) -> dict[str, Any]:
-    """One candidate as a plain JSON-serializable dict."""
-    return {
+    """One candidate as a plain JSON-serializable dict.
+
+    Provenance fields and the translated category label are included only
+    when the repository has them, so a candidate from the original catalog
+    keeps the same shape.
+    """
+    payload: dict[str, Any] = {
         "full_name": candidate.full_name,
         "category": candidate.category,
         "saas_replaced": candidate.saas_replaced,
@@ -109,6 +115,14 @@ def candidate_to_dict(candidate: Any) -> dict[str, Any]:
         "score": candidate.score,
         "matched_terms": list(candidate.matched_terms),
     }
+    label = category_label(str(getattr(candidate, "category", "") or ""))
+    if label and label != candidate.category:
+        payload["category_label"] = label
+    for key in ("origem", "data_catalogacao", "status_ativo", "descricao_curta", "post_url"):
+        value = getattr(candidate, key, "")
+        if value:
+            payload[key] = value
+    return payload
 
 
 def result_to_dict(result: SearchResult) -> dict[str, Any]:

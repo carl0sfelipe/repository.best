@@ -44,6 +44,26 @@
     {"q": "open source payroll software with country tax rules", "expect": "GAP", "category": null},
     {"q": "alternative to adobe creative suite for photo editing", "expect": "GAP", "category": null},
     {"q": "self hosted learning management system with video lessons", "expect": "GAP", "category": null},
-    {"q": "open source invoice generator with tax and vat", "expect": "GAP", "category": null}
+    {"q": "open source invoice generator with tax and vat", "expect": "GAP", "category": null},
+
+    {"q": "stealth browser infrastructure for ai agents", "expect": "MATCH", "category": "scraping"},
+    {"q": "fine tune an llm locally from a gguf", "expect": "MATCH", "category": "ai-models"},
+    {"q": "ocr model that reads pdfs on cpu faster than tesseract", "expect": "MATCH", "category": "ai-models"},
+    {"q": "control blender with an llm", "expect": "MATCH", "category": "gamedev-3d"},
+    {"q": "programmatic video in react", "expect": "MATCH", "category": "video"},
+    {"q": "animation library to visualize ideas with code", "expect": "MATCH", "category": "video"},
+    {"q": "rigid body physics engine for games", "expect": "MATCH", "category": "gamedev-3d"},
+    {"q": "pixel art sprite stacking game engine", "expect": "MATCH", "category": "gamedev-3d"},
+    {"q": "multiplayer room codes with webrtc", "expect": "MATCH", "category": "gamedev-3d"},
+    {"q": "generate 3d characters locally for games", "expect": "MATCH", "category": "gamedev-3d"},
+    {"q": "turn listing photos into a 3d house", "expect": "MATCH", "category": "gamedev-3d"},
+    {"q": "apple hig design review for flutter", "expect": "MATCH", "category": "design"},
+    {"q": "security audit skill for a coding agent", "expect": "MATCH", "category": "agents"},
+    {"q": "create an oracle cloud free tier instance", "expect": "MATCH", "category": "infra"},
+    {"q": "run big ai models on consumer hardware", "expect": "MATCH", "category": "ai-inference"},
+    {"q": "serve qwen on a single 24gb gpu with vllm", "expect": "MATCH", "category": "ai-inference"},
+    {"q": "unlock geforce tensor cores for inference", "expect": "MATCH", "category": "infra"},
+    {"q": "run gguf models on a jailbroken ps5", "expect": "MATCH", "category": "ai-inference"},
+    {"q": "orchestrator harness for spec code qa review", "expect": "MATCH", "category": "agents"}
   ]
 }

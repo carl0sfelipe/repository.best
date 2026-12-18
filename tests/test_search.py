@@ -27,7 +27,7 @@ def thresholds() -> tuple[float, float]:
 
 
 def test_catalog_loads_the_real_seed(catalog: Catalog) -> None:
-    assert len(catalog.repos) == 51
+    assert len(catalog.repos) == 70
     assert catalog.fetched_at == "2026-11-18T04:57:10+00:00"
 
 
@@ -120,7 +120,7 @@ def test_search_returns_no_candidate_when_nothing_matches(catalog: Catalog, thre
     0.000.
     """
     match_threshold, fusion_threshold = thresholds
-    result = search_intents(catalog, "zzz quantum unicorn 42", match_threshold, fusion_threshold)
+    result = search_intents(catalog, "zzz xylophone unicorn 99", match_threshold, fusion_threshold)
 
     assert result.verdict == "GAP"
     assert result.candidates == ()
@@ -154,4 +154,90 @@ def test_search_is_deterministic(catalog: Catalog, thresholds: tuple[float, floa
 
 def test_labeled_queries_are_present() -> None:
     payload = json.loads(LABELED_PATH.read_text(encoding="utf-8"))
-    assert len(payload["rows"]) == 40
+    assert len(payload["rows"]) == 59
+
+
+BOOKMARKS = {
+    "browser-use/browser-use",
+    "unslothai/unsloth",
+    "datalab-to/indra",
+    "ahujasid/mcp-for-blender",
+    "motion-canvas/motion-canvas",
+    "remotion-dev/remotion",
+    "jrouwe/JoltPhysics",
+    "danielwh2/ply2d",
+    "ngspades/atyha",
+    "SifuInTheShell/Effigy",
+    "yunfanye/openhouse-3d",
+    "dickwu/apple-design-skill",
+    "soaresfellipe/myagents",
+    "cloudflare/security-audit-skill",
+    "mohankumarpaluru/oracle-freetier-instance-creation",
+    "Niko1221/Strata",
+    "syv-ai/HyperQwen",
+    "Zagitta/gpu-unlock",
+    "cobanov/PS5LM",
+}
+
+
+def test_bookmark_imports_keep_github_metadata_and_provenance(catalog: Catalog) -> None:
+    """The nineteen bookmark repositories carry real GitHub fields plus the
+    cataloguing metadata, and the original fifty-one stay untouched."""
+    by_name = {repo["full_name"]: repo for repo in catalog.repos}
+    assert BOOKMARKS <= set(by_name)
+    assert len(catalog.repos) == len(by_name)
+    originals = [repo for repo in catalog.repos if repo["full_name"] not in BOOKMARKS]
+    assert len(originals) == 51
+    assert all("origem" not in repo for repo in originals)
+    for name in BOOKMARKS:
+        repo = by_name[name]
+        assert repo["origem"] == "bookmark-x"
+        assert repo["data_catalogacao"] == "2026-12-18"
+        assert repo["status_ativo"] == "ativo"
+        assert repo["archived"] is False
+        assert repo["descricao_curta"]
+        assert str(repo["post_url"]).startswith("https://x.com/i/status/")
+        assert repo["html_url"] == f"https://github.com/{repo['full_name']}"
+        assert isinstance(repo["stars"], int) and repo["stars"] >= 0
+        assert isinstance(repo["forks"], int)
+        assert isinstance(repo["open_issues"], int)
+        assert repo["pushed_at"] and repo["created_at"]
+        assert isinstance(repo["topics"], list)
+        assert repo["default_branch"]
+        assert repo["category"] and repo["saas_replaced"]
+        assert "description" in repo
+
+
+def test_new_category_labels_follow_the_language() -> None:
+    from rb.i18n import category_label, set_language
+
+    set_language("pt")
+    try:
+        assert category_label("ai-inference") == "Inferência de IA"
+        assert category_label("ai-models") == "Modelos de IA"
+        assert category_label("gamedev-3d") == "Game dev e 3D"
+        assert category_label("infra") == "Infraestrutura"
+        assert category_label("observability") == "observability"
+        set_language("en")
+        assert category_label("ai-inference") == "AI inference"
+        assert category_label("infra") == "Infrastructure"
+    finally:
+        set_language("pt")
+
+
+def test_a_bookmark_intent_matches_the_imported_repository(
+    catalog: Catalog, thresholds: tuple[float, float]
+) -> None:
+    match_threshold, fusion_threshold = thresholds
+    result = search_intents(
+        catalog,
+        "stealth browser infrastructure for ai agents",
+        match_threshold,
+        fusion_threshold,
+    )
+
+    assert result.verdict == "MATCH"
+    assert result.primary is not None
+    assert result.primary.full_name == "browser-use/browser-use"
+    assert result.primary.origem == "bookmark-x"
+    assert result.primary.status_ativo == "ativo"

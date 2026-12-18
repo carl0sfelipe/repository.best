@@ -1,0 +1,138 @@
+{
+  "source": "Bookmarks do X de @Carl0sFelipe catalogados em 2026-12-18. Campos que a API do GitHub não fornece; bin/fetch-seed-metadata.py reaplica este arquivo.",
+  "repos": {
+    "browser-use/browser-use": {
+      "origem": "bookmark-x",
+      "data_catalogacao": "2026-12-18",
+      "status_ativo": "ativo",
+      "descricao_curta": "Infraestrutura open source para agentes IA que navegam a web em modo stealth e atravessam bot walls.",
+      "post_url": "https://x.com/i/status/2100411066966749359"
+    },
+    "unslothai/unsloth": {
+      "origem": "bookmark-x",
+      "data_catalogacao": "2026-12-18",
+      "status_ativo": "ativo",
+      "descricao_curta": "Framework open source de treino e inferência local de LLMs que faz fine-tuning direto em arquivos GGUF, com suporte a MLX, Qwen, DeepSeek e Gemma.",
+      "post_url": "https://x.com/i/status/2133223126305493278"
+    },
+    "datalab-to/indra": {
+      "origem": "bookmark-x",
+      "data_catalogacao": "2026-12-18",
+      "status_ativo": "ativo",
+      "descricao_curta": "Pipeline de leitura de documentos (OCR, layout e tabelas) com cerca de 1 milhão de parâmetros, rodando em CPU ou no navegador, bem mais rápido que o Tesseract.",
+      "post_url": "https://x.com/i/status/2133419415186325977"
+    },
+    "ahujasid/mcp-for-blender": {
+      "origem": "bookmark-x",
+      "data_catalogacao": "2026-12-18",
+      "status_ativo": "ativo",
+      "descricao_curta": "Plugin comunitário para controlar o Blender 3D com qualquer LLM, via MCP.",
+      "post_url": "https://x.com/i/status/2133588088622317890"
+    },
+    "motion-canvas/motion-canvas": {
+      "origem": "bookmark-x",
+      "data_catalogacao": "2026-12-18",
+      "status_ativo": "ativo",
+      "descricao_curta": "Biblioteca open source de animação programática para visualizar ideias em código.",
+      "post_url": "https://x.com/i/status/2133673100277670322"
+    },
+    "remotion-dev/remotion": {
+      "origem": "bookmark-x",
+      "data_catalogacao": "2026-12-18",
+      "status_ativo": "ativo",
+      "descricao_curta": "Biblioteca open source para gerar vídeos programaticamente com React.",
+      "post_url": "https://x.com/i/status/2132726287588548924"
+    },
+    "jrouwe/JoltPhysics": {
+      "origem": "bookmark-x",
+      "data_catalogacao": "2026-12-18",
+      "status_ativo": "ativo",
+      "descricao_curta": "Biblioteca C++ de física de corpos rígidos e detecção de colisão para jogos e VR, usada em produções AAA.",
+      "post_url": "https://x.com/i/status/2124998123210891290"
+    },
+    "danielwh2/ply2d": {
+      "origem": "bookmark-x",
+      "data_catalogacao": "2026-12-18",
+      "status_ativo": "ativo",
+      "descricao_curta": "Engine 2.5D de pixel art por sprite stacking sem WebGL, com importadores de modelos, componentes React, adaptadores de engine e skill para agentes de código.",
+      "post_url": "https://x.com/i/status/2133709259326279716"
+    },
+    "ngspades/atyha": {
+      "origem": "bookmark-x",
+      "data_catalogacao": "2026-12-18",
+      "status_ativo": "ativo",
+      "descricao_curta": "Biblioteca de salas multiplayer por código curto, serverless, usando WebRTC com sinalização via relays Nostr. Suporta TypeScript, C, Go, C#/Unity e Godot.",
+      "post_url": "https://x.com/i/status/2131379754611941636"
+    },
+    "SifuInTheShell/Effigy": {
+      "origem": "bookmark-x",
+      "data_catalogacao": "2026-12-18",
+      "status_ativo": "ativo",
+      "descricao_curta": "Pipeline local e offline para gerar personagens 3D prontos para jogos, da geração à animação e à exportação, a partir de imagem ou texto.",
+      "post_url": "https://x.com/i/status/2117507626766680319"
+    },
+    "yunfanye/openhouse-3d": {
+      "origem": "bookmark-x",
+      "data_catalogacao": "2026-12-18",
+      "status_ativo": "ativo",
+      "descricao_curta": "Pipeline open source que transforma fotos de anúncios imobiliários em modelos 3D de casas no Blender e gera vídeos de walkthrough com staging virtual.",
+      "post_url": "https://x.com/i/status/2121566317744443893"
+    },
+    "dickwu/apple-design-skill": {
+      "origem": "bookmark-x",
+      "data_catalogacao": "2026-12-18",
+      "status_ativo": "ativo",
+      "descricao_curta": "Skill para Claude Code, Cursor e Codex que revisa UI/UX multiplataforma (SwiftUI, Flutter, Tauri, Electron, React Native) segundo as diretrizes Apple HIG.",
+      "post_url": "https://x.com/i/status/2128195338184098038"
+    },
+    "soaresfellipe/myagents": {
+      "origem": "bookmark-x",
+      "data_catalogacao": "2026-12-18",
+      "status_ativo": "ativo",
+      "descricao_curta": "Agente orquestrador de engenharia para qualquer harness, coordenando subagentes de SPEC, Code e QA, com um comando de code-review em rodadas.",
+      "post_url": "https://x.com/i/status/2126127617644417525"
+    },
+    "cloudflare/security-audit-skill": {
+      "origem": "bookmark-x",
+      "data_catalogacao": "2026-12-18",
+      "status_ativo": "ativo",
+      "descricao_curta": "Skill da Cloudflare para auditorias de segurança em várias fases, com achados verificados e legíveis por máquina, compatível com qualquer harness de agente.",
+      "post_url": "https://x.com/i/status/2112973191157252103"
+    },
+    "mohankumarpaluru/oracle-freetier-instance-creation": {
+      "origem": "bookmark-x",
+      "data_catalogacao": "2026-12-18",
+      "status_ativo": "ativo",
+      "descricao_curta": "Script em Python que tenta periodicamente criar instâncias Always Free na Oracle Cloud quando não há capacidade.",
+      "post_url": "https://x.com/i/status/2123554284927082604"
+    },
+    "Niko1221/Strata": {
+      "origem": "bookmark-x",
+      "data_catalogacao": "2026-12-18",
+      "status_ativo": "ativo",
+      "descricao_curta": "Engine open source de inferência, com instalação simples, para rodar modelos grandes em hardware doméstico no Windows, Linux e Mac.",
+      "post_url": "https://x.com/i/status/2120204587093344460"
+    },
+    "syv-ai/HyperQwen": {
+      "origem": "bookmark-x",
+      "data_catalogacao": "2026-12-18",
+      "status_ativo": "ativo",
+      "descricao_curta": "Stack com Docker e vLLM para servir modelos Qwen grandes em uma única GPU de 24 GB, com alto throughput e contexto longo.",
+      "post_url": "https://x.com/i/status/2115255371614826884"
+    },
+    "Zagitta/gpu-unlock": {
+      "origem": "bookmark-x",
+      "data_catalogacao": "2026-12-18",
+      "status_ativo": "ativo",
+      "descricao_curta": "Módulo de kernel Linux que remove o limite de instruções FP16, BF16 e TF32 em GPUs GeForce das séries 20, 30 e 40, aumentando o throughput de inferência.",
+      "post_url": "https://x.com/i/status/2113840242491047978"
+    },
+    "cobanov/PS5LM": {
+      "origem": "bookmark-x",
+      "data_catalogacao": "2026-12-18",
+      "status_ativo": "ativo",
+      "descricao_curta": "Port do llama.cpp para rodar modelos GGUF nativamente em um PlayStation 5 com jailbreak.",
+      "post_url": "https://x.com/i/status/2110503258997346342"
+    }
+  }
+}

@@ -191,7 +191,48 @@ EN: dict[str, str] = {
     "Marque dois candidatos para comparar a maturidade deles lado a lado.":
         "Mark two candidates to compare their maturity side by side.",
     "Comparar os marcados": "Compare the marked ones",
+    # --- categories added with the bookmark catalog -----------------------
+    "Inferência de IA": "AI inference",
+    "Modelos de IA": "AI models",
+    "Game dev e 3D": "Game dev and 3D",
+    "Infraestrutura": "Infrastructure",
+    # --- provenance of a catalogued repository ----------------------------
+    "Bookmark X": "X bookmark",
+    "Origem": "Source",
+    "Status": "Status",
+    "ativo": "active",
+    "arquivado": "archived",
+    "inativo": "inactive",
+    "Catalogação": "Catalogued",
+    "Catalogado em {date}": "Catalogued on {date}",
+    "Resumo": "Summary",
+    "Post no X": "Post on X",
 }
+
+
+# Labels of the categories that are not already a word of the page.
+# The slug stays the key of the data (search, filters, MCP). The label
+# is what the reader sees. A category without an entry keeps its slug,
+# which is how the original thirteen categories are shown.
+CATEGORY_LABELS: dict[str, str] = {
+    "ai-inference": "Inferência de IA",
+    "ai-models": "Modelos de IA",
+    "gamedev-3d": "Game dev e 3D",
+    "infra": "Infraestrutura",
+}
+
+
+def category_label(slug: str) -> str:
+    """The name of a category in the language of the reader.
+
+    Unknown slugs pass through unchanged: the original categories are
+    their own label, and a new slug without a translation stays visible
+    instead of disappearing.
+    """
+    text = CATEGORY_LABELS.get(str(slug or ""))
+    if not text:
+        return str(slug or "")
+    return t(text)
 
 
 def t(text: str, **fields: Any) -> str:

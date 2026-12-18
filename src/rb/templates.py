@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING, Any, Mapping, Sequence
 from urllib.parse import quote
 
 from . import bestmodel, model_widget
+from .i18n import category_label, t
 
 if TYPE_CHECKING:  # pragma: no cover - imported for the type checkers only.
     from .verdict import SearchResult
@@ -247,9 +248,11 @@ section { margin: 0 0 2.75rem; }
 .badge--state[data-state="abandonado"], .badge--state[data-state="inativo"] {
   color: var(--danger); background: var(--danger-soft);
 }
-.badge--state[data-state="movimento baixo"], .badge--state[data-state="sem release recente"] {
+.badge--state[data-state="movimento baixo"], .badge--state[data-state="sem release recente"],
+.badge--state[data-state="arquivado"] {
   color: var(--warn); background: var(--warn-soft);
 }
+.badge--origin { color: var(--muted); background: transparent; font-weight: 650; }
 .badge--ok { color: var(--ok); background: var(--ok-soft); border-color: transparent; }
 .badge--warn { color: var(--warn); background: var(--warn-soft); border-color: transparent; }
 .badge--danger { color: var(--danger); background: var(--danger-soft); border-color: transparent; }
@@ -720,6 +723,53 @@ def _date_br(value: object) -> str:
     return text
 
 
+_STATUS = {"ativo", "arquivado", "inativo"}
+
+
+def _field(item: Any, key: str) -> str:
+    """One optional field of a repository or of a scored candidate."""
+    if isinstance(item, Mapping):
+        return str(item.get(key) or "")
+    return str(getattr(item, key, "") or "")
+
+
+def _catalog_badges(item: Any) -> str:
+    """The discreet provenance of a repository catalogued from a bookmark.
+
+    Empty when the repository has none of these fields, so the cards of
+    the original catalog stay as they were.
+    """
+    parts: list[str] = []
+    if _field(item, "origem") == "bookmark-x":
+        parts.append(
+            f'<span class="badge badge--origin">{_escape(t("Bookmark X"))}</span>'
+        )
+    status = _field(item, "status_ativo")
+    if status in _STATUS:
+        parts.append(
+            f'<span class="badge badge--state" data-state="{_escape(status)}">'
+            f"{_escape(t(status))}</span>"
+        )
+    when = _field(item, "data_catalogacao")
+    if when:
+        parts.append(
+            "<span class=\"badge\">"
+            + _escape(t("Catalogado em {date}", date=_date_br(when)))
+            + "</span>"
+        )
+    return "".join(parts)
+
+
+def _category_badge(slug: str, *, only_labeled: bool = False) -> str:
+    """The category chip. Unlabeled slugs can be omitted."""
+    label = category_label(slug)
+    if only_labeled and label == slug:
+        return ""
+    if not label:
+        return ""
+    return f'<span class="badge badge--cat">{_escape(label)}</span>'
+
+
 def _repo_path(full_name: str) -> str:
     """The site path of a repository, from its full name."""
     return "/repos/" + "/".join(_escape(part) for part in str(full_name).split("/"))
@@ -858,7 +908,7 @@ def render_home(
             '<h3 style="margin:0 0 .15rem">%s</h3>'
             '<p class="muted small" style="margin:0">%s repositórios</p>'
             "</a>"
-            % (_escape(name), _escape(name), _escape(count))
+            % (_escape(name), _escape(category_label(name)), _escape(count))
         )
 
     examples = "".join(
@@ -978,7 +1028,8 @@ def _candidate_card(candidate: Any, summary: Mapping[str, Any] | None = None) ->
         f'<a class="name" href="{_repo_path(full_name)}">'
         f'{_escape(full_name)}</a>'
         '<div class="meta">'
-        f'<span class="badge badge--cat">{_escape(getattr(candidate, "category", ""))}</span>'
+        f'{_category_badge(str(getattr(candidate, "category", "") or ""))}'
+        f'{_catalog_badges(candidate)}'
         f'<span class="badge">{_escape(license_text)}</span>'
         f'<span class="badge">{_escape(_thousands(getattr(candidate, "stars", 0)))} estrelas</span>'
         "</div>"
@@ -2521,11 +2572,38 @@ def render_repo(
             pushed_raw = str(panel.get("pushed_at"))
             pushed_text = str(panel.get("pushed_label") or _date_br(pushed_raw))
 
+    extra_rows = []
+    if _field(repo, "origem") == "bookmark-x":
+        extra_rows.append(
+            f"<dt>{_escape(t('Origem'))}</dt><dd>{_escape(t('Bookmark X'))}</dd>"
+        )
+    status = _field(repo, "status_ativo")
+    if status in _STATUS:
+        extra_rows.append(
+            f"<dt>{_escape(t('Status'))}</dt><dd>{_escape(t(status))}</dd>"
+        )
+    catalogued = _field(repo, "data_catalogacao")
+    if catalogued:
+        extra_rows.append(
+            f"<dt>{_escape(t('Catalogação'))}</dt>"
+            f"<dd>{_escape(_date_br(catalogued))}</dd>"
+        )
+    summary = _field(repo, "descricao_curta")
+    if summary:
+        extra_rows.append(
+            f"<dt>{_escape(t('Resumo'))}</dt><dd>{_escape(summary)}</dd>"
+        )
+    post_url = _field(repo, "post_url")
+    if post_url:
+        extra_rows.append(
+            f"<dt>{_escape(t('Post no X'))}</dt>"
+            f'<dd><a href="{_escape(post_url)}">{_escape(t("Post no X"))}</a></dd>'
+        )
     ficha = (
         '<div class="card">'
         "<h3>Ficha do repositório</h3>"
         '<dl class="meta">'
-        f"<dt>Categoria</dt><dd>{_escape(repo.get('category') or '')}</dd>"
+        f"<dt>Categoria</dt><dd>{_escape(category_label(str(repo.get('category') or '')))}</dd>"
         f"<dt>Substitui</dt><dd>{_escape(repo.get('saas_replaced') or '')}</dd>"
         f"<dt>Estrelas</dt><dd>{_escape(stars_text)}</dd>"
         f"<dt>Licença</dt><dd>{_escape(license_text)}</dd>"
@@ -2533,6 +2611,7 @@ def render_repo(
         f"{_escape(pushed_text)}</span></dd>"
         f"<dt>Tópicos</dt><dd>{_escape(topics_text) if topics_text else 'sem dado'}</dd>"
         f"<dt>Código</dt><dd>{source_link}</dd>"
+        f"{''.join(extra_rows)}"
         "</dl>"
         "</div>"
     )
@@ -2551,7 +2630,8 @@ def render_repo(
 {title_html}
 <p class="lead">{_escape(repo.get("description") or "")}</p>
 <div class="meta" style="display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.75rem">
-<span class="badge badge--cat">{_escape(repo.get("category") or "")}</span>
+{_category_badge(str(repo.get("category") or ""))}
+{_catalog_badges(repo)}
 <span class="badge">substitui {_escape(repo.get("saas_replaced") or "")}</span>
 <span class="badge">{_escape(stars_text)} estrelas</span>
 <span class="badge">{_escape(license_text)}</span>
@@ -2682,6 +2762,8 @@ def render_compare(
             f'<p class="small muted">{_escape(repo.get("description") or "")}</p>'
             '<div class="meta" style="display:flex;gap:.35rem;flex-wrap:wrap;'
             'margin-top:.6rem">'
+            f'{_category_badge(str(repo.get("category") or ""), only_labeled=True)}'
+            f'{_catalog_badges(repo)}'
             f'<span class="badge">{_thousands(panel.get("stars") or 0)} estrelas</span>'
             f'<span class="state-pill" data-state="{_escape(state.get("label"))}">'
             f'{_escape(state.get("label"))}</span>'
