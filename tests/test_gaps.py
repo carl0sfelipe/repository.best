@@ -93,3 +93,9 @@ def test_the_notes_only_name_projects_of_the_catalog():
     seed = {repo["full_name"] for repo in json.loads((REPOSITORY_ROOT / "data/seed/repos.json").read_text())["repos"]}
     notes = json.loads((REPOSITORY_ROOT / "data/seed/notes.json").read_text())
     assert set(notes) <= seed and all(set(note) <= {"license_spdx", "summary_pt", "summary_en"} for note in notes.values())
+
+
+def test_a_known_need_is_one_job_in_the_two_languages(site):
+    for query in JOURNEY.values():
+        site.get("/search", params={"q": query})
+    assert [(job["words"], job["times"]) for job in get_suggestions().gaps()] == [("sell digital products", 2)]

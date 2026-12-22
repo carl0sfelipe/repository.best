@@ -267,8 +267,9 @@ class Suggestions:
 
     def miss(self, wanted: str, words: str = "") -> bool:
         """Ask the worker to look for a request. The same words in another
-        order are the same job. True when the job is new."""
-        slug = "-".join(sorted(distinctive(wanted)))[:200]
+        order are the same job, and so is a need we know, in any language.
+        True when the job is new."""
+        slug = "-".join(sorted(distinctive(words or wanted)))[:200]
         if not slug or not is_public(wanted):
             return False
         with self._write() as db:

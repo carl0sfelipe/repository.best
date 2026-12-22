@@ -118,7 +118,8 @@ class Worker:
     def look(self, gap: dict[str, Any]) -> int:
         """Search GitHub for one request, and queue what looks alive. The
         words are of the model: what a visitor typed does not leave the site."""
-        words = [gap["words"]] if gap["words"] else triage.words_for(self.store, gap["wanted"])
+        ours = gap["words"] if not gap["tries"] else ""
+        words = [ours] if ours else triage.words_for(self.store, gap["wanted"])
         known = {str(one["full_name"]).lower() for one in self.catalog()}
         since = (datetime.now(timezone.utc) - timedelta(days=GAP_DAYS)).date().isoformat()
         names: list[str] = []
@@ -129,6 +130,10 @@ class Worker:
             names += [item["full_name"] for item in answer.json().get("items", [])
                       if item.get("license") and item["full_name"].lower() not in known and not self.store.get(item["full_name"])]
         chosen = list(dict.fromkeys(names))[:GAP_CANDIDATES]
+        if ours and not chosen:
+            # Our words found nobody: the next try is with words of the model.
+            self.store.looked(gap["slug"], reason="nada com as nossas palavras", again=True)
+            return 0
         self.store.add(chosen, "", trusted=True, origin=queue.MACHINE, wanted=gap["wanted"])
         self.store.looked(gap["slug"], len(chosen), "" if words else "não é um pedido de software")
         return len(chosen)
