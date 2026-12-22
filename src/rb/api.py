@@ -89,7 +89,7 @@ def create_app() -> FastAPI:
         """The state of the service."""
         return {
             "status": "ok",
-            "repos": len(catalog.repos),
+            "repos": len(load_catalog().repos),
             "fetched_at": catalog.fetched_at,
             # What the owner turned on, for the dashboard of the owner.
             "assistant": assistant is not None,
@@ -117,7 +117,7 @@ def create_app() -> FastAPI:
     def repository_detail(owner: str, name: str) -> dict[str, Any]:
         """The detail of one repository of the catalog."""
         full_name = f"{owner}/{name}"
-        for repo in catalog.repos:
+        for repo in load_catalog().repos:
             if str(repo.get("full_name") or "") == full_name:
                 return repo
         raise HTTPException(status_code=404, detail=f"unknown repository: {full_name}")

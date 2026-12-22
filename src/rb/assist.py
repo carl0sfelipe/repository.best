@@ -232,12 +232,10 @@ class Assistant:
         self, catalog: Catalog, key: str, path: Path, daily_usd: float = DAILY_USD,
         alert_url: str = "", send: Callable[[dict], dict] | None = None,
     ) -> None:
-        self.catalog, self.daily_usd, self.alert_url = catalog, daily_usd, alert_url
+        self.daily_usd, self.alert_url = daily_usd, alert_url
         self._key = key
         self._send = send
-        self._known = {str(repo["full_name"]) for repo in catalog.repos}
-        self._prompt = _instructions(catalog)
-        self._version = hashlib.sha256(self._prompt.encode()).hexdigest()[:16]
+        self.learn(catalog)
         # The visitor is counted under a name that cannot be turned back into
         # an address, and that changes when the process restarts.
         self._salt = secrets.token_bytes(16)
@@ -248,6 +246,13 @@ class Assistant:
         with self._lock, self._db:
             self._db.executescript(_SCHEMA)
             self._load_phrases()
+
+    def learn(self, catalog: Catalog) -> None:
+        """Work with this catalog from now on."""
+        self.catalog = catalog
+        self._known = {str(repo["full_name"]) for repo in catalog.repos}
+        self._prompt = _instructions(catalog)
+        self._version = hashlib.sha256(self._prompt.encode()).hexdigest()[:16]
 
     def _key_of(self, turns: list[str], language: str) -> str:
         said = "\n".join(turn.casefold().rstrip(" .!?") for turn in turns)

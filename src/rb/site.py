@@ -26,6 +26,7 @@ from . import i18n, listings
 from .answers import render_answer, render_search
 from .builds import builds_for
 from .sponsor_pages import register_sponsor
+from .suggest_pages import register_suggestions
 from .fusions import load_fusions, render_fusions
 from .i18n import t
 from .templates import (
@@ -263,6 +264,8 @@ def register_site(app: "FastAPI") -> bool:
       GET /             the home page: search box, categories, wall preview
       GET /search?q=    the three-mode verdict with the ranked candidates
       GET /repos/{owner}/{name}   one repository, with the bestmodel widget
+      GET /suggest      where anybody suggests a repository
+      GET /review       where the owner decides, when an admin key is set
       GET /unanswered   the public wall of uncovered searches
       GET /fusions      the fusions the community proposed
       GET /embed        how to embed the wall on another site
@@ -276,7 +279,7 @@ def register_site(app: "FastAPI") -> bool:
     from fastapi.responses import HTMLResponse, PlainTextResponse, Response
     from starlette.exceptions import HTTPException as StarletteHTTPException
 
-    from .mcp_server import get_assistant, get_wall, load_catalog, load_thresholds
+    from .mcp_server import get_assistant, get_suggestions, get_wall, load_catalog, load_thresholds
 
     assistant = get_assistant()
     from .assist import clean_turns, resolve
@@ -296,12 +299,16 @@ def register_site(app: "FastAPI") -> bool:
         return resolve(assistant, load_catalog(), clean_turns([query]), load_thresholds(), language,
                        CANDIDATE_LIMIT, may_ask=False)[0]
 
-    # What the catalog says about a request of the wall, once for each request:
-    # neither the catalog nor the thresholds change while the site is up.
+    # What the catalog says about a request of the wall, once for each request
+    # and each catalog: an approved suggestion makes a new one.
     covered: dict[str, bool] = {}
+    judged_by: list[Any] = [None]
 
     def still_open(query: str) -> bool:
         """True while the catalog has no answer for a request of the wall."""
+        if judged_by[0] is not load_catalog():
+            covered.clear()
+            judged_by[0] = load_catalog()
         if query not in covered:
             covered[query] = find(query, "en").verdict != "GAP"
         return not covered[query]
@@ -322,6 +329,7 @@ def register_site(app: "FastAPI") -> bool:
         mine, others = demands()
         return (mine + others)[:size]
 
+    register_suggestions(app, get_suggestions(), render_page, use_language, visitor_of)
     sponsored = register_sponsor(app, find, render_page, use_language)
 
     @app.get("/", response_class=HTMLResponse)
@@ -670,7 +678,7 @@ def register_site(app: "FastAPI") -> bool:
     def sitemap_xml(request: Request) -> Response:
         """The pages of the directory: the fixed ones and one for each repository."""
         catalog = load_catalog()
-        paths = ["/", "/alternatives", "/compare", "/fusions", "/unanswered", "/embed"]
+        paths = ["/", "/alternatives", "/compare", "/fusions", "/unanswered", "/suggest", "/embed"]
         paths += [f"/alternatives/{slug}" for slug in listings.products(catalog)]
         paths += [f"/categories/{slug}" for slug, _ in _categories(catalog)]
         paths += [f"/repos/{repo['full_name']}" for repo in catalog.repos]

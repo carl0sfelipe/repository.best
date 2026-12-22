@@ -17,6 +17,7 @@ from mcp.server.mcpserver import MCPServer
 from .assist import Assistant, clean_turns, from_environment, resolve
 from .catalog import Catalog
 from .i18n import category_label
+from .suggestions import DB_PATH_ENV as SUGGESTIONS_DB, DEFAULT_DB as DEFAULT_SUGGESTIONS, Suggestions
 from .verdict import SearchResult
 from .wall import AnswerWall, default_db_path
 
@@ -38,18 +39,38 @@ def _resolve(path: Path) -> Path:
     return REPOSITORY_ROOT / path
 
 
+_seed: Catalog | None = None
 _catalog: Catalog | None = None
+_live = ""
+_suggestions: Suggestions | None = None
 _thresholds: tuple[float, float] | None = None
 _assistant: Assistant | None = None
 _wall: AnswerWall | None = None
 
 
 def load_catalog() -> Catalog:
-    """The repository catalog, loaded once per process."""
-    global _catalog
-    if _catalog is None:
-        _catalog = Catalog.load(_resolve(CATALOG_PATH))
+    """The repository catalog: the file, read once, and the suggestions the
+    owner approved, which join it while the service runs."""
+    global _seed, _catalog, _live
+    if _seed is None:
+        _seed = Catalog.load(_resolve(CATALOG_PATH))
+    live = get_suggestions().version()
+    if _catalog is None or live != _live:
+        known = {str(repo["full_name"]).lower() for repo in _seed.repos}
+        more = [row for row in get_suggestions().live_rows() if str(row["full_name"]).lower() not in known]
+        _catalog, _live = Catalog(repos=(*_seed.repos, *more), fetched_at=_seed.fetched_at) if more else _seed, live
+        if _assistant is not None:
+            _assistant.learn(_catalog)
     return _catalog
+
+
+def get_suggestions() -> Suggestions:
+    """The queue of suggested repositories. Another path, another queue."""
+    global _suggestions
+    path = Path(os.environ.get(SUGGESTIONS_DB) or DEFAULT_SUGGESTIONS)
+    if _suggestions is None or _suggestions.path != path:
+        _suggestions = Suggestions(path)
+    return _suggestions
 
 
 def load_thresholds() -> tuple[float, float]:

@@ -1260,7 +1260,7 @@ def _layout(
 <div class="shell">
 <p>{t("repository.best — diretório de alternativas open source, com veredito de três modos.")}</p>
 <nav aria-label="{t("Rodapé")}">
-<a href="{GITHUB_URL}/blob/master/CONTRIBUTING.md">{t("Sugerir um projeto")}</a>
+<a href="/suggest">{t("Sugerir um projeto")}</a>
 <a href="/embed">{t("Widget para o seu site")}</a>
 <a href="/unanswered.xml">{t("RSS do mural")}</a>
 <a href="/docs">API</a>
