@@ -1,6 +1,15 @@
 {
   "about": "What people ask for, in their own words. A phrase matches when every word of it is in the request; a|b means either word, and a word ending in * matches any ending. Words are lowercase and without accents. `repos` are catalog projects that do it, best first; `github` is what to search for when there is none.",
   "needs": [
+    {"key": "music-listening", "pt": "ouvir música", "en": "listen to music",
+     "phrases": ["ouvir|ouco|escutar|tocar musica|musicas", "listen*|stream*|play music|songs", "music|musica player|streaming|server|servidor", "tocador|player musica|musicas|music", "alternativ* spotify|deezer"],
+     "repos": ["navidrome/navidrome"], "github": "self-hosted music player"},
+    {"key": "digital-products", "pt": "vender um produto digital", "en": "sell a digital product",
+     "phrases": ["vend* e-book|ebook|e-books|ebooks|infoproduto*", "sell* e-book|ebook|e-books|ebooks", "vend* produto|produtos digital|digitais", "sell* digital product|products|downloads", "alternativ* gumroad|hotmart"],
+     "repos": [], "github": "sell digital products"},
+    {"key": "short-video", "pt": "criar vídeo curto", "en": "create a short video",
+     "phrases": ["ger*|cri*|faz*|produz* video|videos short|shorts|curto|curtos|reels", "creat*|mak*|generat* short|shorts video|videos", "ger*|cri*|faz*|creat*|mak*|generat* shorts|reels"],
+     "repos": ["harry0703/MoneyPrinterTurbo"], "github": "short video generator"},
     {"key": "screenshot", "pt": "tirar print da tela", "en": "take screenshots",
      "phrases": ["screenshot*", "screen* capture|capturing|shot*", "tirar|tire|tirando|fazer|bater|printar|editar|anotar print|prints|printscreen", "printar", "printscreen", "print|captur* tela", "foto tela"],
      "repos": ["flameshot-org/flameshot", "ShareX/ShareX"], "github": "screenshot tool"},

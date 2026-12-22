@@ -283,6 +283,8 @@ def register_site(app: "FastAPI") -> bool:
 
     assistant = get_assistant()
     from .assist import clean_turns, resolve
+    from .intent import incomplete
+    from .mcp_server import note_gap
 
 
     def origin_of(request: Request) -> str:
@@ -310,7 +312,7 @@ def register_site(app: "FastAPI") -> bool:
             covered.clear()
             judged_by[0] = load_catalog()
         if query not in covered:
-            covered[query] = find(query, "en").verdict != "GAP"
+            covered[query] = not incomplete(find(query, "en"))
         return not covered[query]
 
     def demands() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
@@ -341,7 +343,7 @@ def register_site(app: "FastAPI") -> bool:
             request,
             lambda: render_home(
                 categories, preview(WALL_PREVIEW_SIZE), origin_of(request),
-                assistant.popular() if assistant else (), assistant is not None,
+                assistant.popular() if assistant else (), assistant is not None and assistant.ready(),
                 listings.product_cards(catalog, listings.FEATURED),
                 listings.category_cards(catalog, categories),
                 {"projects": len(catalog.repos), "products": len(listings.products(catalog)),
@@ -408,14 +410,15 @@ def register_site(app: "FastAPI") -> bool:
             assistant, catalog, [query], load_thresholds(), use_language(request), CANDIDATE_LIMIT, may_ask=False)
         # The model is asked by the script of the page, so a crawler costs
         # nothing, and the wall waits for its verdict.
-        pending = assistant is not None and source == "unsure"
-        if result.verdict == "GAP" and not pending and request.query_params.get("from") != "wall":
-            get_wall().record(query)
+        talk = assistant is not None and assistant.ready()
+        pending = talk and source == "unsure"
+        if incomplete(result) and not pending and request.query_params.get("from") != "wall":
+            note_gap(query, result)
         return render_page(
             request,
             lambda: render_search(
                 query, result, origin_of(request), _maturity_summaries(result), advice,
-                assistant is not None, _by_name(catalog), builds_for(query), pending, sponsored))
+                talk, _by_name(catalog), builds_for(query), pending, sponsored))
 
     @app.post("/api/assist")
     def assist_endpoint(request: Request, body: dict[str, Any]) -> dict[str, Any]:
@@ -433,8 +436,8 @@ def register_site(app: "FastAPI") -> bool:
         result, advice, _ = resolve(
             assistant, catalog, turns, load_thresholds(), use_language(request), CANDIDATE_LIMIT, visitor_of(request))
         asked = len(turns) == 1 and not body.get("wall") and (advice is None or advice.size != "none")
-        if asked and result.verdict == "GAP":
-            get_wall().record(query)
+        if asked and incomplete(result):
+            note_gap(query, result)
         if advice is None:
             return {"html": None}
         return {"html": render_answer(
@@ -635,7 +638,7 @@ def register_site(app: "FastAPI") -> bool:
             + "".join(items)
             + "</channel></rss>"
         )
-        return Response(content=feed, media_type="application/rss+xml")
+        return Response(content=feed, media_type="application/rss+xml; charset=utf-8")
 
     @app.get("/og.png")
     def social_card(lang: str | None = None) -> Response:

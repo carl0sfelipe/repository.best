@@ -24,6 +24,7 @@ from .templates import (
     _search_form,
     _share_links,
     _thousands,
+    hire_note,
     og_image_url,
 )
 
@@ -44,6 +45,11 @@ def _headline(result: "SearchResult", advice: "Advice | None") -> tuple[str, str
     if result.verdict == "MATCH" and result.primary is not None:
         return "match", ICON_MATCH, t("Existe"), f'{_link(result.primary.full_name)} {t("responde à busca.")} {_escape(_about(result.primary))}'
     if result.verdict == "FUSION" and result.fusion:
+        missing = [part for part in result.parts if not part.repos]
+        if missing:
+            return "fusion", ICON_FUSION, t("Fusão"), t(
+                "Os projetos abaixo fazem quase tudo. Ainda falta um projeto verificado para: {parts}.",
+                parts=_escape(", ".join(kit.need_of(part) for part in missing)))
         if result.parts:
             return "fusion", ICON_FUSION, t("Fusão"), t("Cada parte já tem um projeto aberto. Falta só ligar uma na outra.")
         first, second = result.fusion[0], result.fusion[1]
@@ -177,14 +183,16 @@ def _ranked(result: "SearchResult", summaries: Mapping[str, Mapping[str, Any]] |
             f'{t("Nenhum repositório do catálogo coincide com essa busca. A lista de candidatos está vazia de propósito: um repositório que não casa com nenhum termo da pergunta não é um candidato.")}'
             "</p></section>")
     cards = "".join(
-        _repo_row(candidate, (summaries or {}).get(candidate.full_name)) for candidate in result.candidates)
+        _repo_row(candidate, (summaries or {}).get(candidate.full_name), len(result.candidates) > 1) for candidate in result.candidates)
     lead = ""
     if gap and not result.parts:
         lead = f'<p class="count">{t("Nenhum deles cobre a busca inteira. Estes são os mais próximos, e nenhum chega perto o bastante:")}</p>'
     content = (
-        f'{lead}<div class="cand-list">{cards}</div><div class="compare-bar"><span class="small muted">'
-        f'{t("Marque dois candidatos para comparar a maturidade deles lado a lado.")}</span>'
-        f'<button type="button" class="btn btn--ghost" data-compare-go disabled>{t("Comparar os marcados")}</button></div>')
+        f'{lead}<div class="cand-list">{cards}</div>' + (
+            f'<div class="compare-bar"><span class="small muted">'
+            f'{t("Marque dois candidatos para comparar a maturidade deles lado a lado.")}</span>'
+            f'<button type="button" class="btn btn--ghost" data-compare-go disabled>{t("Comparar os marcados")}</button></div>'
+            if len(result.candidates) > 1 else ""))
     if gap and not result.parts:
         # Neighbours that do not answer stay one click away, not in the way.
         return f'<section><details class="brief"><summary>{t("Ver os projetos mais próximos")}</summary>{content}</details></section>'
@@ -216,7 +224,10 @@ def render_answer(
         parts = (Part(query, query, (), " ".join(tokenize(query))[:80]),)
     if len(parts) > 1 or (parts and result.verdict == "GAP"):
         stars = {name: int(repo.get("stars") or 0) for name, repo in repos.items()}
-        sections.append(f"<section>{_parts(parts, stars)}</section>")
+        checking = (
+            f'<p class="note" style="margin-top:.9rem">{t("Ainda não temos um projeto verificado para tudo o que você pediu. O pedido entrou na nossa fila: antes de recomendar um projeto, conferimos a licença e se alguém ainda cuida dele.")}</p>'
+            if any(not part.repos for part in parts) else "")
+        sections.append(f"<section>{_parts(parts, stars)}{checking}{hire_note()}</section>")
     start = _start(query, result, advice, repos, builds, sponsored)
     ranked = _ranked(result, summaries)
     sections += [ranked, start] if result.verdict == "MATCH" else [start, ranked]

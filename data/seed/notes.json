@@ -1,0 +1,415 @@
+{
+ "ACE-Music/ACE-Step-1.5": {
+  "summary_pt": "Modelo local de geração de música compatível com dispositivos Mac, AMD, Intel e CUDA."
+ },
+ "Aider-AI/aider": {
+  "summary_pt": "Programação em par com IA direto no seu terminal."
+ },
+ "AppFlowy-IO/AppFlowy": {
+  "summary_pt": "Espaço de trabalho colaborativo com IA para reunir projetos, wikis e equipes, mantendo o controle dos seus dados."
+ },
+ "Ardour/ardour": {
+  "license_spdx": "GPL-2.0"
+ },
+ "CapSoftware/Cap": {
+  "summary_pt": "Alternativa de código aberto ao Loom para gravar a tela e compartilhar as gravações."
+ },
+ "ClickHouse/ClickStack": {
+  "summary_pt": "Plataforma de observabilidade de código aberto que une replays de sessão, logs, métricas, traces e erros para resolver problemas."
+ },
+ "Comfy-Org/ComfyUI": {
+  "summary_pt": "GUI, API e backend modulares para modelos de difusão, com interface de grafo e nós, para inferência local."
+ },
+ "Djdefrag/QualityScaler": {
+  "summary_pt": "Aplicativo QualityScaler para ampliar imagens e vídeos com IA."
+ },
+ "GNOME/gimp": {
+  "summary_pt": "Editor de imagens e fotos.",
+  "summary_en": "Image and photo editor."
+ },
+ "KDE/krita": {
+  "summary_pt": "Aplicativo livre e multiplataforma para criar arquivos de arte digital do zero."
+ },
+ "LibreChat-AI/LibreChat": {
+  "summary_pt": "Plataforma de IA open source e auto-hospedada com acesso unificado a OpenAI, Claude, Gemini, DeepSeek e modelos locais."
+ },
+ "Lightricks/LTX-2": {
+  "summary_pt": "Pacote oficial em Python para inferência e treinamento de LoRA do modelo generativo de áudio e vídeo LTX-2."
+ },
+ "Mintplex-Labs/anything-llm": {
+  "summary_pt": "Plataforma local-first para uma experiência completa de agentes de IA."
+ },
+ "NVIDIA/NOCA": {
+  "summary_pt": "Agente de uso do computador e CLI para fluxos de trabalho de desktop, navegador e terminal em máquinas isoladas."
+ },
+ "OpenBMB/VoxCPM": {
+  "summary_pt": "Modelo de TTS sem tokenizer para geração de fala multilíngue, criação criativa de vozes e clonagem realista."
+ },
+ "OpenCut-app/OpenCut": {
+  "summary_pt": "Alternativa de código aberto ao CapCut."
+ },
+ "OpenHands/OpenHands": {
+  "summary_pt": "Desenvolvimento de software conduzido por IA."
+ },
+ "Openpanel-dev/openpanel": {
+  "summary_pt": "Plataforma de análise web e de produto de código aberto, alternativa ao Mixpanel, com opção de auto-hospedagem."
+ },
+ "PostHog/posthog": {
+  "summary_pt": "Plataforma com análises, replay de sessão, flags, experimentos e rastreamento de erros para diagnosticar problemas em produtos."
+ },
+ "QwenAudio/CosyVoice": {
+  "summary_pt": "Modelo de geração de voz multilíngue com capacidade completa de inferência, treinamento e implantação."
+ },
+ "RocketChat/Rocket.Chat": {
+  "summary_pt": "O Rocket.Chat é uma plataforma de colaboração segura e de código aberto para defesa e governo."
+ },
+ "ShareX/ShareX": {
+  "summary_pt": "Aplicativo open source que captura ou grava qualquer área da tela com uma tecla e envia imagens, textos e arquivos a vários destinos."
+ },
+ "SigNoz/signoz": {
+  "summary_pt": "Plataforma de observabilidade de código aberto nativa em OpenTelemetry que reúne logs, métricas e traces em uma única ferramenta."
+ },
+ "Stirling-Tools/Stirling-PDF": {
+  "summary_pt": "Aplicativo para editar PDFs em qualquer dispositivo, de qualquer lugar."
+ },
+ "TMElyralab/MuseTalk": {
+  "summary_pt": "Sincronização labial de alta qualidade em tempo real usando inpainting no espaço latente."
+ },
+ "TryGhost/Ghost": {
+  "summary_pt": "O Ghost é uma plataforma independente para publicação moderna, memberships, assinaturas e newsletters."
+ },
+ "Wan-Video/Wan2.2": {
+  "summary_pt": "Modelos generativos de vídeo de larga escala, abertos e avançados."
+ },
+ "WordPress/WordPress": {
+  "summary_pt": "Sistema para criar e publicar sites e blogs.",
+  "license_spdx": "GPL-2.0",
+  "summary_en": "A system to create and publish sites and blogs."
+ },
+ "activepieces/activepieces": {
+  "summary_pt": "Plataforma de automação e agentes de IA com cerca de 400 servidores MCP para fluxos de trabalho."
+ },
+ "actualbudget/actual": {
+  "summary_pt": "Aplicativo de finanças pessoais com dados armazenados localmente."
+ },
+ "airbytehq/airbyte": {
+  "summary_pt": "Movimentação de dados de código aberto para pipelines ELT e agentes de IA, de APIs, bancos de dados e arquivos até warehouses e lakes.",
+  "license_spdx": "Elastic-2.0"
+ },
+ "anomalyco/opencode": {
+  "summary_pt": "Agente de programação de código aberto."
+ },
+ "apache/skywalking": {
+  "summary_pt": "Sistema de monitoramento de desempenho de aplicações (APM)."
+ },
+ "apache/superset": {
+  "summary_pt": "Plataforma Apache Superset para visualização e exploração de dados."
+ },
+ "apify/crawlee": {
+  "summary_pt": "Biblioteca de web scraping e automação de navegador para Node.js, em JavaScript e TypeScript, para construir crawlers confiáveis."
+ },
+ "appwrite/appwrite": {
+  "summary_pt": "Nuvem de código aberto para agentes e desenvolvedores, com autenticação, bancos de dados, armazenamento, funções, mensagens e hospedagem."
+ },
+ "bilibili/GPT-SoVITS": {
+  "summary_pt": "Treina um bom modelo de TTS com apenas 1 minuto de dados de voz, usando clonagem de voz few-shot."
+ },
+ "blender/blender": {
+  "summary_pt": "Programa de modelagem, animação e edição de vídeo em 3D.",
+  "summary_en": "3D modelling, animation and video editing."
+ },
+ "browserbase/stagehand": {
+  "summary_pt": "SDK para extrair dados e interagir com qualquer site da web."
+ },
+ "bugsink/bugsink": {
+  "summary_pt": "Ferramenta simples de rastreamento de erros."
+ },
+ "calcom/cal.diy": {
+  "summary_pt": "Infraestrutura de agendamento para qualquer pessoa."
+ },
+ "caprover/caprover": {
+  "summary_pt": "PaaS escalável com Docker e nginx automatizados.",
+  "license_spdx": "Apache-2.0"
+ },
+ "chatwoot/chatwoot": {
+  "summary_pt": "Plataforma de código aberto de chat ao vivo, suporte por e-mail e atendimento omnichannel, alternativa ao Intercom e Zendesk."
+ },
+ "cline/cline": {
+  "summary_pt": "Agente de programação autônomo disponível como SDK, extensão de IDE ou assistente de CLI."
+ },
+ "continuedev/continue": {
+  "summary_pt": "Agente de programação de código aberto."
+ },
+ "coollabsio/coolify": {
+  "summary_pt": "PaaS de código aberto para hospedar em servidores próprios sites estáticos, bancos de dados, aplicações completas e mais de 360 serviços."
+ },
+ "dani-garcia/vaultwarden": {
+  "summary_pt": "Servidor não oficial compatível com o Bitwarden, escrito em Rust, para você hospedar suas senhas."
+ },
+ "danielgatis/rembg": {
+  "summary_pt": "Rembg, ferramenta para remover o fundo de imagens."
+ },
+ "directus/directus": {
+  "summary_pt": "Backend flexível que transforma seu banco de dados em CMS headless, painéis de administração ou aplicativos, com APIs instantâneas."
+ },
+ "docmost/docmost": {
+  "summary_pt": "Software de wiki colaborativa e documentação de código aberto, alternativa ao Confluence e ao Notion."
+ },
+ "documenso/documenso": {
+  "summary_pt": "Alternativa de código aberto ao DocuSign."
+ },
+ "docusealco/docuseal": {
+  "summary_pt": "Alternativa de código aberto ao DocuSign para criar, preencher e assinar documentos digitais."
+ },
+ "dokku/dokku": {
+  "summary_pt": "PaaS baseado em Docker para criar e gerenciar o ciclo de vida de aplicações."
+ },
+ "dubinc/dub.link": {
+  "summary_pt": "Plataforma moderna de atribuição de links."
+ },
+ "dyad-sh/dyad": {
+  "summary_pt": "Construtor local e de código aberto de aplicativos com IA para usuários avançados."
+ },
+ "excalidraw/excalidraw": {
+  "summary_pt": "Quadro branco virtual para esboçar diagramas com aparência de desenho à mão."
+ },
+ "firecrawl/firecrawl": {
+  "summary_pt": "Coleta páginas da web e entrega o conteúdo limpo para agentes de IA."
+ },
+ "firefly-iii/firefly-iii": {
+  "summary_pt": "Gerencia suas finanças pessoais."
+ },
+ "flameshot-org/flameshot": {
+  "summary_pt": "Captura telas com uma ferramenta poderosa e fácil de usar."
+ },
+ "formbricks/formbricks": {
+  "summary_pt": "Alternativa de código aberto ao Qualtrics."
+ },
+ "formsmd/formsmd": {
+  "summary_pt": "Alternativa de código aberto ao Typeform, feita para desenvolvedores."
+ },
+ "frappe/erpnext": {
+  "summary_pt": "Sistema de planejamento de recursos empresariais (ERP) livre e de código aberto."
+ },
+ "ggml-org/whisper.cpp": {
+  "summary_pt": "Roda o modelo Whisper da OpenAI em C/C++."
+ },
+ "gitroomhq/postiz-app": {
+  "summary_pt": "Agenda publicações nas redes sociais com agentes de IA."
+ },
+ "go-vikunja/vikunja": {
+  "summary_pt": "O gerenciador de tarefas que realmente pertence a você."
+ },
+ "goauthentik/authentik": {
+  "summary_pt": "Ferramenta de autenticação que conecta seus aplicativos e serviços."
+ },
+ "godotengine/godot": {
+  "summary_pt": "Engine multiplataforma para criar jogos em 2D e 3D."
+ },
+ "grafana/grafana": {
+  "summary_pt": "Plataforma aberta e modular de observabilidade e visualização de dados para ver métricas, logs e traces de fontes como Prometheus e Loki."
+ },
+ "harry0703/MoneyPrinterTurbo": {
+  "summary_pt": "Gera vídeos curtos em HD a partir de um tema ou palavra-chave com um fluxo de trabalho automatizado de IA."
+ },
+ "heygen-com/hyperframes": {
+  "summary_pt": "Editor de vídeo com IA de código aberto para editar filmagens, criar e refazer vídeos com Claude Code, Codex ou HyperFrames Studio."
+ },
+ "home-assistant/core": {
+  "summary_pt": "Automação residencial de código aberto que prioriza o controle local e a privacidade."
+ },
+ "hoppscotch/hoppscotch": {
+  "summary_pt": "Ecossistema open source de desenvolvimento de APIs, alternativa ao Postman e Insomnia, com versões web, desktop e CLI."
+ },
+ "immich-app/immich": {
+  "summary_pt": "Solução auto-hospedada de alto desempenho para gerenciar suas fotos e vídeos."
+ },
+ "invoiceninja/invoiceninja": {
+  "summary_pt": "Aplicativo para faturas, orçamentos, projetos e controle de horas, com código fonte disponível.",
+  "license_spdx": "Elastic-2.0"
+ },
+ "janhq/jan": {
+  "summary_pt": "Alternativa de código aberto ao ChatGPT que funciona 100% offline no seu computador.",
+  "license_spdx": "Apache-2.0"
+ },
+ "jellyfin/jellyfin": {
+  "summary_pt": "Sistema de mídia em software livre, com backend de servidor e API."
+ },
+ "jitsi/jitsi-meet": {
+  "summary_pt": "Videoconferências seguras, simples e escaláveis, como app independente ou incorporadas em aplicativos web."
+ },
+ "juanfont/headscale": {
+  "summary_pt": "Implementação open source e auto-hospedada do servidor de controle do Tailscale."
+ },
+ "keepassxreboot/keepassxc": {
+  "summary_pt": "Porte comunitário e multiplataforma do KeePass Password Safe do Windows, para gerenciar senhas em qualquer sistema."
+ },
+ "kestra-io/kestra": {
+  "summary_pt": "Plano de controle de código aberto para orquestrar dados, infraestrutura, processos de negócio e agentes de IA, com YAML declarativo."
+ },
+ "keycloak/keycloak": {
+  "summary_pt": "Gerenciamento de identidade e acesso de código aberto para aplicações e serviços modernos."
+ },
+ "knadh/listmonk": {
+  "summary_pt": "Gerenciador auto-hospedado de newsletters e listas de e-mail com painel moderno, em um único binário."
+ },
+ "laurent22/joplin": {
+  "summary_pt": "App de anotações com foco em privacidade e sincronização para Windows, macOS, Linux, Android e iOS."
+ },
+ "lipku/LiveTalking": {
+  "summary_pt": "Humano digital interativo para transmissões em tempo real."
+ },
+ "localsend/localsend": {
+  "summary_pt": "Alternativa de código aberto e multiplataforma ao AirDrop."
+ },
+ "logseq/logseq": {
+  "summary_pt": "Plataforma open source com foco em privacidade para gestão de conhecimento e colaboração."
+ },
+ "louislam/uptime-kuma": {
+  "summary_pt": "Ferramenta de monitoramento auto-hospedada com uma interface bonita."
+ },
+ "maildev/maildev": {
+  "summary_pt": "Servidor SMTP com interface web para visualizar e testar e-mails durante o desenvolvimento."
+ },
+ "mailhog/MailHog": {
+  "summary_pt": "Ferramenta de teste de SMTP baseada em web e API."
+ },
+ "makeplane/plane": {
+  "summary_pt": "Plataforma open source de gestão de projetos para gerenciar tarefas, sprints, documentos e triagem."
+ },
+ "matomo-org/matomo": {
+  "summary_pt": "Alternativa de código aberto ao Google Analytics para coletar, visualizar e analisar dados de sites e aplicativos com privacidade."
+ },
+ "mattermost/mattermost": {
+  "summary_pt": "Plataforma open source para colaboração segura em todo o ciclo de vida do desenvolvimento de software."
+ },
+ "medusajs/medusa": {
+  "summary_pt": "Plataforma de comércio flexível para agentes e desenvolvedores."
+ },
+ "met4citizen/TalkingHead": {
+  "summary_pt": "Classe JavaScript para sincronização labial em tempo real com avatares 3D de corpo inteiro."
+ },
+ "metabase/metabase": {
+  "summary_pt": "Ferramenta de Business Intelligence e analytics embarcado, open source e fácil de usar, para trabalhar com dados."
+ },
+ "milkytracker/MilkyTracker": {
+  "license_spdx": "GPL-3.0"
+ },
+ "mixxxdj/mixxx": {
+  "license_spdx": "GPL-2.0"
+ },
+ "mltframework/shotcut": {
+  "summary_pt": "Shotcut é um editor de vídeo multiplataforma e de código aberto."
+ },
+ "moodle/moodle": {
+  "summary_pt": "O Moodle é uma plataforma de aprendizagem de código aberto."
+ },
+ "mutonby/openshorts": {
+  "summary_pt": "Gera clipes 9:16 de vídeos longos com IA, incluindo detecção de momentos, rastreamento de rosto, legendas e dublagem."
+ },
+ "n8n-io/n8n": {
+  "summary_pt": "Plataforma de automação de fluxos de trabalho com IA nativa, combinando construção visual e código personalizado e mais de 400 integrações."
+ },
+ "navidrome/navidrome": {
+  "summary_pt": "Serviço de streaming pessoal para você ouvir sua própria música."
+ },
+ "netdata/netdata": {
+  "summary_pt": "Plataforma de observabilidade completa de métricas, logs, traces, infraestrutura e aplicações, com mais de 2.000 integrações."
+ },
+ "nextcloud/server": {
+  "summary_pt": "Servidor do Nextcloud para guardar todos os seus dados em um lugar seguro."
+ },
+ "nocodb/nocodb": {
+  "summary_pt": "Alternativa gratuita ao Airtable que você pode hospedar por conta própria."
+ },
+ "obsproject/obs-studio": {
+  "summary_pt": "O OBS Studio é um software gratuito e de código aberto para transmissões ao vivo e gravação de tela."
+ },
+ "odoo/odoo": {
+  "summary_pt": "O Odoo oferece aplicativos de código aberto para gerenciar e fazer crescer o seu negócio."
+ },
+ "ollama/ollama": {
+  "summary_pt": "Facilita colocar em funcionamento modelos como Inkling, Kimi, GLM, MiniMax, DeepSeek, gpt-oss, Qwen, Gemma e outros."
+ },
+ "open-webui/open-webui": {
+  "summary_pt": "Interface de IA fácil de usar, com suporte a Ollama, API da OpenAI e outros."
+ },
+ "openai/whisper": {
+  "summary_pt": "Sistema de reconhecimento de fala robusto, treinado com supervisão fraca em larga escala."
+ },
+ "openobserve/openobserve": {
+  "summary_pt": "Plataforma de observabilidade de código aberto para logs, métricas, traces, RUM, replay de sessão, pipelines e SLO."
+ },
+ "opf/openproject": {
+  "summary_pt": "Software open source de gestão de produto, projetos e portfólios, com planejamento ágil, tarefas, roadmaps, Gantt e apontamento de horas."
+ },
+ "outline/outline": {
+  "summary_pt": "Base de conhecimento colaborativa em tempo real e compatível com Markdown para equipes."
+ },
+ "owncast/owncast": {
+  "summary_pt": "Serviço de transmissão ao vivo auto-hospedado com chat incluído, para você controlar seu próprio vídeo."
+ },
+ "paperless-ngx/paperless-ngx": {
+  "summary_pt": "Sistema de gerenciamento para digitalizar, indexar e arquivar todos os seus documentos."
+ },
+ "penpot/penpot": {
+  "summary_pt": "Plataforma de design de código aberto para times de produto que precisam de colaboração em escala."
+ },
+ "plausible/analytics": {
+  "summary_pt": "Ferramenta de análise web de código aberto, sem cookies e focada em privacidade, para uso auto-hospedado ou na nuvem."
+ },
+ "pocketbase/pocketbase": {
+  "summary_pt": "Backend de código aberto e em tempo real em um único arquivo."
+ },
+ "porjo/youtubeuploader": {
+  "summary_pt": "Faz envios automatizados ao YouTube por meio de scripts."
+ },
+ "resemble-ai/chatterbox": {
+  "summary_pt": "Modelo de TTS de código aberto com qualidade de estado da arte."
+ },
+ "rustdesk/rustdesk": {
+  "summary_pt": "Aplicativo de desktop remoto de código aberto, feito para auto-hospedagem, como alternativa ao TeamViewer."
+ },
+ "saleor/saleor": {
+  "summary_pt": "API headless de comércio eletrônico, de alto desempenho e composável."
+ },
+ "squidfunk/mkdocs-material": {
+  "summary_pt": "Tema para criar sites de documentação a partir de arquivos Markdown."
+ },
+ "strapi/strapi": {
+  "summary_pt": "CMS headless de código aberto feito em JavaScript/TypeScript, totalmente personalizável e voltado para desenvolvedores."
+ },
+ "supabase/supabase": {
+  "summary_pt": "O Supabase oferece uma plataforma de desenvolvimento com banco de dados Postgres dedicado para criar aplicações web, móveis e de IA."
+ },
+ "surveyjs/survey-library": {
+  "summary_pt": "Biblioteca JavaScript de código aberto para formulários dinâmicos, pesquisas, quizzes e fluxos de várias etapas em React, Angular e Vue."
+ },
+ "syncthing/syncthing": {
+  "summary_pt": "Sincronização contínua de arquivos, de código aberto."
+ },
+ "tldraw/tldraw": {
+  "summary_pt": "SDK do tldraw para criar aplicativos de canvas infinito em React."
+ },
+ "twentyhq/twenty": {
+  "summary_pt": "Alternativa de código aberto ao Salesforce, feita para IA."
+ },
+ "umami-software/umami": {
+  "summary_pt": "Plataforma de análise web e de produto sem cookies, com tráfego, campanhas, comportamento e conversões em um só lugar."
+ },
+ "unclecode/crawl4ai": {
+  "summary_pt": "API de web scraping, extração e busca para agentes de IA, com crawler de código aberto que pode ser auto-hospedado."
+ },
+ "wekan/wekan": {
+  "summary_pt": "Quadro kanban livre e de código aberto, construído com Meteor e sem telemetria."
+ },
+ "windmill-labs/windmill": {
+  "summary_pt": "Plataforma orientada a código para criar fluxos de trabalho, aplicativos e agentes de IA em um orquestrador auto-hospedável."
+ },
+ "yt-dlp/yt-dlp": {
+  "summary_pt": "Baixador de áudio e vídeo pela linha de comando, com muitos recursos."
+ },
+ "zulip/zulip": {
+  "summary_pt": "O Zulip é um chat de código aberto que ajuda equipes a se manterem produtivas e focadas."
+ }
+}

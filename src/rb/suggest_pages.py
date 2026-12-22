@@ -9,10 +9,10 @@ from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 from urllib.parse import parse_qs
 
-from . import suggestions as queue, vault
+from . import models, suggestions as queue, vault
 from .i18n import category_label, t
 from .templates import _date, _escape, _layout, _license_text, _repo_path, _thousands
-from .triage import DAILY_TOKENS
+from .models import DAILY_TOKENS
 
 COOKIE = "rb_admin"
 COOKIE_SECONDS = 60 * 60 * 24 * 60
@@ -116,13 +116,16 @@ def _card(row: Mapping[str, Any]) -> str:
                "refuse": ("danger", t("a IA não recomenda"))}[advice["verdict"]]
     warnings = "".join(f"<li>{_escape(line)}</li>" for line in advice["warnings"])
     times = f'<span class="badge">{t("sugerido {count} vezes", count=row["times"])}</span>' if row["times"] > 1 else ""
+    origin = {queue.MACHINE: t("achado pela nossa busca"), queue.AGENT: t("sugerido por um agente")}.get(row["origin"], "")
+    origin = f'<span class="badge">{origin}</span>' if origin else ""
+    wanted = f'<p class="small">{t("Alguém pediu:")} {_escape(row["wanted"])}</p>' if row["wanted"] else ""
     return f"""<form class="card rev" method="post" action="/review">
 <h3><a href="https://github.com/{_escape(facts["full_name"])}" target="_blank" rel="noopener">{_escape(facts["full_name"])}</a></h3>
 <p>{_escape(advice["what"] or facts["description"])}</p>
 <div class="meta"><span class="badge badge--{verdict[0]}">{verdict[1]}</span>
 <span class="badge">{t("{stars} estrelas", stars=_thousands(facts["stars"]))}</span>
 <span class="badge">{_escape(_license_text(facts["license_spdx"]))}</span>
-<span class="badge">{t("última mudança em {date}", date=_escape(_date(facts["pushed_at"])))}</span>{times}</div>
+<span class="badge">{t("última mudança em {date}", date=_escape(_date(facts["pushed_at"])))}</span>{times}{origin}</div>{wanted}
 <p class="small">{_escape(advice["why"])}</p>{f'<ul class="small">{warnings}</ul>' if warnings else ""}
 <input type="hidden" name="repo" value="{_escape(row["repo"])}">
 <div class="row"><label>{t("Substitui")}<input name="replaces" value="{_escape(row["replaces"])}" maxlength="60"></label>
@@ -141,6 +144,11 @@ def render_review(store: queue.Suggestions, categories: Sequence[str], message: 
     """The desk of the owner: what waits, what is running, what is done."""
     waiting, counts = store.listed(queue.SORTED), store.counts()
     used, calls = store.spent()
+    usd, _ = store.spent_usd()
+    looking = "".join(
+        f'<li>{_escape(gap["wanted"])} <span class="muted">{t("na fila") if gap["status"] == queue.NEW else t("achou {count}", count=gap["found"])}'
+        f'{": " + _escape(gap["reason"]) if gap["reason"] else ""}</span></li>' for gap in store.gaps())
+    looking = f'<section><h2>{t("Pedidos que o catálogo não atende")}</h2><ul class="small">{looking}</ul></section>' if looking else ""
 
     def section(title: str, status: str, action: str = "", label: str = "", stuck: bool = False) -> str:
         rows = store.listed(status, 30, newest=True)
@@ -154,7 +162,7 @@ def render_review(store: queue.Suggestions, categories: Sequence[str], message: 
     body = f"""{STYLE}
 <section><h1>{t("Aprovar sugestões")}</h1>
 {f'<div class="note" role="status">{_escape(message)}</div>' if message else ""}
-<p class="small muted">{t("Triagem de hoje: {used} de {limit} tokens, em {calls} leituras.", used=_thousands(used), limit=_thousands(DAILY_TOKENS), calls=calls)} <a href="/suggest">{t("Sugerir projetos")}</a></p>
+<p class="small muted">{t("Triagem de hoje: {used} de {limit} tokens, em {calls} leituras.", used=_thousands(used), limit=_thousands(DAILY_TOKENS), calls=calls)} {t("Reserva no DeepSeek: US$ {spent} de US$ {ceiling}.", spent=f"{usd:.2f}", ceiling=f"{models.DEEPSEEK_DAILY_USD:.2f}")} <a href="/suggest">{t("Sugerir projetos")}</a></p>
 <h2>{t("Esperando você")} ({counts.get(queue.SORTED, 0)})</h2>
 {"".join(map(_card, waiting)) or f'<p class="muted">{t("Nada para decidir agora.")}</p>'}
 <datalist id="cats">{"".join(f'<option value="{_escape(name)}">{_escape(category_label(name))}</option>' for name in categories)}</datalist>
@@ -164,6 +172,7 @@ def render_review(store: queue.Suggestions, categories: Sequence[str], message: 
 {section(t("No catálogo"), queue.LIVE, "remove", t("Tirar do catálogo"))}
 {section(t("Recusados por você"), queue.REFUSED, "reopen", t("Decidir de novo"))}
 {section(t("Fechados pela conferência"), queue.CLOSED)}
+{looking}
 {_keys()}
 """
     return _layout(t("Aprovar sugestões"), body)
@@ -174,7 +183,8 @@ def _keys() -> str:
     rows = ""
     for name, label, note in (
         ("github", t("Token do GitHub"), t("Só leitura. Usado para coletar os números e os gráficos.")),
-        ("zai", t("Chave da Z.AI"), t("Usada na triagem, com o GLM 5.3 Flash.")),
+        ("zai", t("Chave da Z.AI"), t("A primeira escolha na busca e na triagem, com o GLM 5.3 Flash.")),
+        ("deepseek", t("Chave do DeepSeek"), t("A reserva: responde quando a Z.AI falha ou chega ao limite do dia.")),
     ):
         saved = vault.since(name)
         state = (f'<span class="badge badge--ok">{t("salva em {date}", date=_escape(_date(saved)))}</span>' if saved
@@ -182,14 +192,14 @@ def _keys() -> str:
         rows += f"""<form class="card rev" method="post" action="/review/keys" autocomplete="off">
 <strong>{label}</strong> {state}<p class="small muted">{note}</p><input type="hidden" name="name" value="{name}">
 <div class="row"><label>{t("Colar uma chave nova")}<input name="key" type="password" autocomplete="off" required maxlength="220"></label>
-<button class="btn">{t("Testar e salvar") if name == "github" else t("Salvar")}</button></div></form>"""
+<button class="btn">{t("Testar e salvar")}</button></div></form>"""
     return f'<section><h2>{t("Chaves")}</h2><p class="small muted">{t("Uma chave salva nunca aparece de novo. Para trocar, cole a nova.")}</p>{rows}</section>'
 
 
 def save_key(form: Mapping[str, str]) -> str:
     """Save one key. Returns what to say about it, without the key."""
     name = form.get("name", "")
-    if name not in ("github", "zai"):
+    if name not in vault.NAMES:
         return ""
     try:
         vault.save(name, form.get("key", ""))
@@ -197,9 +207,12 @@ def save_key(form: Mapping[str, str]) -> str:
         if str(error) == "refused":
             return t("O GitHub não aceitou este token. A chave antiga continua valendo.")
         return t("Isto não parece um token do GitHub só de leitura: ele começa com github_pat_.") if name == "github" else t(
-            "Isto não parece uma chave da Z.AI.")
-    return t("O GitHub aceitou o token, e ele foi salvo.") if name == "github" else t(
-        "A chave foi salva. A próxima triagem mostra se ela funciona.")
+            "Isto não parece uma chave.")
+    if name == "github":
+        return t("O GitHub aceitou o token, e ele foi salvo.")
+    problem = models.probe(name)
+    return t("A chave foi salva, mas o teste falhou: {problem}", problem=problem) if problem else t(
+        "A chave foi salva e respondeu ao teste.")
 
 
 def decide(store: queue.Suggestions, form: Mapping[str, str]) -> str:

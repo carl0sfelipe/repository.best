@@ -24,7 +24,7 @@ NEEDS_PATH = Path(__file__).resolve().parents[2] / "data" / "intents.json"
 MIN_UNKNOWN_WORDS = 3
 
 _WORD_RE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
-_SPLIT_RE = re.compile(r"\s*(?:[,;+]|\b(?:e|and|then|depois|also|também)\b)\s*", re.I)
+_SPLIT_RE = re.compile(r"\s*(?:[,;+]|\b(?:e(?![-])|and|then|depois|also|também)\b)\s*", re.I)
 _LEAD_RE = re.compile(
     r"^(?:(?:eu|i|quero|queria|preciso|gostaria|de|want|need|would|like|to|para|me|um|uma|a|an)\s+)+",
     re.I,
@@ -80,6 +80,8 @@ def _needs_in(text: str) -> list[dict]:
                 best = frozenset(hits)
         if best:
             found.append((need, best))
+    # In the order of the request: the steps of a journey are told in order.
+    found.sort(key=lambda pair: min(words.index(hit) for hit in pair[1]))
     return [need for need, hits in found if not any(hits < other for _, other in found)]
 
 
@@ -108,13 +110,20 @@ def understand(
     return tuple(parts) if known else ()
 
 
+def incomplete(result: SearchResult) -> bool:
+    """True when something of the request has no project yet."""
+    return result.verdict == "GAP" or any(not part.repos for part in result.parts)
+
+
 def judge(
     catalog: Catalog, query: str, parts: tuple[Part, ...], base: SearchResult, limit: int
 ) -> SearchResult:
     """The verdict that follows from the parts.
 
-    One project that does every part is a MATCH. Every part done, but by
-    different projects, is a FUSION. One part nobody does is a GAP.
+    One project that does every part is a MATCH. Parts done by different
+    projects are a FUSION, even when one more part is missing: the page and
+    the API say which. With less than two projects and a missing part, it is
+    a GAP.
     """
     by_name = {str(repo.get("full_name")): repo for repo in catalog.repos}
     parts = tuple(replace(part, repos=tuple(r for r in part.repos if r in by_name)) for part in parts)
@@ -126,14 +135,15 @@ def judge(
     candidates = tuple(candidate_for(by_name[name], does[name] / len(parts)) for name in names)
 
     primary, fusion = None, None
-    if any(not part.repos for part in parts):
+    done = [part for part in parts if part.repos]
+    if not done or (len(done) < len(parts) and does[names[0]] == len(done)):
         verdict = "GAP"
     elif does[names[0]] == len(parts):
         verdict, primary = "MATCH", candidates[0]
     else:
         verdict = "FUSION"
         chosen: list[str] = []
-        for part in parts:
+        for part in done:
             if not set(part.repos) & set(chosen):
                 chosen.append(part.repos[0])
         fusion = tuple(candidate_for(by_name[name], does[name] / len(parts)) for name in chosen)

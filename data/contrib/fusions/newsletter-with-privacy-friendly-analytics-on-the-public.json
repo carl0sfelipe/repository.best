@@ -5,5 +5,7 @@
     "plausible/analytics"
   ],
   "how": "listmonk sends the newsletter and hosts the public subscription and archive pages. Add the Plausible script to those pages through the custom JavaScript field of the listmonk appearance settings, and read the visits in Plausible.",
-  "status": "idea"
+  "status": "idea",
+  "intent_pt": "newsletter com estatísticas que respeitam a privacidade nas páginas públicas",
+  "how_pt": "O listmonk envia a newsletter e hospeda as páginas públicas de inscrição e de arquivo. Coloque o script do Plausible nessas páginas, no campo de JavaScript das configurações de aparência do listmonk, e veja as visitas no Plausible."
 }

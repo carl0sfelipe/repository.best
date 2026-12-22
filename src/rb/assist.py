@@ -5,13 +5,14 @@ A request goes down three steps, and stops at the first that answers:
   2. what was learned: the model already answered this, or the same thing in
      other words. With each answer it also writes how else people ask for it,
      in both languages, and those phrases are what step 2 looks up;
-  3. DeepSeek, whose answer becomes step 2 for the next person or agent.
+  3. the model, whose answer becomes step 2 for the next person or agent. It is
+     GLM first and DeepSeek behind it: see `rb.models`.
 
-Without a key, over the budget, or when the service is down, step 1 stands.
+Without a key, over the budget, or when both are down, step 1 stands.
 
 What keeps it cheap:
   * the instructions and the catalog come first and never change between two
-    requests, so DeepSeek bills them at the cache price;
+    requests, so the providers bill them at the cache price;
   * an answer is kept for 30 days, under every phrase that asks for it;
   * a search engine that opens the page does not call the model, because the
     call is made by the script of the page.
@@ -25,7 +26,8 @@ What keeps it safe:
     again only to somebody who typed the same words;
   * an alert, once a day for each reason, in the log and at RB_ALERT_URL.
 
-Settings, all from the environment: DEEPSEEK_API_KEY, RB_ASSIST_DAILY_USD,
+The keys are the ones of the admin page. Without it, DEEPSEEK_API_KEY is
+enough. The other settings, all from the environment: RB_ASSIST_DAILY_USD,
 RB_ASSIST_DB_PATH, RB_ALERT_URL. `python -m rb.assist` prints the use of the
 last days.
 """
@@ -46,16 +48,19 @@ from typing import Any, Callable
 
 import httpx
 
+from . import models
 from .catalog import Catalog
 from .intent import Part, answer, judge
 from .search import _stem, tokenize
+from .models import price
 from .verdict import SearchResult
 
 log = logging.getLogger("uvicorn.error")
 
 URL = "https://api.deepseek.com/chat/completions"
 MODEL = "deepseek-flash"
-TIMEOUT_SECONDS = 40.0
+# For each provider: the reader waits for the two of them at most.
+TIMEOUT_SECONDS = 25.0
 MAX_OUTPUT_TOKENS = 1200
 
 # What a visitor may send: the request, plus a few corrections.
@@ -70,10 +75,6 @@ DAILY_USD = 1.0
 # The most one call can cost, held back while it is in flight.
 CALL_CEILING_USD = 0.006
 CACHE_DAYS = 30
-
-# Dollars per million tokens, outside peak hours; at peak hours it doubles.
-# https://api-docs.deepseek.com/quick_start/pricing
-PRICE_HIT, PRICE_MISS, PRICE_OUT = 0.003, 0.15, 0.60
 
 # Two requests are the same when their words overlap this much.
 SAME_REQUEST = 0.75
@@ -215,16 +216,6 @@ def _instructions(catalog: Catalog) -> str:
     return RULES + "\nCATALOG (name | replaces | what it is):\n" + "\n".join(lines)
 
 
-def price(usage: dict[str, Any], now: datetime) -> tuple[int, int, int, float]:
-    """The tokens of one call (cached, not cached, written) and its dollars."""
-    hit = int(usage.get("prompt_cache_hit_tokens") or 0)
-    miss = int(usage.get("prompt_cache_miss_tokens") or max(0, int(usage.get("prompt_tokens") or 0) - hit))
-    out = int(usage.get("completion_tokens") or 0)
-    peak = now.weekday() < 5 and (1 <= now.hour < 4 or 6 <= now.hour < 10)
-    usd = (hit * PRICE_HIT + miss * PRICE_MISS + out * PRICE_OUT) / 1_000_000
-    return hit, miss, out, usd * (2 if peak else 1)
-
-
 class Assistant:
     """The model, with its memory, its limits and its bill."""
 
@@ -235,6 +226,7 @@ class Assistant:
         self.daily_usd, self.alert_url = daily_usd, alert_url
         self._key = key
         self._send = send
+        self.ready: Callable[[], bool] = lambda: True
         self.learn(catalog)
         # The visitor is counted under a name that cannot be turned back into
         # an address, and that changes when the process restarts.
@@ -339,9 +331,11 @@ class Assistant:
         try:
             reply = (self._send or self._post)(self._request(turns, language))
             hit, miss, out, usd = price(reply.get("usage") or {}, datetime.now(timezone.utc))
+            # What a provider already priced, such as a subscription, stands.
+            usd = float(reply.get("usd", usd))
             self._count(day, calls=1, hit=hit, miss=miss, out=out, usd=usd)
             try:
-                payload = json.loads(reply["choices"][0]["message"]["content"])
+                payload = models.json_of(reply["choices"][0]["message"]["content"])
             except (KeyError, IndexError, TypeError, ValueError) as exc:
                 raise Unavailable("the answer is not json") from exc
             advice = check(payload, self._known)
@@ -439,13 +433,32 @@ def default_db_path() -> Path:
 
 
 def from_environment(catalog: Catalog) -> Assistant | None:
-    """The assistant, or None when nobody gave it a key."""
+    """The assistant, or None when this site has no way to get a key.
+
+    With an admin page the keys can arrive later, and the assistant waits for
+    them: `ready` says if it can be asked now.
+    """
     key = os.environ.get("DEEPSEEK_API_KEY", "").strip()
-    if not key:
-        return None
-    return Assistant(catalog, key, default_db_path(),
-                     float(os.environ.get("RB_ASSIST_DAILY_USD") or DAILY_USD),
-                     os.environ.get("RB_ALERT_URL", "").strip())
+    settings = (default_db_path(), float(os.environ.get("RB_ASSIST_DAILY_USD") or DAILY_USD),
+                os.environ.get("RB_ALERT_URL", "").strip())
+    if not os.environ.get("RB_ADMIN_KEY_FILE"):
+        return Assistant(catalog, key, *settings) if key else None
+    from .suggestions import Suggestions
+
+    store = Suggestions()
+
+    def send(body: dict) -> dict:
+        system, said = (message["content"] for message in body["messages"])
+        try:
+            answer = models.ask(store, system, said, seconds=TIMEOUT_SECONDS)
+        except models.Unavailable as exc:
+            raise Unavailable(str(exc)) from exc
+        return {"choices": [{"message": {"content": answer.text}}],
+                "usage": {"prompt_tokens": answer.tokens}, "usd": answer.usd}
+
+    assistant = Assistant(catalog, "", *settings, send=send)
+    assistant.ready = models.ready
+    return assistant
 
 
 def resolve(

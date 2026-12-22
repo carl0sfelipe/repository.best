@@ -81,7 +81,7 @@ def test_the_fusions_are_served_by_the_api_and_the_site(client):
     fusions = client.get("/api/fusions").json()
     assert fusions and all(len(fusion["repos"]) == 2 for fusion in fusions)
     page = client.get("/fusions")
-    assert page.status_code == 200 and fusions[0]["intent"] in page.text
+    assert page.status_code == 200 and fusions[0]["intent_pt"] in page.text
 
 
 def test_the_text_of_a_contributor_is_escaped():

@@ -10,8 +10,8 @@ import json
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
-from .i18n import t
-from .templates import _escape, _layout, _repo_path, og_image_url
+from .i18n import is_english, t
+from .templates import _escape, _layout, _repo_path, hire_note, og_image_url
 
 # Resolved from this file, so that the working directory does not matter.
 FUSIONS_PATH = Path(__file__).resolve().parents[2] / "data" / "contrib" / "fusions"
@@ -32,6 +32,11 @@ def load_fusions(path: Path = FUSIONS_PATH) -> list[dict[str, Any]]:
     return sorted(fusions, key=lambda fusion: fusion["status"] != "working")
 
 
+def words(fusion: Mapping[str, Any], field: str) -> str:
+    """A text of a fusion in the language of the reader, when it has one."""
+    return str((not is_english() and fusion.get(f"{field}_pt")) or fusion[field])
+
+
 def render_fusions(fusions: Sequence[Mapping[str, Any]], base_url: str = "") -> str:
     """The page of the fusions."""
     cards = []
@@ -47,8 +52,8 @@ def render_fusions(fusions: Sequence[Mapping[str, Any]], base_url: str = "") -> 
         )
         status = STATUS_NAMES.get(str(fusion["status"]), t("ideia"))
         cards.append(
-            f'<div class="card"><h2>{_escape(fusion["intent"])}</h2>'
-            f"<p>{pair}</p><p>{_escape(fusion['how'])}</p>"
+            f'<div class="card"><h2>{_escape(words(fusion, "intent"))}</h2>'
+            f"<p>{pair}</p><p>{_escape(words(fusion, 'how'))}</p>"
             f'<p class="small muted">{_escape(t(status))}{link}</p></div>'
         )
     listing = "".join(cards) or f'<p class="muted">{t("Nenhuma fusão proposta ainda.")}</p>'
@@ -61,6 +66,7 @@ def render_fusions(fusions: Sequence[Mapping[str, Any]], base_url: str = "") -> 
 <section>
 <h2>{t("Conhece outra?")}</h2>
 <p><a class="btn" href="{CONTRIBUTING_URL}">{t("Proponha uma fusão")}</a></p>
+{hire_note()}
 </section>
 """
     return _layout(

@@ -115,11 +115,52 @@ def is_english() -> bool:
 # languages, so a sentence is translated as a sentence and not as a
 # fragment around a number.
 EN: dict[str, str] = {
+    "A chave foi salva e respondeu ao teste.":
+        "The key was saved, and it answered the test.",
+    "A chave foi salva, mas o teste falhou: {problem}":
+        "The key was saved, but the test failed: {problem}",
+    "A primeira escolha na busca e na triagem, com o GLM 5.3 Flash.":
+        "The first choice for the search and the sorting, with GLM 5.3 Flash.",
+    "A reserva: responde quando a Z.AI falha ou chega ao limite do dia.":
+        "The reserve: it answers when Z.AI fails or reaches the limit of the day.",
+    "Ainda não temos um projeto verificado para tudo o que você pediu. O pedido entrou na nossa fila: antes de recomendar um projeto, conferimos a licença e se alguém ainda cuida dele.":
+        "We do not have a checked project for everything you asked yet. Your request is in our queue: before we recommend a project, we check its license and whether somebody still maintains it.",
+    "Alguém pediu:":
+        "Somebody asked for:",
+    "Alugar um servidor (link de afiliado)":
+        "Rent a server (affiliate link)",
+    "Chave do DeepSeek":
+        "DeepSeek key",
+    "Contrate a implementação":
+        "Hire the implementation",
+    "Fale com quem construiu a fábrica":
+        "Talk to the person who built the factory",
+    "Feito com a fábrica de software llms.surf":
+        "Made with the llms.surf software factory",
+    "Isto não parece uma chave.":
+        "This does not look like a key.",
+    "Os projetos abaixo fazem quase tudo. Ainda falta um projeto verificado para: {parts}.":
+        "The projects below do almost everything. A checked project is still missing for: {parts}.",
+    "Pedidos que o catálogo não atende":
+        "Requests the catalog cannot answer",
+    "Quer isto funcionando na sua empresa?":
+        "Do you want this running at your company?",
+    "Reserva no DeepSeek: US$ {spent} de US$ {ceiling}.":
+        "DeepSeek reserve: US$ {spent} of US$ {ceiling}.",
+    "achado pela nossa busca":
+        "found by our search",
+    "achou {count}":
+        "found {count}",
+    "na fila":
+        "in the queue",
+    "sugerido por um agente":
+        "suggested by an agent",
+    "licença fora do padrão":
+        "custom license",
     # The suggestions and the page of the owner.
     "Token do GitHub": "GitHub token",
     "Só leitura. Usado para coletar os números e os gráficos.": "Read only. Used to collect the numbers and the charts.",
     "Chave da Z.AI": "Z.AI key",
-    "Usada na triagem, com o GLM 5.3 Flash.": "Used to read the suggestions, with GLM 5.3 Flash.",
     "salva em {date}": "saved on {date}",
     "Colar uma chave nova": "Paste a new key",
     "Testar e salvar": "Test and save",
@@ -128,9 +169,7 @@ EN: dict[str, str] = {
     "Uma chave salva nunca aparece de novo. Para trocar, cole a nova.": "A saved key is never shown again. To change it, paste the new one.",
     "O GitHub não aceitou este token. A chave antiga continua valendo.": "GitHub did not accept this token. The old key is still in use.",
     "Isto não parece um token do GitHub só de leitura: ele começa com github_pat_.": "This does not look like a read-only GitHub token: it starts with github_pat_.",
-    "Isto não parece uma chave da Z.AI.": "This does not look like a Z.AI key.",
     "O GitHub aceitou o token, e ele foi salvo.": "GitHub accepted the token, and it was saved.",
-    "A chave foi salva. A próxima triagem mostra se ela funciona.": "The key was saved. The next reading shows if it works.",
     "na fila da triagem": "waiting to be read",
     "esperando a decisão do dono": "waiting for the owner to decide",
     "aprovado, coletando os números": "approved, collecting the numbers",
@@ -1042,7 +1081,6 @@ EN: dict[str, str] = {
     "Demanda registrada {count} vez(es).": "Demand recorded {count} time(s).",
     "As buscas que o catalogo ainda nao cobre.":
         "The searches the catalog does not cover yet.",
-    "licença não identificada": "custom license",
     # --- the dashboard ----------------------------------------------------
     "Ver os números em tabela": "See the numbers in a table",
     "Período": "Period",

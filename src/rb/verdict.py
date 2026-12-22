@@ -24,6 +24,8 @@ class Candidate:
     data_catalogacao: str = ""
     status_ativo: str = ""
     descricao_curta: str = ""
+    summary_pt: str = ""
+    summary_en: str = ""
     post_url: str = ""
 
 

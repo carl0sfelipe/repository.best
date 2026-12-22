@@ -50,7 +50,8 @@
   "Widget para o seu site",
   "RSS do mural",
   "API",
-  "llms.txt"
+  "llms.txt",
+  "Feito com a fábrica de software llms.surf"
  ],
  "search_match": [
   "Busca: logs - repository.best",
@@ -72,16 +73,12 @@
   "acme/widget",
   "responde à busca. A tool that watches things.",
   "Candidatos ranqueados",
-  "marque para comparar",
-  "Comparar acme/widget",
   "acme/widget",
   "A tool that watches things.",
   "Monitoramento",
   "substitui Datadog",
   "1.234 estrelas",
   "MIT",
-  "Marque dois candidatos para comparar a maturidade deles lado a lado.",
-  "Comparar os marcados",
   "Quer usar agora?",
   "Este texto pede para um agente de código instalar o projeto e fazer o primeiro teste com você. Cole no Claude Code, no Codex, no Cursor ou em outro agente de código.",
   "Copiar o pedido",
@@ -101,7 +98,8 @@
   "Widget para o seu site",
   "RSS do mural",
   "API",
-  "llms.txt"
+  "llms.txt",
+  "Feito com a fábrica de software llms.surf"
  ],
  "search_fusion": [
   "Busca: logs - repository.best",
@@ -172,7 +170,8 @@
   "Widget para o seu site",
   "RSS do mural",
   "API",
-  "llms.txt"
+  "llms.txt",
+  "Feito com a fábrica de software llms.surf"
  ],
  "search_gap": [
   "Busca: crm - repository.best",
@@ -197,6 +196,7 @@
   "crm",
   "falta",
   "Procurar no GitHub",
+  "Ainda não temos um projeto verificado para tudo o que você pediu. O pedido entrou na nossa fila: antes de recomendar um projeto, conferimos a licença e se alguém ainda cuida dele.",
   "Comece agora",
   "Só para mim",
   "Uma gambiarra boa: junta o que já existe no seu computador, sem criar projeto nem repositório. Cole no Claude Code, no Codex, no Cursor ou em outro agente de código.",
@@ -231,7 +231,8 @@
   "Widget para o seu site",
   "RSS do mural",
   "API",
-  "llms.txt"
+  "llms.txt",
+  "Feito com a fábrica de software llms.surf"
  ],
  "search_near": [
   "Busca: crm - repository.best",
@@ -256,6 +257,7 @@
   "crm",
   "falta",
   "Procurar no GitHub",
+  "Ainda não temos um projeto verificado para tudo o que você pediu. O pedido entrou na nossa fila: antes de recomendar um projeto, conferimos a licença e se alguém ainda cuida dele.",
   "Comece agora",
   "Só para mim",
   "Uma gambiarra boa: junta o que já existe no seu computador, sem criar projeto nem repositório. Cole no Claude Code, no Codex, no Cursor ou em outro agente de código.",
@@ -271,16 +273,12 @@
   "Avisar no mural que é você",
   "Ver os projetos mais próximos",
   "Nenhum deles cobre a busca inteira. Estes são os mais próximos, e nenhum chega perto o bastante:",
-  "marque para comparar",
-  "Comparar acme/widget",
   "acme/widget",
   "A tool that watches things.",
   "Monitoramento",
   "substitui Datadog",
   "1.234 estrelas",
   "MIT",
-  "Marque dois candidatos para comparar a maturidade deles lado a lado.",
-  "Comparar os marcados",
   "Leve esta busca com você",
   "Os pedidos sem resposta ficam no mural público. Quem vê pode construir.",
   "Compartilhar",
@@ -300,7 +298,8 @@
   "Widget para o seu site",
   "RSS do mural",
   "API",
-  "llms.txt"
+  "llms.txt",
+  "Feito com a fábrica de software llms.surf"
  ],
  "repo": [
   "widget: alternativa open source ao Datadog - repository.best",
@@ -345,7 +344,8 @@
   "Widget para o seu site",
   "RSS do mural",
   "API",
-  "llms.txt"
+  "llms.txt",
+  "Feito com a fábrica de software llms.surf"
  ],
  "compare_start": [
   "Comparar dois repositórios - repository.best",
@@ -375,7 +375,8 @@
   "Widget para o seu site",
   "RSS do mural",
   "API",
-  "llms.txt"
+  "llms.txt",
+  "Feito com a fábrica de software llms.surf"
  ],
  "compare": [
   "acme/widget contra acme/widget - repository.best",
@@ -418,7 +419,8 @@
   "Widget para o seu site",
   "RSS do mural",
   "API",
-  "llms.txt"
+  "llms.txt",
+  "Feito com a fábrica de software llms.surf"
  ],
  "wall": [
   "Mural de buscas sem resposta - repository.best",
@@ -456,7 +458,8 @@
   "Widget para o seu site",
   "RSS do mural",
   "API",
-  "llms.txt"
+  "llms.txt",
+  "Feito com a fábrica de software llms.surf"
  ],
  "embed_page": [
   "Widget do mural - repository.best",
@@ -491,7 +494,8 @@
   "Widget para o seu site",
   "RSS do mural",
   "API",
-  "llms.txt"
+  "llms.txt",
+  "Feito com a fábrica de software llms.surf"
  ],
  "embed_widget": [
   "Mural de buscas sem resposta - repository.best",
@@ -524,7 +528,8 @@
   "Widget para o seu site",
   "RSS do mural",
   "API",
-  "llms.txt"
+  "llms.txt",
+  "Feito com a fábrica de software llms.surf"
  ],
  "error": [
   "Busca sem pergunta - repository.best",
@@ -549,6 +554,7 @@
   "Widget para o seu site",
   "RSS do mural",
   "API",
-  "llms.txt"
+  "llms.txt",
+  "Feito com a fábrica de software llms.surf"
  ]
 }

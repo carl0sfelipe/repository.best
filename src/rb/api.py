@@ -18,6 +18,7 @@ from .mcp_server import (
     create_mcp_server,
     load_catalog,
     load_thresholds,
+    note_gap,
     reset_assistant,
     reset_wall,
     search,
@@ -92,7 +93,7 @@ def create_app() -> FastAPI:
             "repos": len(load_catalog().repos),
             "fetched_at": catalog.fetched_at,
             # What the owner turned on, for the dashboard of the owner.
-            "assistant": assistant is not None,
+            "assistant": assistant is not None and assistant.ready(),
             "sponsor": sponsored,
         }
 
@@ -104,8 +105,8 @@ def create_app() -> FastAPI:
         unanswered searches.
         """
         result = search(q, visitor=visitor_of(request))
-        if result["verdict"] == "GAP":
-            entry = wall.record(q)
+        if result["verdict"] == "GAP" or any(part["missing"] for part in result["parts"]):
+            entry = note_gap(q, result)
             result["recorded"] = {
                 "id": entry.id,
                 "query": entry.query,

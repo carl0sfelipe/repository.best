@@ -22,15 +22,23 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterator
 
+from .wall import distinctive, is_public
+
 DB_PATH_ENV = "RB_SUGGESTIONS_DB_PATH"
 DEFAULT_DB = Path(__file__).resolve().parents[2] / "data" / "suggestions.sqlite3"
 
 NEW, SORTED, APPROVED, LIVE, REFUSED, CLOSED = "new", "sorted", "approved", "live", "refused", "closed"
 
+# Who sent a suggestion: a person, an agent, or our search for a request that
+# the catalog could not answer.
+HUMAN, AGENT, MACHINE = "human_suggest", "agent_suggest", "gap_worker"
+
 # What one visitor, and everybody together, may send in a day.
 MAX_LINKS = 20
 PER_VISITOR = 30
 PER_DAY = 300
+# Requests without an answer that are looked for on GitHub in one day.
+GAPS_PER_DAY = 20
 # The worker stops trying after this many failures in a row for one project.
 MAX_TRIES = 3
 
@@ -47,6 +55,11 @@ CREATE TABLE IF NOT EXISTS sent (day TEXT NOT NULL, who TEXT NOT NULL, links INT
     PRIMARY KEY (day, who));
 CREATE TABLE IF NOT EXISTS tokens (day TEXT PRIMARY KEY, used INTEGER NOT NULL DEFAULT 0,
     calls INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS dollars (day TEXT PRIMARY KEY, used REAL NOT NULL DEFAULT 0,
+    calls INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS gap (slug TEXT PRIMARY KEY, wanted TEXT NOT NULL, words TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL, created TEXT NOT NULL, updated TEXT NOT NULL, times INTEGER NOT NULL DEFAULT 1,
+    tries INTEGER NOT NULL DEFAULT 0, found INTEGER NOT NULL DEFAULT 0, reason TEXT NOT NULL DEFAULT '');
 CREATE TABLE IF NOT EXISTS setting (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 """
 
@@ -91,6 +104,14 @@ class Suggestions:
         self._db.row_factory = sqlite3.Row
         self._db.execute("PRAGMA journal_mode=WAL")
         self._db.executescript(_SCHEMA)
+        # Who sent it, and the request it answers when a machine found it.
+        have = {row["name"] for row in self._db.execute("PRAGMA table_info(suggestion)")}
+        for column, start in (("origin", HUMAN), ("wanted", "")):
+            if column not in have:
+                try:
+                    self._db.execute(f"ALTER TABLE suggestion ADD COLUMN {column} TEXT NOT NULL DEFAULT '{start}'")
+                except sqlite3.OperationalError:  # the other process added it first
+                    pass
 
     def close(self) -> None:
         self._db.close()
@@ -119,7 +140,7 @@ class Suggestions:
         db.execute("INSERT OR IGNORE INTO setting VALUES ('salt', ?)", (secrets.token_hex(16),))
         return str(db.execute("SELECT value FROM setting WHERE key = 'salt'").fetchone()[0])
 
-    def add(self, repos: list[str], visitor: str, trusted: bool = False) -> int:
+    def add(self, repos: list[str], visitor: str, trusted: bool = False, origin: str = HUMAN, wanted: str = "") -> int:
         """Queue repositories. Returns how many were not in the queue yet.
 
         The address of the visitor is not kept: only a salted hash of it, for
@@ -139,8 +160,8 @@ class Suggestions:
             for repo in repos:
                 if db.execute("UPDATE suggestion SET times = times + 1 WHERE repo = ?", (repo,)).rowcount:
                     continue
-                db.execute("INSERT INTO suggestion (repo, status, created, updated) VALUES (?, ?, ?, ?)",
-                           (repo, NEW, now(), now()))
+                db.execute("INSERT INTO suggestion (repo, status, created, updated, origin, wanted) VALUES (?, ?, ?, ?, ?, ?)",
+                           (repo, NEW, now(), now(), origin, wanted))
                 added += 1
         return added
 
@@ -192,6 +213,7 @@ class Suggestions:
     def live_rows(self) -> list[dict[str, Any]]:
         """The approved projects, in the shape of the catalog."""
         return [row["facts"] | {"category": row["category"], "saas_replaced": row["replaces"]}
+                | {key: row["advice"][name] for key, name in (("summary_pt", "what"), ("summary_en", "what_en")) if row["advice"].get(name)}
                 for row in self._all("SELECT * FROM suggestion WHERE status = ? ORDER BY created, rowid", LIVE)]
 
     def version(self) -> str:
@@ -222,3 +244,53 @@ class Suggestions:
         return (rows[0]["used"], rows[0]["calls"]) if rows else (0, 0)
 
 
+
+    # DeepSeek is paid in dollars: the same rule, with another coin.
+
+    def reserve_usd(self, usd: float, limit: float) -> str | None:
+        day = today()
+        with self._write() as db:
+            db.execute("INSERT OR IGNORE INTO dollars (day) VALUES (?)", (day,))
+            done = db.execute("UPDATE dollars SET used = used + ?, calls = calls + 1 WHERE day = ? AND used + ? <= ?",
+                              (usd, day, usd, limit)).rowcount
+        return day if done else None
+
+    def settle_usd(self, day: str, reserved: float, used: float) -> None:
+        with self._write() as db:
+            db.execute("UPDATE dollars SET used = MAX(0, used + ?) WHERE day = ?", (used - reserved, day))
+
+    def spent_usd(self) -> tuple[float, int]:
+        rows = self._all("SELECT used, calls FROM dollars WHERE day = ?", today())
+        return (rows[0]["used"], rows[0]["calls"]) if rows else (0.0, 0)
+
+    # The requests the catalog could not answer, one job for each.
+
+    def miss(self, wanted: str, words: str = "") -> bool:
+        """Ask the worker to look for a request. The same words in another
+        order are the same job. True when the job is new."""
+        slug = "-".join(sorted(distinctive(wanted)))[:200]
+        if not slug or not is_public(wanted):
+            return False
+        with self._write() as db:
+            if db.execute("UPDATE gap SET times = times + 1 WHERE slug = ?", (slug,)).rowcount:
+                return False
+            db.execute("INSERT INTO gap (slug, wanted, words, status, created, updated) VALUES (?, ?, ?, ?, ?, ?)",
+                       (slug, wanted, words, NEW, now(), now()))
+        return True
+
+    def next_gap(self) -> dict[str, Any] | None:
+        """The most wanted request that nobody looked for, within the limit of the day."""
+        done = self._all("SELECT COUNT(*) n FROM gap WHERE status <> ? AND updated >= ?", NEW, today())[0]["n"]
+        if done >= GAPS_PER_DAY:
+            return None
+        rows = self._all("SELECT * FROM gap WHERE status = ? AND tries < ? ORDER BY tries, times DESC, created LIMIT 1", NEW, MAX_TRIES)
+        return rows[0] if rows else None
+
+    def looked(self, slug: str, found: int = 0, reason: str = "", again: bool = False) -> None:
+        """Close one job, or note a failure when it should be tried again."""
+        with self._write() as db:
+            db.execute("UPDATE gap SET status = ?, found = ?, reason = ?, updated = ?, tries = tries + ? WHERE slug = ?",
+                       (NEW if again else CLOSED, found, reason[:300], now(), int(again), slug))
+
+    def gaps(self, limit: int = 20) -> list[dict[str, Any]]:
+        return self._all("SELECT * FROM gap ORDER BY status = ? DESC, updated DESC LIMIT ?", NEW, limit)

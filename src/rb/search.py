@@ -229,6 +229,8 @@ def _to_candidate(repo: dict, score: float, matched_terms: tuple[str, ...]) -> C
         data_catalogacao=str(repo.get("data_catalogacao") or ""),
         status_ativo=str(repo.get("status_ativo") or ""),
         descricao_curta=str(repo.get("descricao_curta") or ""),
+        summary_pt=str(repo.get("summary_pt") or ""),
+        summary_en=str(repo.get("summary_en") or ""),
         post_url=str(repo.get("post_url") or ""),
     )
 

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """suggestion-worker.py — turn suggestions into projects of the catalog.
 
-It does three things, one repository at a time:
+It does these things, one repository at a time:
   1. reads each new suggestion: GitHub first, which costs nothing, then a model;
+     and looks on GitHub for what people asked and the catalog does not have;
   2. collects the numbers of what the owner approved, and puts it live;
   3. with --refresh-days, collects again the project whose numbers are oldest.
 
@@ -29,7 +30,7 @@ import httpx
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
-from rb import maturity as maturity_module, suggestions as queue, triage, vault  # noqa: E402
+from rb import maturity as maturity_module, models, suggestions as queue, triage, vault  # noqa: E402
 from rb.catalog import Catalog  # noqa: E402
 from rb.github import GitHub  # noqa: E402
 from rb.governance import Governance  # noqa: E402
@@ -40,6 +41,8 @@ _spec.loader.exec_module(seed_metadata)
 
 API = "https://api.github.com"
 IDLE_SECONDS = 10
+# What a project found by a machine needs before a model reads it.
+GAP_CANDIDATES, GAP_STARS, GAP_DAYS = 3, 100, 365
 
 
 def say(text: str) -> None:
@@ -83,7 +86,7 @@ class Worker:
         return seed_metadata.github_row("", "", payload), ""
 
     def read(self, row: dict[str, Any]) -> bool:
-        """Sort one new suggestion. False when the tokens of the day are over."""
+        """Sort one new suggestion."""
         repo = row["repo"]
         facts, problem = self.facts(repo)
         known = self.catalog()
@@ -101,13 +104,34 @@ class Worker:
         readme = page.text if page.status_code == 200 else "(no README)"
         advice = triage.triage(
             self.store, facts, readme, sorted({str(one.get("category")) for one in known}),
-            sorted({str(one.get("saas_replaced")) for one in known if one.get("saas_replaced")}))
-        if advice is None:
-            return False
+            sorted({str(one.get("saas_replaced")) for one in known if one.get("saas_replaced")}), row["wanted"])
+        if row["origin"] == queue.MACHINE and advice["verdict"] == "refuse":
+            # Nobody asked for this one by name: the owner does not need to see it.
+            self.store.move(repo, queue.NEW, queue.CLOSED, facts=facts, advice=advice, reason=advice["why"])
+            say(f"closed {repo}: not what was asked")
+            return True
         self.store.move(repo, queue.NEW, queue.SORTED, facts=facts, advice=advice,
                         category=advice["category"], replaces=advice["replaces"])
         say(f"sorted {repo}: {advice['verdict']}")
         return True
+
+    def look(self, gap: dict[str, Any]) -> int:
+        """Search GitHub for one request, and queue what looks alive. The
+        words are of the model: what a visitor typed does not leave the site."""
+        words = [gap["words"]] if gap["words"] else triage.words_for(self.store, gap["wanted"])
+        known = {str(one["full_name"]).lower() for one in self.catalog()}
+        since = (datetime.now(timezone.utc) - timedelta(days=GAP_DAYS)).date().isoformat()
+        names: list[str] = []
+        for search in words:
+            answer = self.http.get(f"{API}/search/repositories", params={
+                "q": f"{search} archived:false stars:>={GAP_STARS} pushed:>={since}", "per_page": 10})
+            answer.raise_for_status()
+            names += [item["full_name"] for item in answer.json().get("items", [])
+                      if item.get("license") and item["full_name"].lower() not in known and not self.store.get(item["full_name"])]
+        chosen = list(dict.fromkeys(names))[:GAP_CANDIDATES]
+        self.store.add(chosen, "", trusted=True, origin=queue.MACHINE, wanted=gap["wanted"])
+        self.store.looked(gap["slug"], len(chosen), "" if words else "não é um pedido de software")
+        return len(chosen)
 
     def collect(self, full_name: str) -> None:
         """The numbers of the charts, and the security data."""
@@ -154,21 +178,43 @@ class Worker:
         return name if name and dates[name] < limit else None
 
     def turn(self, may_sort: bool = True) -> tuple[bool, bool]:
-        """One piece of work. Returns (something was done, tokens are left).
+        """One piece of work. Returns (something was done, a model answers).
         What the owner approved goes first: somebody is waiting for it."""
         for status, work in ((queue.APPROVED, self.publish), (queue.NEW, self.read)):
             if status == queue.NEW and not may_sort:
                 continue
             for row in self.store.waiting(status)[:1]:
                 try:
-                    if work(row) is False:
-                        say("the tokens of the day are over: sorting goes on tomorrow")
-                        return False, False
+                    work(row)
+                except models.Unavailable as error:
+                    # A slow answer is tried again in a moment, too.
+                    # Not the fault of the project: it keeps its tries.
+                    self.no_model(error)
+                    return False, False
                 except Exception as error:  # noqa: BLE001 - one project must not stop the queue
                     self.store.failed(row["repo"], f"{type(error).__name__}: {error}")
                     say(f"failed {row['repo']}: {type(error).__name__}: {error}")
                 return True, True
-        return False, may_sort
+        gap = self.store.next_gap() if may_sort else None
+        if gap:
+            try:
+                say(f"looked for {gap['slug']}: {self.look(gap)} found")
+            except models.Unavailable as error:
+                self.no_model(error)
+                return False, False
+            except Exception as error:  # noqa: BLE001
+                self.store.looked(gap["slug"], reason=f"{type(error).__name__}: {error}", again=True)
+                say(f"failed to look for {gap['slug']}: {type(error).__name__}: {error}")
+            return True, True
+        return False, True
+
+    said = ""
+
+    def no_model(self, error: Exception) -> None:
+        """Say once why the sorting waits."""
+        if str(error) != self.said:
+            self.said = str(error)
+            say(f"no model answers, the sorting waits: {error}")
 
 
 def main() -> int:
@@ -182,7 +228,7 @@ def main() -> int:
         return 1
     worker = Worker(queue.Suggestions(), Path(os.environ.get("RB_MATURITY_DB_PATH") or maturity_module.DEFAULT_DB), key)
     say("ready")
-    stopped_on, tried = "", {}
+    tried: dict[str, str] = {}
     while True:
         key = token()
         if not key:
@@ -190,9 +236,8 @@ def main() -> int:
             continue
         if key != worker.key:
             worker.use(key)
-        done, left = worker.turn(stopped_on != queue.today())
-        if not left and stopped_on != queue.today():
-            stopped_on = queue.today()
+        # Without a provider the queue waits; a new key or a new day wakes it.
+        done, _ = worker.turn(models.ready())
         if done:
             continue
         if args.once:

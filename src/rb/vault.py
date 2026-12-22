@@ -14,6 +14,7 @@ from typing import Callable
 
 import httpx
 
+NAMES = ("github", "zai", "deepseek")
 FOLDER = "~/.config/repository-best"
 
 
@@ -22,7 +23,8 @@ class BadKey(ValueError):
 
 
 def path_of(name: str) -> Path:
-    variable, file = {"github": ("RB_GITHUB_TOKEN_FILE", "github-token"), "zai": ("RB_ZAI_KEY_FILE", "zai-key")}[name]
+    variable, file = {"github": ("RB_GITHUB_TOKEN_FILE", "github-token"), "zai": ("RB_ZAI_KEY_FILE", "zai-key"),
+                      "deepseek": ("RB_DEEPSEEK_KEY_FILE", "deepseek-key")}[name]
     return Path(os.environ.get(variable) or f"{FOLDER}/{file}").expanduser()
 
 

@@ -17,7 +17,7 @@ from mcp.server.mcpserver import MCPServer
 from .assist import Assistant, clean_turns, from_environment, resolve
 from .catalog import Catalog
 from .i18n import category_label
-from .suggestions import DB_PATH_ENV as SUGGESTIONS_DB, DEFAULT_DB as DEFAULT_SUGGESTIONS, Suggestions
+from .suggestions import AGENT, DB_PATH_ENV as SUGGESTIONS_DB, DEFAULT_DB as DEFAULT_SUGGESTIONS, Suggestions, TooMany, parse_links
 from .verdict import SearchResult
 from .wall import AnswerWall, default_db_path
 
@@ -155,7 +155,7 @@ def candidate_to_dict(candidate: Any) -> dict[str, Any]:
     label = category_label(str(getattr(candidate, "category", "") or ""))
     if label and label != candidate.category:
         payload["category_label"] = label
-    for key in ("origem", "data_catalogacao", "status_ativo", "descricao_curta", "post_url"):
+    for key in ("origem", "data_catalogacao", "descricao_curta", "summary_pt", "post_url"):
         value = getattr(candidate, key, "")
         if value:
             payload[key] = value
@@ -175,11 +175,23 @@ def result_to_dict(result: SearchResult) -> dict[str, Any]:
             else None
         ),
         "parts": [
-            {"need": part.en, "need_pt": part.pt, "repos": list(part.repos), "missing": not part.repos}
+            {"need": part.en, "need_pt": part.pt, "repos": list(part.repos), "missing": not part.repos,
+             **({"search": part.github} if part.known and part.github else {})}
             for part in result.parts
         ],
         "candidates": [candidate_to_dict(candidate) for candidate in result.candidates],
     }
+
+
+def note_gap(query: str, result: SearchResult | dict[str, Any]) -> Any:
+    """Write a request without an answer on the wall, and ask the worker to
+    look for the part that is missing. Returns the entry of the wall."""
+    parts = result["parts"] if isinstance(result, dict) else result_to_dict(result)["parts"]
+    missing = [part for part in parts if part["missing"]]
+    # Words for GitHub only when they are ours: never what the visitor typed.
+    words = next((part["search"] for part in missing if part.get("search")), "")
+    get_suggestions().miss(query, words)
+    return get_wall().record(query)
 
 
 def search(query: str, limit: int = 10, visitor: str = "mcp") -> dict[str, Any]:
@@ -207,6 +219,7 @@ def create_mcp_server() -> MCPServer:
     Tools:
       search_repositories(query) -> the three-mode verdict and candidates.
       list_unanswered(limit)     -> the wall of uncovered searches.
+      suggest_repository(repo)   -> queue a project for review.
     """
     server = MCPServer(name="repository.best")
 
@@ -237,5 +250,18 @@ def create_mcp_server() -> MCPServer:
             for entry in entries
         ]
         return {"queries": queries, "count": len(queries)}
+
+    @server.tool()
+    def suggest_repository(repository: str) -> dict[str, Any]:
+        """Suggest one open source project of GitHub for the catalog, as
+        "owner/name" or its address. A person reviews it before it appears."""
+        repos, _ = parse_links(repository)
+        if len(repos) != 1:
+            return {"queued": False, "reason": "send one repository of GitHub, as owner/name"}
+        try:
+            added = get_suggestions().add(repos, "mcp", origin=AGENT)
+        except TooMany:
+            return {"queued": False, "reason": "the limit of suggestions of today was reached"}
+        return {"queued": bool(added), "reason": "" if added else "it was suggested before"}
 
     return server

@@ -78,7 +78,7 @@ def _listing(
     title: str, lead: str, page_title: str, path: str, repos: Sequence[Mapping[str, Any]],
     summaries: Mapping[str, Mapping[str, Any]], base_url: str, after: str = "",
 ) -> str:
-    rows = "".join(_repo_row(repo, summaries.get(str(repo["full_name"]))) for repo in repos)
+    rows = "".join(_repo_row(repo, summaries.get(str(repo["full_name"])), len(repos) > 1) for repo in repos)
     compare = (
         f'<div class="compare-bar"><span class="small muted">{t("Marque dois projetos para comparar os números deles lado a lado.")}</span>'
         f'<button type="button" class="btn btn--ghost" data-compare-go disabled>{t("Comparar os marcados")}</button></div>'
@@ -146,7 +146,7 @@ def category_cards(catalog: Catalog, categories: Sequence[tuple[str, int]]) -> s
         some = ", ".join(_short(repo) for repo in in_category(catalog, slug)[:3])
         cards.append(
             f'<a class="card pick-card" href="/categories/{_escape(slug)}"><strong>{_escape(category_label(slug))}'
-            f' <span class="n">{count}</span></strong><span class="small muted">{_escape(some)}</span></a>')
+            f'&nbsp;<span class="n">{count}</span></strong><span class="small muted">{_escape(some)}</span></a>')
     return f'<div class="grid">{"".join(cards)}</div>'
 
 

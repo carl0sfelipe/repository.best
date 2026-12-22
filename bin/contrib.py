@@ -92,7 +92,10 @@ def check_repo(data: object) -> dict:
 
 def check_fusion(data: object) -> dict:
     """Check one fusion proposal."""
-    data = keys(data, FUSION_KEYS, {"proof"})
+    data = keys(data, FUSION_KEYS, {"proof", "intent_pt", "how_pt"})
+    for key, low, high in (("intent_pt", 10, 140), ("how_pt", 40, 600)):
+        if key in data:
+            text(data, key, low, high)
     text(data, "intent", 10, 140)
     text(data, "how", 40, 600)
     pair = data["repos"]

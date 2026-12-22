@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import html
 import json
+import os
 import re
 from typing import TYPE_CHECKING, Any, Mapping, Sequence
 from urllib.parse import quote
@@ -178,7 +179,7 @@ section { margin: 0 0 2.75rem; }
 .search:focus-within { border-color: var(--accent); }
 .search input {
   flex: 1; min-width: 0; padding: .8rem 1rem; font-size: 1rem;
-  border: 0; background: transparent; color: var(--ink); font-family: inherit;
+  border: 0; background: transparent; color: var(--ink); font-family: inherit; text-overflow: ellipsis;
 }
 .search input:focus { outline: none; }
 .search input::placeholder { color: var(--faint); }
@@ -1042,9 +1043,6 @@ def _date(value: object) -> str:
     return numbers.date(value)
 
 
-_STATUS = {"ativo", "arquivado", "inativo"}
-
-
 def _field(item: Any, key: str) -> str:
     """One optional field of a repository or of a scored candidate."""
     if isinstance(item, Mapping):
@@ -1056,11 +1054,14 @@ def _license_text(spdx: object) -> str:
     """The license in words. NOASSERTION is GitHub saying it did not recognize it."""
     if not spdx:
         return t("sem licença declarada")
-    return t("licença não identificada") if spdx == "NOASSERTION" else str(spdx)
+    return t("licença fora do padrão") if spdx == "NOASSERTION" else str(spdx)
 
 
 def _catalog_badges(item: Any) -> str:
     """The discreet provenance of a repository catalogued from a bookmark.
+
+    It says where the project came from and nothing about its health: that is
+    measured on GitHub, and only one badge of the card says it.
 
     Empty when the repository has none of these fields, so the cards of
     the original catalog stay as they were.
@@ -1069,12 +1070,6 @@ def _catalog_badges(item: Any) -> str:
     if _field(item, "origem") == "bookmark-x":
         parts.append(
             f'<span class="badge badge--origin">{_escape(t("Bookmark X"))}</span>'
-        )
-    status = _field(item, "status_ativo")
-    if status in _STATUS:
-        parts.append(
-            f'<span class="badge badge--state" data-state="{_escape(status)}">'
-            f"{_escape(t(status))}</span>"
         )
     when = _field(item, "data_catalogacao")
     if when:
@@ -1130,9 +1125,9 @@ def json_ld(data: Mapping[str, Any]) -> str:
 def _about(item: Any, limit: int = 170) -> str:
     """What the project is, in one line and in the language of the reader
     when the catalog has it. The emoji codes of GitHub are not text."""
-    words = _field(item, "description")
+    words = _field(item, "summary_en") or _field(item, "description")
     if not is_english():
-        words = _field(item, "descricao_curta") or words
+        words = _field(item, "summary_pt") or _field(item, "descricao_curta") or words
     words = " ".join(_SHORTCODE_RE.sub(" ", words).split())
     if len(words) <= limit:
         return words
@@ -1265,6 +1260,8 @@ def _layout(
 <a href="/unanswered.xml">{t("RSS do mural")}</a>
 <a href="/docs">API</a>
 <a href="/llms.txt">llms.txt</a>
+<a href="https://llms.surf" rel="noopener">{t("Feito com a fábrica de software llms.surf")}</a>
+{hire_link(t("Contrate a implementação"))}
 </nav>
 </div>
 </footer>
@@ -1349,7 +1346,7 @@ def render_home(
     if not category_cards:
         category_cards = '<div class="grid">' + "".join(
             f'<a class="card pick-card" href="/categories/{_escape(name)}"><strong>{_escape(category_label(name))}'
-            f' <span class="n">{_escape(count)}</span></strong></a>' for name, count in categories) + "</div>"
+            f'&nbsp;<span class="n">{_escape(count)}</span></strong></a>' for name, count in categories) + "</div>"
     replace = f"""
 <section>
 <div class="section-head"><h2>{t("O que você quer deixar de pagar?")}</h2><a href="/alternatives">{t("Ver todos os produtos")}</a></div>
@@ -1395,7 +1392,33 @@ def render_home(
     )
 
 
-def _repo_row(item: Any, summary: Mapping[str, Any] | None = None) -> str:
+def _setting(name: str) -> str:
+    """An address the owner set, or nothing. Only a web address is one."""
+    url = os.environ.get(name, "").strip()
+    return url if url.startswith("https://") else ""
+
+
+def hire_link(words: str) -> str:
+    """The way to the person who installs this for a company, when it is set."""
+    url = _setting("RB_CONTACT_URL")
+    return f'<a href="{_escape(url)}" rel="noopener" target="_blank">{words}</a>' if url else ""
+
+
+def hire_note() -> str:
+    """The discreet offer of the pages where something has to be built."""
+    link = hire_link(t("Fale com quem construiu a fábrica"))
+    return f'<p class="small muted">{t("Quer isto funcionando na sua empresa?")} {link}</p>' if link else ""
+
+
+def deploy_link(self_hosted: bool) -> str:
+    """Where to rent a server for a project that needs one. The page says
+    that the link pays us."""
+    url = _setting("RB_DEPLOY_URL") if self_hosted else ""
+    return (f'<a class="btn btn--ghost" href="{_escape(url)}" rel="sponsored noopener" target="_blank">'
+            f'{t("Alugar um servidor (link de afiliado)")}</a>') if url else ""
+
+
+def _repo_row(item: Any, summary: Mapping[str, Any] | None = None, compare: bool = True) -> str:
     """One project of a list: what it is, what it replaces, and is it alive."""
     full_name = _field(item, "full_name")
     stars = item.get("stars") if isinstance(item, Mapping) else getattr(item, "stars", 0)
@@ -1415,9 +1438,13 @@ def _repo_row(item: Any, summary: Mapping[str, Any] | None = None) -> str:
         if summary.get("contributors"):
             badges.append(f'<span class="badge">{t("{contributors} contribuidores", contributors=_escape(summary["contributors"]))}</span>')
     about = _about(item)
-    return (
-        f'<div class="cand"><label class="compare-check" title="{t("marque para comparar")}">'
+    # One project alone has nothing to be compared with.
+    check = (
+        f'<label class="compare-check" title="{t("marque para comparar")}">'
         f'<input type="checkbox" data-compare="{_escape(full_name)}" aria-label="{t("Comparar {name}", name=_escape(full_name))}"></label>'
+    ) if compare else ""
+    return (
+        f'<div class="cand">{check}'
         f'<div><a class="name" href="{_repo_path(full_name)}">{_escape(full_name)}</a>'
         + (f'<p class="about">{_escape(about)}</p>' if about else "")
         + f'<div class="meta">{"".join(badges)}</div></div></div>'
@@ -2136,11 +2163,6 @@ def render_repo(
         extra_rows.append(
             f"<dt>{_escape(t('Origem'))}</dt><dd>{_escape(t('Bookmark X'))}</dd>"
         )
-    status = _field(repo, "status_ativo")
-    if status in _STATUS:
-        extra_rows.append(
-            f"<dt>{_escape(t('Status'))}</dt><dd>{_escape(t(status))}</dd>"
-        )
     catalogued = _field(repo, "data_catalogacao")
     if catalogued:
         extra_rows.append(
@@ -2170,17 +2192,22 @@ def render_repo(
         f'<dt>{t("Tópicos")}</dt><dd>{_escape(topics_text) if topics_text else t("sem dado")}</dd>'
         f'{"".join(extra_rows)}</dl></div>'
     )
+    topics = repo.get("topics") or ()
     actions = (
-        (f'<a class="btn" href="{_escape(html_url)}" rel="noopener">{t("Abrir no GitHub")}</a>' if html_url else "")
+        deploy_link(any(str(topic).replace("-", "") == "selfhosted" for topic in topics))
+        + (f'<a class="btn" href="{_escape(html_url)}" rel="noopener">{t("Abrir no GitHub")}</a>' if html_url else "")
         + f'<a class="btn btn--ghost" href="/compare?a={_escape(quote(full_name, safe=""))}">{t("Comparar com outro")}</a>'
     )
     others = ""
     if related:
         others = (
             f'<section><h2>{t("Outras opções")}</h2><div class="cand-list" style="margin-top:.8rem">'
-            + "".join(_repo_row(one) for one in related)
-            + f'</div><div class="compare-bar"><span class="small muted">{t("Marque dois projetos para comparar os números deles lado a lado.")}</span>'
-            f'<button type="button" class="btn btn--ghost" data-compare-go disabled>{t("Comparar os marcados")}</button></div></section>'
+            + "".join(_repo_row(one, compare=len(related) > 1) for one in related)
+            + "</div>"
+            + (f'<div class="compare-bar"><span class="small muted">{t("Marque dois projetos para comparar os números deles lado a lado.")}</span>'
+               f'<button type="button" class="btn btn--ghost" data-compare-go disabled>{t("Comparar os marcados")}</button></div>'
+               if len(related) > 1 else "")
+            + "</section>"
         )
 
     top = f"<section>{ficha}</section>"
