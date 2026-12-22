@@ -862,7 +862,7 @@ EN: dict[str, str] = {
     "Releases em 12 meses": "Releases in 12 months",
     "último release: {last_release_at}": "last release: {last_release_at}",
     "o repositório não publica releases": "the repository does not publish releases",
-    "{hours} dia(s)": "{hours} day(s)",
+    "{hours} dias": "{hours} days",
     "o ritmo é o mesmo": "the pace is the same",
     "o ritmo subiu": "the pace went up",
     "o ritmo caiu": "the pace went down",

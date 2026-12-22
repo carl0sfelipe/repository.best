@@ -605,7 +605,7 @@ def _duration_text(hours: float) -> str:
         return f"{numbers.number(int(round(hours * 60)))} min"
     if hours < 48:
         return f"{numbers.decimal(hours, 1)} h"
-    return t("{hours} dia(s)", hours=numbers.decimal(hours / 24, 1))
+    return t("{hours} dias", hours=numbers.decimal(hours / 24, 1))
 
 
 def _date_text(value: str) -> str:
