@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING, Any, Mapping, Sequence
 from urllib.parse import quote
 
 from . import bestmodel, charts, model_widget, numbers
-from .i18n import category_label, is_english, language_urls, t
+from .i18n import category_label, is_english, language_urls, t, visitor_language
 
 if TYPE_CHECKING:  # pragma: no cover - imported for the type checkers only.
     from .verdict import SearchResult
@@ -1094,6 +1094,11 @@ def _language_links() -> tuple[str, str]:
         f'<link rel="alternate" hreflang="{"pt-BR" if key == "pt" else key}" href="{_escape(url)}">'
         for key, url in links.items()
     )
+    current = "en" if is_english() else "pt"
+    address = links[current].replace("://www.", "://", 1)
+    if current == visitor_language():
+        address = address.removesuffix(f"lang={current}").rstrip("?&")
+    alternates += f'<link rel="canonical" href="{_escape(address)}">'
     switch = f'<a href="{_escape(links[other])}" hreflang="{code}" lang="{code}">{label}</a>'
     return switch, alternates
 

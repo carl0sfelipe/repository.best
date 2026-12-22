@@ -77,12 +77,13 @@ def resolve_language(request: Any) -> str:
     """The language of the reader: the query, then the cookie, then the header."""
     asked = request.query_params.get("lang")
     if asked is not None:
-        return asked if asked in i18n.LANGUAGES else i18n.DEFAULT_LANGUAGE
+        return asked if asked in i18n.LANGUAGES else i18n.visitor_language()
     kept = request.cookies.get(i18n.COOKIE_NAME)
     if kept in i18n.LANGUAGES:
         return kept
     first = request.headers.get("accept-language", "").split(",")[0].strip().lower()
-    return "en" if first.split(";")[0].split("-")[0] == "en" else i18n.DEFAULT_LANGUAGE
+    spoken = first.split(";")[0].split("-")[0]
+    return spoken if spoken in i18n.LANGUAGES else i18n.visitor_language()
 
 
 def language_switch_url(request: Any, language: str) -> str:
@@ -557,13 +558,40 @@ def register_site(app: "FastAPI") -> bool:
             return Response(content=b"", media_type="image/png", status_code=404)
         return Response(content=card.read_bytes(), media_type="image/png")
 
+    @app.get("/robots.txt", response_class=PlainTextResponse)
+    def robots_txt(request: Request) -> PlainTextResponse:
+        """What a crawler may read. The dev copy is not indexed."""
+        if (request.url.hostname or "").startswith("dev."):
+            return PlainTextResponse("User-agent: *\nDisallow: /\n")
+        return PlainTextResponse(
+            "User-agent: *\nDisallow: /api/\nDisallow: /search\n"
+            f"Sitemap: {origin_of(request)}/sitemap.xml\n"
+        )
+
+    @app.get("/sitemap.xml")
+    def sitemap_xml(request: Request) -> Response:
+        """The pages of the directory: the fixed ones and one for each repository."""
+        paths = ["/", "/fusions", "/unanswered", "/embed"]
+        paths += [f"/repos/{repo['full_name']}" for repo in load_catalog().repos]
+        urls = "".join(
+            f"<url><loc>{_xml_escape(origin_of(request) + quote(path))}</loc></url>" for path in paths
+        )
+        return Response(
+            content='<?xml version="1.0" encoding="UTF-8"?>'
+            f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>',
+            media_type="application/xml",
+        )
+
     @app.get("/llms.txt", response_class=PlainTextResponse)
     def llms_txt() -> PlainTextResponse:
         """The contract of the directory, for an agent that reads text."""
-        if not LLMS_TXT_PATH.is_file():
+        path = LLMS_TXT_PATH
+        if i18n.visitor_language() == "en":
+            path = path.with_name("llms.en.txt")
+        if not path.is_file():
             return PlainTextResponse("llms.txt is missing\n", status_code=404)
         return PlainTextResponse(
-            LLMS_TXT_PATH.read_text(encoding="utf-8"), media_type="text/plain"
+            path.read_text(encoding="utf-8"), media_type="text/plain"
         )
 
     return sponsored

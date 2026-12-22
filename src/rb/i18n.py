@@ -22,6 +22,7 @@ call site would change the shape of the code for no gain.
 
 from __future__ import annotations
 
+import os
 import re
 from contextvars import ContextVar
 from typing import Any
@@ -33,6 +34,17 @@ LANGUAGES = ("pt", "en")
 
 # The default: the page in Portuguese, as it was written.
 DEFAULT_LANGUAGE = "pt"
+
+
+def visitor_language() -> str:
+    """The language for a reader who asked for none.
+
+    `RB_DEFAULT_LANGUAGE` sets it for one server. A search engine sends no
+    language at all, so this is also the language it indexes.
+    """
+    asked = os.environ.get("RB_DEFAULT_LANGUAGE", "").strip().lower()
+    return asked if asked in LANGUAGES else DEFAULT_LANGUAGE
+
 
 # The language of the request being rendered.
 _LANGUAGE: ContextVar[str] = ContextVar("rb_language", default=DEFAULT_LANGUAGE)

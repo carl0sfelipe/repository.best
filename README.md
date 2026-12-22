@@ -8,7 +8,7 @@
 | `FUSION` | No single project does it, but two of them together do. |
 | `GAP` | Nothing here covers it yet, so the search goes on a public wall of missing things. |
 
-Try it: **[dev.repository.best](https://dev.repository.best/?lang=en)** · [Português](README.pt-BR.md)
+Try it: **[repository.best](https://repository.best/?lang=en)** · [Português](README.pt-BR.md)
 
 ## Help in two minutes
 
@@ -26,9 +26,9 @@ You never need a token, an invitation or write access. The forms and the pull re
 python3 bin/contrib.py add-repo owner/name --category docs --replaces Notion
 ```
 
-**What is a fusion?** Two projects that solve a problem together. For example, [Firecrawl](https://github.com/firecrawl/firecrawl) reads websites and [n8n](https://github.com/n8n-io/n8n) automates what happens next. You describe how they connect; it appears at [/fusions](https://dev.repository.best/fusions) after the next deploy.
+**What is a fusion?** Two projects that solve a problem together. For example, [Firecrawl](https://github.com/firecrawl/firecrawl) reads websites and [n8n](https://github.com/n8n-io/n8n) automates what happens next. You describe how they connect; it appears at [/fusions](https://repository.best/fusions) after the next deploy.
 
-**Need ideas?** The [wall of unanswered searches](https://dev.repository.best/unanswered) lists what people looked for and did not find.
+**Need ideas?** The [wall of unanswered searches](https://repository.best/unanswered) lists what people looked for and did not find.
 
 ## How a request is answered
 
