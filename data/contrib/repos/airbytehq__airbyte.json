@@ -1,0 +1,5 @@
+{
+  "repo": "airbytehq/airbyte",
+  "category": "data",
+  "replaces": "Fivetran"
+}

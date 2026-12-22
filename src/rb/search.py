@@ -239,6 +239,55 @@ def candidate_for(repo: dict, score: float) -> Candidate:
     return _to_candidate(repo, score, ())
 
 
+# "alternative to X for Y", "X alternative", "alternativa ao X": the request
+# names a product, and only a project that replaces it is an answer.
+_NAMED_AFTER_RE = re.compile(
+    r"\balternativ(?:e|es|a|as)\b(?:\s+(?:open[ -]source|livres?|gratis|gratuitas?|self[ -]hosted))*"
+    r"\s+(?:to|for|ao|aos|a|do|da|de|para o|para a)\s+(?:the\s+)?(?P<name>.+?)"
+    r"(?=\s+(?:for|with|that|to|in|on|para|com|que|em)\b|[,;.?!]|$)"
+)
+_NAMED_BEFORE_RE = re.compile(r"^(?P<name>.+?)\s+(?:open[ -]source\s+)?alternatives?\b")
+_FILLER = frozenset({"free", "gratis", "gratuita", "livre", "selfhosted", "opensource", "real", "cheap"})
+_SENTENCE_RE = re.compile(r"[.!?\u2022|]\s+|\n")
+
+# How strong the evidence "this project replaces that product" is, and how
+# much is left of a project that only shares words with the request.
+REPLACES_SCORE = 0.9
+MENTION_FACTOR = 0.4
+
+
+def product_named(query: str) -> tuple[str, ...]:
+    """The words of the product the request wants to replace, or nothing."""
+    text = fold(query)
+    found = _NAMED_AFTER_RE.search(text) or _NAMED_BEFORE_RE.search(text)
+    if not found:
+        return ()
+    return tuple(word for word in tokenize(found["name"]) if word not in _FILLER)
+
+
+def replaces(repo: dict, product: tuple[str, ...], loose: bool = False) -> bool:
+    """True when the catalog, the project itself or its topics say that the
+    repository is an alternative to the product.
+
+    A topic such as "slack" is not enough: it is also what a project that
+    only sends messages to Slack has. `loose` also accepts a product named
+    with more words than the catalog uses: "Datadog logs" is Datadog, but
+    "OpenAI Operator" is not OpenAI when somebody replaces Operator itself.
+    """
+    asked = set(product)
+    listed = set(tokenize(str(repo.get("saas_replaced") or "")))
+    if listed and (asked <= listed or (loose and listed <= asked)):
+        return True
+    for topic in repo.get("topics") or ():
+        words = set(_TOKEN_RE.findall(fold(str(topic))))
+        if "alternative" in words and asked <= words:
+            return True
+    return any(
+        "alternative" in sentence and asked <= set(tokenize(sentence))
+        for sentence in _SENTENCE_RE.split(fold(str(repo.get("description") or "")))
+    )
+
+
 def search_intents(
     catalog: Catalog,
     query: str,
@@ -265,10 +314,25 @@ def search_intents(
     """
     terms = tokenize(query)
     reference = _reference_time(catalog)
+    product = product_named(query)
+    replacing: set[str] = set()
+    for loose in (False, True):
+        if product and not replacing:
+            replacing = {str(repo.get("full_name")) for repo in catalog.repos if replaces(repo, product, loose)}
+    if product and not replacing:
+        # Nobody replaces it. The name says nothing about the projects that
+        # only mention it, so what is left of the request decides.
+        terms = [term for term in terms if term not in product]
 
     scored = []
     for repo in catalog.repos:
         score, matched_terms = _score(repo, terms, reference)
+        if str(repo.get("full_name")) in replacing:
+            fresh = _recency_factor(repo, reference) * (ARCHIVED_FACTOR if repo.get("archived") else 1.0)
+            score = max(score, REPLACES_SCORE * fresh)
+            matched_terms = tuple(term for term in terms if term in product or term in matched_terms)
+        elif replacing:
+            score *= MENTION_FACTOR
         scored.append(_to_candidate(repo, score, matched_terms))
 
     scored.sort(key=lambda c: (-c.score, -c.stars, c.full_name))

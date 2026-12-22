@@ -12,6 +12,9 @@ deterministic, and its thresholds are measured with a labelled set
 ## Pages
 
 - GET /                      search box, categories and a preview of the wall
+- GET /alternatives          every product the catalog can replace
+- GET /alternatives/<product>  the projects that replace one product
+- GET /categories/<category>  the projects of one category
 - GET /search?q=<text>       the answer and the ranked candidates
 - GET /repos/<owner>/<name>  one repository, with its maturity panel
 - GET /compare?a=<owner>/<repo>&b=<owner>/<repo>  two repositories side by side

@@ -1,0 +1,5 @@
+{
+  "repo": "juanfont/headscale",
+  "category": "remote-access",
+  "replaces": "Tailscale"
+}

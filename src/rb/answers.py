@@ -16,7 +16,8 @@ from .templates import (
     ICON_FUSION,
     ICON_GAP,
     ICON_MATCH,
-    _candidate_card,
+    _about,
+    _repo_row,
     _escape,
     _layout,
     _repo_path,
@@ -41,7 +42,7 @@ def _headline(result: "SearchResult", advice: "Advice | None") -> tuple[str, str
     if advice is not None and advice.size == "none":
         return "gap", ICON_GAP, t("Isso não é um pedido de software"), _escape(advice.why)
     if result.verdict == "MATCH" and result.primary is not None:
-        return "match", ICON_MATCH, t("Existe"), f'{_link(result.primary.full_name)} {t("responde à busca.")}'
+        return "match", ICON_MATCH, t("Existe"), f'{_link(result.primary.full_name)} {t("responde à busca.")} {_escape(_about(result.primary))}'
     if result.verdict == "FUSION" and result.fusion:
         if result.parts:
             return "fusion", ICON_FUSION, t("Fusão"), t("Cada parte já tem um projeto aberto. Falta só ligar uma na outra.")
@@ -176,7 +177,7 @@ def _ranked(result: "SearchResult", summaries: Mapping[str, Mapping[str, Any]] |
             f'{t("Nenhum repositório do catálogo coincide com essa busca. A lista de candidatos está vazia de propósito: um repositório que não casa com nenhum termo da pergunta não é um candidato.")}'
             "</p></section>")
     cards = "".join(
-        _candidate_card(candidate, (summaries or {}).get(candidate.full_name)) for candidate in result.candidates)
+        _repo_row(candidate, (summaries or {}).get(candidate.full_name)) for candidate in result.candidates)
     lead = ""
     if gap and not result.parts:
         lead = f'<p class="count">{t("Nenhum deles cobre a busca inteira. Estes são os mais próximos, e nenhum chega perto o bastante:")}</p>'

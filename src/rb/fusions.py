@@ -41,7 +41,7 @@ def render_fusions(fusions: Sequence[Mapping[str, Any]], base_url: str = "") -> 
         )
         proof = str(fusion.get("proof") or "")
         link = (
-            f' · <a href="{_escape(proof)}" rel="nofollow noopener ugc">ver a prova</a>'
+            f' · <a href="{_escape(proof)}" rel="nofollow noopener ugc">{t("ver a prova")}</a>'
             if proof.startswith("https://")
             else ""
         )
@@ -56,7 +56,7 @@ def render_fusions(fusions: Sequence[Mapping[str, Any]], base_url: str = "") -> 
 <section>
 <h1>{t("Fusões da comunidade")}</h1>
 <p class="lead">{t("Dois projetos abertos que, juntos, resolvem o que nenhum dos dois resolve sozinho.")}</p>
-<div class="grid" style="gap:.6rem">{listing}</div>
+<div class="grid-2">{listing}</div>
 </section>
 <section>
 <h2>{t("Conhece outra?")}</h2>

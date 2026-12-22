@@ -122,7 +122,7 @@ def test_the_home_page_lists_the_categories(client):
     assert "Modelos de IA" in response.text
     assert "Game dev e 3D" in response.text
     assert "Infraestrutura" in response.text
-    assert 'href="/search?q=ai-inference"' in response.text
+    assert 'href="/categories/ai-inference"' in response.text
 
 
 def test_a_bookmark_repository_shows_where_it_came_from(client):

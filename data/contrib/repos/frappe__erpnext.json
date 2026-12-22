@@ -1,0 +1,5 @@
+{
+  "repo": "frappe/erpnext",
+  "category": "business",
+  "replaces": "NetSuite"
+}

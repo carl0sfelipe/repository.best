@@ -101,6 +101,9 @@ DATA_STRINGS = {
 # fake repository and words the two languages share. Each one is listed by
 # hand, so a new untranslated phrase is still a leak.
 SAME_IN_BOTH = {
+    "GitHub",
+    "API",
+    "claude mcp add --transport http repository-best http://x/mcp",
     "repository.best",
     "Widget",
     "llms.txt",

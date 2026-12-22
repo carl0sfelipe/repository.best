@@ -1,0 +1,5 @@
+{
+  "repo": "ollama/ollama",
+  "category": "ai-inference",
+  "replaces": "OpenAI"
+}

@@ -19,10 +19,10 @@ the site does not pull the whole application in.
 from datetime import datetime, timezone
 from email.utils import format_datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Callable, Sequence
+from typing import TYPE_CHECKING, Any, Callable, Iterable, Sequence
 from urllib.parse import parse_qsl, quote, urlencode
 
-from . import i18n
+from . import i18n, listings
 from .answers import render_answer, render_search
 from .builds import builds_for
 from .sponsor_pages import register_sponsor
@@ -37,8 +37,10 @@ from .templates import (
     render_error,
     render_home,
     render_repo,
+    MARK,
     render_wall,
 )
+from .wall import is_public, language_of
 
 if TYPE_CHECKING:  # pragma: no cover - imported for the type checkers only.
     from fastapi import FastAPI
@@ -60,10 +62,13 @@ REFERENCE_VRAM_GIB = 24.0
 CANDIDATE_LIMIT = 10
 
 # How many entries the wall preview of the home page shows.
-WALL_PREVIEW_SIZE = 5
+WALL_PREVIEW_SIZE = 6
 
 # How many entries the public wall page shows.
 WALL_PAGE_SIZE = 50
+
+# How many entries are read before the ones that cannot be shown are taken out.
+WALL_READ_SIZE = 400
 
 # How many entries the embeddable widget shows.
 WIDGET_SIZE = 6
@@ -225,7 +230,12 @@ def _maturity_panel(full_name: str) -> dict[str, Any] | None:
 
 
 def _maturity_summaries(result: Any) -> dict[str, dict[str, Any]]:
-    """The short maturity of each candidate of a search.
+    """The short maturity of each candidate of a search."""
+    return _summaries(getattr(one, "full_name", "") for one in getattr(result, "candidates", ()) or ())
+
+
+def _summaries(names: Iterable[Any]) -> dict[str, dict[str, Any]]:
+    """The short maturity of each repository of a list.
 
     The candidates are compared side by side on the page, and the
     question that follows a match is which one is alive. The summary
@@ -236,8 +246,7 @@ def _maturity_summaries(result: Any) -> dict[str, dict[str, Any]]:
 
     store = maturity.MaturityStore()
     summaries: dict[str, dict[str, Any]] = {}
-    for candidate in getattr(result, "candidates", ()) or ():
-        full_name = str(getattr(candidate, "full_name", "") or "")
+    for full_name in map(str, names):
         if not full_name:
             continue
         summary = maturity.summary_of(store, full_name)
@@ -263,7 +272,9 @@ def register_site(app: "FastAPI") -> bool:
       GET /llms.txt     the agent-facing contract of the directory
     """
     from fastapi import HTTPException, Request
+    from fastapi.exception_handlers import http_exception_handler
     from fastapi.responses import HTMLResponse, PlainTextResponse, Response
+    from starlette.exceptions import HTTPException as StarletteHTTPException
 
     from .mcp_server import get_assistant, get_wall, load_catalog, load_thresholds
 
@@ -285,17 +296,86 @@ def register_site(app: "FastAPI") -> bool:
         return resolve(assistant, load_catalog(), clean_turns([query]), load_thresholds(), language,
                        CANDIDATE_LIMIT, may_ask=False)[0]
 
+    # What the catalog says about a request of the wall, once for each request:
+    # neither the catalog nor the thresholds change while the site is up.
+    covered: dict[str, bool] = {}
+
+    def still_open(query: str) -> bool:
+        """True while the catalog has no answer for a request of the wall."""
+        if query not in covered:
+            covered[query] = find(query, "en").verdict != "GAP"
+        return not covered[query]
+
+    def demands() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+        """The wall that people see: the requests that can be shown and that
+        are still open, in the language of the reader and in the other one."""
+        entries = [
+            entry for entry in _wall_entries(get_wall().list_all(limit=WALL_READ_SIZE))
+            if is_public(entry["query"]) and still_open(entry["query"])
+        ][:WALL_PAGE_SIZE]
+        language = "en" if i18n.is_english() else "pt"
+        mine = [entry for entry in entries if language_of(entry["query"]) == language]
+        return mine, [entry for entry in entries if entry not in mine]
+
+    def preview(size: int) -> list[dict[str, Any]]:
+        """The first requests, and the other language only to fill the space."""
+        mine, others = demands()
+        return (mine + others)[:size]
+
     sponsored = register_sponsor(app, find, render_page, use_language)
 
     @app.get("/", response_class=HTMLResponse)
     def home(request: Request) -> HTMLResponse:
         """The home page: the search box, the categories, the wall preview."""
-        preview = _wall_entries(get_wall().list_all(limit=WALL_PREVIEW_SIZE))
+        catalog = load_catalog()
+        categories = _categories(catalog)
         return render_page(
             request,
             lambda: render_home(
-                _categories(load_catalog()), preview, origin_of(request),
-                assistant.popular() if assistant else (), assistant is not None))
+                categories, preview(WALL_PREVIEW_SIZE), origin_of(request),
+                assistant.popular() if assistant else (), assistant is not None,
+                listings.product_cards(catalog, listings.FEATURED),
+                listings.category_cards(catalog, categories),
+                {"projects": len(catalog.repos), "products": len(listings.products(catalog)),
+                 "date": catalog.fetched_at}))
+
+    @app.get("/alternatives", response_class=HTMLResponse)
+    def alternatives_page(request: Request) -> HTMLResponse:
+        """Every product the catalog can replace."""
+        catalog = load_catalog()
+        return render_page(
+            request, lambda: listings.render_index(catalog, _categories(catalog), origin_of(request)))
+
+    @app.get("/alternatives/{slug}", response_class=HTMLResponse)
+    def product_page(request: Request, slug: str) -> HTMLResponse:
+        """Who replaces one product."""
+        entry = listings.products(load_catalog()).get(slug)
+        if entry is None:
+            raise HTTPException(status_code=404)
+        name, repos = entry
+        return render_page(request, lambda: listings.render_product(
+            slug, name, repos, _summaries(repo["full_name"] for repo in repos), origin_of(request)))
+
+    @app.get("/categories/{slug}", response_class=HTMLResponse)
+    def category_page(request: Request, slug: str) -> HTMLResponse:
+        """The projects of one category."""
+        repos = listings.in_category(load_catalog(), slug)
+        if not repos:
+            raise HTTPException(status_code=404)
+        return render_page(request, lambda: listings.render_category(
+            slug, repos, _summaries(repo["full_name"] for repo in repos), origin_of(request)))
+
+    @app.exception_handler(StarletteHTTPException)
+    async def not_found(request: Request, error: StarletteHTTPException) -> Response:
+        """A person gets a page, a program gets JSON."""
+        path = request.url.path
+        if error.status_code != 404 or path.startswith(("/api/", "/mcp")) or "text/html" not in request.headers.get("accept", ""):
+            return await http_exception_handler(request, error)
+        return render_page(
+            request,
+            lambda: render_error(
+                t("Página não encontrada"), t("Este endereço não existe. Procure o que você precisa aqui:")),
+            status_code=404)
 
     @app.get("/search", response_class=HTMLResponse)
     def search_page(request: Request, q: str | None = None) -> HTMLResponse:
@@ -409,7 +489,9 @@ def register_site(app: "FastAPI") -> bool:
                     for option in entry["intents"]
                 },
             }
-        return render_page(request, lambda: render_repo(repo, panel, widget, origin_of(request)))
+        return render_page(request, lambda: render_repo(
+            repo, panel, widget, origin_of(request), listings.related(load_catalog(), repo),
+            "/alternatives/" + listings.slug_of(str(repo.get("saas_replaced") or ""))))
 
     @app.get("/compare", response_class=HTMLResponse)
     def compare_page(
@@ -485,8 +567,11 @@ def register_site(app: "FastAPI") -> bool:
     @app.get("/unanswered", response_class=HTMLResponse)
     def unanswered(request: Request) -> HTMLResponse:
         """The public wall of searches the catalog did not cover."""
-        entries = _wall_entries(get_wall().list_all(limit=WALL_PAGE_SIZE))
-        return render_page(request, lambda: render_wall(entries, origin_of(request)))
+        def page() -> str:
+            mine, others = demands()
+            return render_wall(mine, origin_of(request), others)
+
+        return render_page(request, page)
 
     @app.get("/fusions", response_class=HTMLResponse)
     def fusions_page(request: Request) -> HTMLResponse:
@@ -501,8 +586,7 @@ def register_site(app: "FastAPI") -> bool:
     @app.get("/embed/mural", response_class=HTMLResponse)
     def embed_widget(request: Request) -> HTMLResponse:
         """The wall as a standalone widget, to be embedded in another site."""
-        entries = _wall_entries(get_wall().list_all(limit=WIDGET_SIZE))
-        return render_page(request, lambda: render_embed_widget(entries, origin_of(request)))
+        return render_page(request, lambda: render_embed_widget(preview(WIDGET_SIZE), origin_of(request)))
 
     @app.get("/unanswered.xml")
     def unanswered_feed(request: Request) -> Response:
@@ -514,21 +598,22 @@ def register_site(app: "FastAPI") -> bool:
         """
         use_language(request)
         origin = origin_of(request)
-        entries = get_wall().list_all(limit=WALL_PAGE_SIZE)
+        mine, others = demands()
+        entries = sorted(mine + others, key=lambda entry: entry["last_seen"], reverse=True)
         items = []
         newest = ""
         for entry in entries:
-            query = str(entry.query or "")
+            query = str(entry["query"])
             link = f"{origin}/search?q={quote(query, safe='')}"
-            published = _rfc822(entry.last_seen)
+            published = _rfc822(entry["last_seen"])
             if published and not newest:
                 newest = published
             items.append(
                 "<item>"
                 f"<title>{_xml_escape(query)}</title>"
                 f"<link>{_xml_escape(link)}</link>"
-                f"<guid isPermaLink=\"false\">{_xml_escape(str(entry.id))}</guid>"
-                f"<description>{_xml_escape(t('Demanda registrada {count} vez(es).', count=entry.occurrences))}</description>"
+                f"<guid isPermaLink=\"false\">{_xml_escape(str(entry["id"]))}</guid>"
+                f"<description>{_xml_escape(t('Demanda registrada {count} vez(es).', count=entry["occurrences"]))}</description>"
                 f"<pubDate>{_xml_escape(published)}</pubDate>"
                 "</item>"
             )
@@ -558,6 +643,19 @@ def register_site(app: "FastAPI") -> bool:
             return Response(content=b"", media_type="image/png", status_code=404)
         return Response(content=card.read_bytes(), media_type="image/png")
 
+    @app.get("/favicon.svg", include_in_schema=False)
+    def favicon_svg() -> Response:
+        """The mark of the directory."""
+        svg = MARK.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ', 1)
+        return Response(content=svg, media_type="image/svg+xml", headers={"Cache-Control": "public, max-age=86400"})
+
+    @app.get("/favicon.png", include_in_schema=False)
+    @app.get("/favicon.ico", include_in_schema=False)
+    def favicon_png() -> Response:
+        """The same mark, for the readers that do not draw SVG."""
+        return Response(content=(REPOSITORY_ROOT / "static" / "favicon.png").read_bytes(), media_type="image/png",
+                        headers={"Cache-Control": "public, max-age=86400"})
+
     @app.get("/robots.txt", response_class=PlainTextResponse)
     def robots_txt(request: Request) -> PlainTextResponse:
         """What a crawler may read. The dev copy is not indexed."""
@@ -571,8 +669,11 @@ def register_site(app: "FastAPI") -> bool:
     @app.get("/sitemap.xml")
     def sitemap_xml(request: Request) -> Response:
         """The pages of the directory: the fixed ones and one for each repository."""
-        paths = ["/", "/fusions", "/unanswered", "/embed"]
-        paths += [f"/repos/{repo['full_name']}" for repo in load_catalog().repos]
+        catalog = load_catalog()
+        paths = ["/", "/alternatives", "/compare", "/fusions", "/unanswered", "/embed"]
+        paths += [f"/alternatives/{slug}" for slug in listings.products(catalog)]
+        paths += [f"/categories/{slug}" for slug, _ in _categories(catalog)]
+        paths += [f"/repos/{repo['full_name']}" for repo in catalog.repos]
         urls = "".join(
             f"<url><loc>{_xml_escape(origin_of(request) + quote(path))}</loc></url>" for path in paths
         )

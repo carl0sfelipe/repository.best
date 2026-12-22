@@ -88,7 +88,7 @@ Open <http://localhost:8080>.
 
 - **The numbers come from GitHub.** Stars, licences and dates are fetched from its API, never typed by hand.
 - **The search is simple and repeatable.** It compares the words of your question with the words of each project. It does not use an AI model, so it can miss synonyms.
-- **The limits between the three answers are measured.** They are tuned on 40 labelled searches; [calibration.json](data/eval/calibration.json) shows how many the current setting gets right. Those are the same searches used for tuning, so expect less on new ones.
+- **The limits between the three answers are measured.** They are tuned on 95 labelled searches; [calibration.json](data/eval/calibration.json) shows how many the current setting gets right. Those are the same searches used for tuning, so expect less on new ones.
 
 ```
 data/contrib/   your suggestions: one small file each

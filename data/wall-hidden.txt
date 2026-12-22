@@ -1,0 +1,5 @@
+# Requests that are not shown on the wall, one on each line. They stay in the database.
+# Typed by us while testing the site:
+zzz quantum blockchain unicorn 42
+mandar video por fax
+control my greenhouse irrigation

@@ -61,9 +61,16 @@ def _hit(options: list[str], words: list[str]) -> str | None:
     return None
 
 
+# Two opposite needs with the same words: the order is what tells them apart.
+_ORDERED = ((re.compile(r"text[ -]to[ -]speech"), "tts"), (re.compile(r"speech[ -]to[ -]text"), "stt"))
+
+
 def _needs_in(text: str) -> list[dict]:
     """The needs named in one piece of text, the most specific ones only."""
-    words = _WORD_RE.findall(fold(text))
+    text = fold(text)
+    for pattern, short in _ORDERED:
+        text = pattern.sub(short, text)
+    words = _WORD_RE.findall(text)
     found: list[tuple[dict, frozenset[str]]] = []
     for need in needs():
         best: frozenset[str] = frozenset()
@@ -133,11 +140,35 @@ def judge(
     return SearchResult(query, verdict, primary, fusion, candidates[:limit], base.threshold_used, parts)
 
 
+def proposed_pair(catalog: Catalog, query: str, base: SearchResult) -> SearchResult:
+    """The pair somebody described for this request, when no single project
+    does all of it. A pair with instructions is better than a computed one."""
+    from .fusions import load_fusions
+
+    asked = set(tokenize(query))
+    if len(asked) < 2 or (base.primary and asked <= set(base.primary.matched_terms)):
+        return base
+    by_name = {str(repo.get("full_name")): repo for repo in catalog.repos}
+    does = {candidate.full_name: set(candidate.matched_terms) for candidate in base.candidates}
+    for fusion in load_fusions():
+        first, second = (does.get(name, set()) for name in fusion["repos"])
+        # Each project has to bring something the other one does not.
+        if first - second and second - first and asked <= set(tokenize(fusion["intent"])):
+            pair = tuple(candidate_for(by_name[name], 0.5) for name in fusion["repos"])
+            others = tuple(one for one in base.candidates if one.full_name not in fusion["repos"])
+            return replace(base, verdict="FUSION", primary=None, fusion=pair,
+                           candidates=pair + others)
+    return base
+
+
 def answer(
     catalog: Catalog, query: str, match_threshold: float, fusion_threshold: float, limit: int = 10
 ) -> SearchResult:
     """The answer every surface gives: the parts when the request is known,
     the lexical engine when it is not."""
-    base = search_intents(catalog, query, match_threshold, fusion_threshold, limit=limit)
+    base = search_intents(catalog, query, match_threshold, fusion_threshold, limit=len(catalog.repos))
     parts = understand(catalog, query, match_threshold, fusion_threshold)
-    return judge(catalog, query, parts, base, limit) if parts else base
+    if parts:
+        return judge(catalog, query, parts, base, limit)
+    found = proposed_pair(catalog, query, base)
+    return replace(found, candidates=found.candidates[:limit])

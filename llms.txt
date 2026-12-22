@@ -14,6 +14,9 @@ data/eval/calibration.json.
 ## Páginas do site
 
 - GET /                 a home: campo de busca, categorias e prévia do mural.
+- GET /alternatives     todos os produtos que o catálogo substitui.
+- GET /alternatives/<produto>   os projetos que substituem um produto.
+- GET /categories/<categoria>   os projetos de uma categoria.
 - GET /search?q=<texto> o veredito de três modos e os candidatos ranqueados.
 - GET /repos/<owner>/<name>  o repositório, com o painel de maturidade e, só
   onde o modelo local faz sentido, a seção da independência de tokens.
