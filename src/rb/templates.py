@@ -163,6 +163,7 @@ section { margin: 0 0 2.75rem; }
   box-shadow: var(--shadow-sm);
 }
 .card + .card { margin-top: .75rem; }
+.grid > .card, .grid-2 > .card, .grid-3 > .card { margin-top: 0; }
 .grid { display: grid; gap: .85rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
 .grid-2 { display: grid; gap: .85rem; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); }
 .grid-3 { display: grid; gap: .85rem; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }
@@ -673,6 +674,7 @@ path.area { fill: var(--accent); opacity: .1; }
   dl.meta { grid-template-columns: 1fr; gap: .1rem; }
   dl.meta dt { margin-top: .5rem; }
   .cand { flex-direction: column; gap: .6rem; }
+  .cand > div:nth-child(2), .score { flex: 0 0 auto; }
 }
 """
 
