@@ -1,0 +1,5 @@
+{
+  "repo": "google-ai-edge/mediapipe",
+  "category": "ai-models",
+  "replaces": "Kinect"
+}
