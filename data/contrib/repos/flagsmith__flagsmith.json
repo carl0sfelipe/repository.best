@@ -1,0 +1,5 @@
+{
+  "repo": "Flagsmith/flagsmith",
+  "category": "devtools",
+  "replaces": "LaunchDarkly"
+}

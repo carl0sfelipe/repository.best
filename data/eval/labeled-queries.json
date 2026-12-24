@@ -37,12 +37,12 @@
     {"q": "survey tool that sends the results to my mailing list", "expect": "FUSION", "category": "forms"},
     {"q": "team wiki that also has a project board", "expect": "FUSION", "category": "docs"},
 
-    {"q": "open source alternative to Linear for issue tracking with gantt charts", "expect": "GAP", "category": null},
+    {"q": "open source alternative to Linear for issue tracking with gantt charts", "expect": "MATCH", "category": "productivity"},
     {"q": "self hosted email client like outlook desktop", "expect": "GAP", "category": null},
     {"q": "open source zo alternative for video calls in the browser", "expect": "MATCH", "category": "video"},
     {"q": "self hosted banking accounting double entry ledger", "expect": "GAP", "category": null},
     {"q": "open source payroll software with country tax rules", "expect": "GAP", "category": null},
-    {"q": "alternative to adobe creative suite for photo editing", "expect": "GAP", "category": null},
+    {"q": "alternative to adobe creative suite for photo editing", "expect": "MATCH", "category": "design"},
     {"q": "self hosted learning management system with video lessons", "expect": "GAP", "category": null},
     {"q": "open source invoice generator with tax and vat", "expect": "GAP", "category": null},
 
