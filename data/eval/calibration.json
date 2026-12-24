@@ -2,7 +2,7 @@
   "accuracy": 0.9847715736040609,
   "fusion_threshold": 0.55,
   "match_threshold": 0.56,
-  "measured_at": "2026-12-24T16:02:42+00:00",
+  "measured_at": "2026-12-24T16:45:38+00:00",
   "per_verdict": {
     "FUSION": {
       "correct": 4,
