@@ -1,0 +1,5 @@
+{
+  "repo": "frappe/insights",
+  "category": "analytics",
+  "replaces": "Tableau"
+}

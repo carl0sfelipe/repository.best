@@ -1,0 +1,5 @@
+{
+  "repo": "node-red/node-red",
+  "category": "workflows",
+  "replaces": "Zapier"
+}

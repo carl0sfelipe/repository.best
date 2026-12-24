@@ -1,0 +1,5 @@
+{
+  "repo": "SWE-agent/mini-swe-agent",
+  "category": "agents",
+  "replaces": "Claude Code"
+}

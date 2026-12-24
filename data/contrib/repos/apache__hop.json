@@ -1,0 +1,5 @@
+{
+  "repo": "apache/hop",
+  "category": "data",
+  "replaces": "Fivetran"
+}

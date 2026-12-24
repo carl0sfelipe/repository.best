@@ -1,0 +1,5 @@
+{
+  "repo": "apache/kafka",
+  "category": "data",
+  "replaces": "Amazon Kinesis"
+}

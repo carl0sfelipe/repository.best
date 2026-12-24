@@ -1,7 +1,6 @@
 """The harvest trusts GitHub for facts, and the model for nothing it can check."""
 
 import importlib.util
-import json
 from pathlib import Path
 
 import pytest
@@ -48,10 +47,14 @@ def test_an_answer_with_a_bad_field_is_a_refusal(changes):
 def test_the_choice_drops_the_weak_and_caps_a_product(tmp_path, monkeypatch):
     monkeypatch.setattr(harvest, "PER_PRODUCT", 2)
     judged, audited = harvest.Lines(tmp_path / "judged.jsonl", "repo"), harvest.Lines(tmp_path / "audited.jsonl", "repo")
-    for name, fit in (("a/one", 9), ("a/two", 8), ("a/three", 7), ("a/weak", 3)):
+    kinds, panel = harvest.Lines(tmp_path / "products.jsonl", "product"), harvest.Lines(tmp_path / "panel.jsonl", "repo")
+    kinds.add({"product": "Zzz Product", "kind": "commercial", "name": "Zzz Product"})
+    kinds.add({"product": "Libre Thing", "kind": "open", "name": "Libre Thing"})
+    for name, score in (("a/one", 95), ("a/two", 80), ("a/three", 70), ("a/weak", 99), ("a/poor", 40), ("zzz-product/app", 99), ("a/open", 99)):
+        panel.add({"repo": name, "score": score})
+    for name, fit in (("a/one", 9), ("a/two", 8), ("a/three", 7), ("a/weak", 3), ("a/poor", 9), ("zzz-product/app", 9), ("a/open", 9)):
         judged.add({"repo": name, "stars": 2000, **harvest.checked(GOOD | {"fit": fit})})
-        audited.add({"repo": name, "ok": True, "replaces": "Zzz Product", "category": "docs"})
-    (tmp_path / "same.json").write_text(json.dumps({}))
+        audited.add({"repo": name, "ok": True, "replaces": "Libre Thing" if name == "a/open" else "Zzz Product", "category": "docs"})
     assert [row["repo"] for row in harvest.chosen(tmp_path, 10)] == ["a/one", "a/two"]
 
 

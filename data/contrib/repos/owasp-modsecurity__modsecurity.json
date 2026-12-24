@@ -1,0 +1,5 @@
+{
+  "repo": "owasp-modsecurity/ModSecurity",
+  "category": "security",
+  "replaces": "AWS WAF"
+}

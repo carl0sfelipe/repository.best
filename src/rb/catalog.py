@@ -26,8 +26,8 @@ class Catalog:
         raw = json.loads(Path(path).read_text(encoding="utf-8"))
         repos = tuple(raw.get("repos") or ())
         # What a person or a model wrote about a project, or read in its files,
-        # stays apart from what the GitHub API answered. The summaries are for
-        # the page only: the limits of the search were measured without them.
+        # stays apart from what the GitHub API answered. The search reads it
+        # too, and its limits are measured with it.
         notes_path = Path(path).with_name("notes.json")
         if notes_path.is_file():
             notes = json.loads(notes_path.read_text(encoding="utf-8"))

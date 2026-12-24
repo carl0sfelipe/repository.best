@@ -4,6 +4,7 @@ import re
 import unicodedata
 from datetime import datetime, timezone
 from functools import lru_cache
+from os.path import commonprefix
 
 from .catalog import Catalog
 from .verdict import Candidate, SearchResult, classify
@@ -57,6 +58,8 @@ DESCRIPTION_TERM_WEIGHT = 0.8
 # Two tokens count as the same word when they share this many leading
 # characters ("scrap"/"scraper", "vault"/"vaultwarden").
 PREFIX_LENGTH = 5
+# ...and at least this part of the longer of the two.
+SAME_WORD = 0.75
 
 # Recency: a repository pushed within this window is considered fresh and is
 # not penalised; beyond it the score decays linearly down to STALE_FLOOR
@@ -114,14 +117,14 @@ def _strong_text(repo: dict) -> str:
 def _description_text(repo: dict) -> str:
     """The free-text description of a repository.
 
-    The GitHub description is the English text of the project. The short
-    Portuguese summary (`descricao_curta`), when the catalog has one, is
-    searched at the same weight so an intent written in Portuguese can
-    meet the repository that was catalogued for it.
+    The GitHub description is the English text of the project. The summaries
+    in the two languages, and the ways people ask for it (`asks`), are
+    searched at the same weight, so that a request in Portuguese or in plain
+    words can meet the project.
     """
     parts = [
-        str(repo.get("description") or ""),
-        str(repo.get("descricao_curta") or ""),
+        *(str(repo.get(key) or "") for key in ("description", "descricao_curta", "summary_pt", "summary_en")),
+        *map(str, repo.get("asks") or ()),
     ]
     return " ".join(part for part in parts if part).lower()
 
@@ -132,18 +135,25 @@ def _token_set(text: str) -> frozenset[str]:
     return frozenset(_stem(token) for token in tokenize(text))
 
 
+@lru_cache(maxsize=262_144)
+def _same_start(asked: str, token: str) -> bool:
+    if token.startswith(asked):
+        return True
+    shared = len(commonprefix((asked, token)))
+    return shared >= PREFIX_LENGTH and shared >= SAME_WORD * max(len(asked), len(token))
+
+
 def _matches(term_stem: str, tokens: frozenset[str]) -> bool:
     """True when `term_stem` equals one of `tokens` or shares a long prefix
     with one of them.
 
-    The word of the repository cannot be much shorter than the word that was
-    asked: "vault" finds "vaultwarden", "unicorn" does not find "único"."""
+    "vault" finds "vaultwarden". Two words that only begin alike are not one:
+    "greenhouse" does not find "greensock", nor "analytics" "analysis"."""
     if term_stem in tokens:
         return True
     if len(term_stem) < PREFIX_LENGTH:
         return False
-    prefix = term_stem[:PREFIX_LENGTH]
-    return any(token.startswith(prefix) and len(token) >= len(term_stem) - 1 for token in tokens)
+    return any(_same_start(term_stem, token) for token in tokens)
 
 
 def _recency_factor(repo: dict, reference: datetime) -> float:
@@ -333,9 +343,15 @@ def search_intents(
         # only mention it, so what is left of the request decides.
         terms = [term for term in terms if term not in product]
 
+    ranked = [(repo, *_score(repo, terms, reference)) for repo in catalog.repos]
+    # "control my aquarium": no project knows the second word, so whoever has
+    # only the first one is not an answer, however short the request is.
+    known = {term for _, _, matched in ranked for term in matched}
+    lonely = len(known) < len(set(terms))
     scored = []
-    for repo in catalog.repos:
-        score, matched_terms = _score(repo, terms, reference)
+    for repo, score, matched_terms in ranked:
+        if lonely and len(matched_terms) == 1:
+            score *= MENTION_FACTOR
         if str(repo.get("full_name")) in replacing:
             fresh = _recency_factor(repo, reference) * (ARCHIVED_FACTOR if repo.get("archived") else 1.0)
             score = max(score, REPLACES_SCORE * fresh)

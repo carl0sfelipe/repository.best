@@ -1,0 +1,5 @@
+{
+  "repo": "budtmo/docker-android",
+  "category": "dev-tools",
+  "replaces": "Genymotion"
+}

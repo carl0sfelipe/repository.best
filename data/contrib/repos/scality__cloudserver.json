@@ -1,0 +1,5 @@
+{
+  "repo": "scality/cloudserver",
+  "category": "files-backup",
+  "replaces": "Amazon S3"
+}

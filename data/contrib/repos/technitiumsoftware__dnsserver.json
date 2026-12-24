@@ -1,0 +1,5 @@
+{
+  "repo": "TechnitiumSoftware/DnsServer",
+  "category": "networking",
+  "replaces": "Cloudflare DNS"
+}

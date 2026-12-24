@@ -1,0 +1,5 @@
+{
+  "repo": "mmatczuk/go-http-tunnel",
+  "category": "networking",
+  "replaces": "ngrok"
+}

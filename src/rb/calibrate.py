@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from rb.catalog import Catalog
+from rb.intent import answer
 from rb.search import search_intents, tokenize
 from rb.verdict import strongest_pair
 
@@ -21,11 +22,12 @@ from rb.verdict import strongest_pair
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CATALOG_PATH = REPO_ROOT / "data" / "seed" / "repos.json"
 LABELED_QUERIES_PATH = REPO_ROOT / "data" / "eval" / "labeled-queries.json"
+EVERYDAY_QUERIES_PATH = REPO_ROOT / "data" / "eval" / "everyday-queries.json"
 CALIBRATION_PATH = REPO_ROOT / "data" / "eval" / "calibration.json"
 
 # The threshold grid that is searched. Both thresholds live in the same
 # 0..1 scale as a candidate score.
-MATCH_GRID = [round(0.10 + 0.02 * step, 2) for step in range(26)]
+MATCH_GRID = [round(0.10 + 0.02 * step, 2) for step in range(41)]
 FUSION_GRID = [round(0.05 + 0.02 * step, 2) for step in range(28)]
 
 VERDICTS = ("MATCH", "FUSION", "GAP")
@@ -41,11 +43,20 @@ def strengths(catalog: Catalog, rows: list[dict]) -> list[tuple[str, float, floa
     """For every labeled row: the expected verdict, the score of the best
     candidate and the score of the best pair.
 
+    What is measured is the answer a visitor gets, and not only the words: a
+    request made of known needs, or with a described pair, has an answer that
+    does not depend on the thresholds. It counts as a certain score.
+
     None of the three depends on the thresholds, so each query is scored
     once, and not once for every pair of thresholds of the grid.
     """
     measured = []
+    certain = {"MATCH": (1.0, 0.0), "FUSION": (0.0, 1.0), "GAP": (-1.0, -1.0)}
     for row in rows:
+        known = answer(catalog, row["q"], 2.0, 2.0)
+        if known.parts or known.verdict != "GAP":
+            measured.append((row["expect"], *certain[known.verdict]))
+            continue
         ranked = search_intents(catalog, row["q"], 2.0, 2.0, limit=len(catalog.repos)).candidates
         _, pair_score = strongest_pair(ranked, tokenize(row["q"]))
         measured.append((row["expect"], ranked[0].score if ranked else -1.0, pair_score if ranked else -1.0))
@@ -100,7 +111,7 @@ def calibrate(
 
 def main() -> int:
     catalog = Catalog.load(CATALOG_PATH)
-    rows = load_labeled_queries()
+    rows = load_labeled_queries() + load_labeled_queries(EVERYDAY_QUERIES_PATH)
     if not rows:
         print("no labeled queries to calibrate against", flush=True)
         return 1

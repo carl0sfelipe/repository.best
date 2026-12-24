@@ -1,0 +1,5 @@
+{
+  "repo": "Cisco-Talos/clamav",
+  "category": "security",
+  "replaces": "Norton Antivirus"
+}

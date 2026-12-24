@@ -1,0 +1,5 @@
+{
+  "repo": "knative/serving",
+  "category": "paas",
+  "replaces": "AWS Lambda"
+}

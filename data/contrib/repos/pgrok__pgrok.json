@@ -1,0 +1,5 @@
+{
+  "repo": "pgrok/pgrok",
+  "category": "networking",
+  "replaces": "ngrok"
+}

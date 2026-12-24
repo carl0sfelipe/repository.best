@@ -1,0 +1,5 @@
+{
+  "repo": "apache/openwhisk",
+  "category": "paas",
+  "replaces": "AWS Lambda"
+}

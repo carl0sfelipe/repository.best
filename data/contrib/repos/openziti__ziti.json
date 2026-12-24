@@ -1,0 +1,5 @@
+{
+  "repo": "openziti/ziti",
+  "category": "networking",
+  "replaces": "Tailscale"
+}

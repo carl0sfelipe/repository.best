@@ -1,0 +1,5 @@
+{
+  "repo": "home-assistant/operating-system",
+  "category": "smart-home",
+  "replaces": "Google Home"
+}

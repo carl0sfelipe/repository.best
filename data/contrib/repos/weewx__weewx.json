@@ -1,0 +1,5 @@
+{
+  "repo": "weewx/weewx",
+  "category": "smart-home",
+  "replaces": "WeatherLink"
+}

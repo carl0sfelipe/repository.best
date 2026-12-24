@@ -1,0 +1,5 @@
+{
+  "repo": "certimate-go/certimate",
+  "category": "security",
+  "replaces": "AWS Certificate Manager"
+}

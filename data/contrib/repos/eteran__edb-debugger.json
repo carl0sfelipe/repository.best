@@ -1,0 +1,5 @@
+{
+  "repo": "eteran/edb-debugger",
+  "category": "dev-tools",
+  "replaces": "OllyDbg"
+}

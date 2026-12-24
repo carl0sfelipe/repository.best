@@ -1,0 +1,5 @@
+{
+  "repo": "aquasecurity/trivy",
+  "category": "security",
+  "replaces": "Snyk"
+}

@@ -1,0 +1,5 @@
+{
+  "repo": "ory/kratos",
+  "category": "auth",
+  "replaces": "Auth0"
+}

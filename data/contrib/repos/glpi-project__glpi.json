@@ -1,0 +1,5 @@
+{
+  "repo": "glpi-project/glpi",
+  "category": "support",
+  "replaces": "ServiceNow"
+}

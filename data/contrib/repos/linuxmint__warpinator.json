@@ -1,0 +1,5 @@
+{
+  "repo": "linuxmint/warpinator",
+  "category": "files-backup",
+  "replaces": "AirDrop"
+}

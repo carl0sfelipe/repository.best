@@ -174,7 +174,7 @@ class Worker:
         try:
             dates = {str(one["full_name"]): "" for one in self.catalog()}
             for name in dates:
-                record = cache.load(name)
+                record = cache.get(name)
                 dates[name] = record.collected_at if record else ""
         finally:
             cache.close()

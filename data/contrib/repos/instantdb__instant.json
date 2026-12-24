@@ -1,0 +1,5 @@
+{
+  "repo": "instantdb/instant",
+  "category": "apps",
+  "replaces": "Firebase"
+}

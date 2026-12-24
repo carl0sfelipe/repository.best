@@ -1,0 +1,5 @@
+{
+  "repo": "LibreHardwareMonitor/LibreHardwareMonitor",
+  "category": "observability",
+  "replaces": "HWMonitor"
+}

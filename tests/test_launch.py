@@ -52,11 +52,11 @@ def test_a_project_that_only_mentions_the_product_is_not_the_answer(query, repla
 
 
 def test_a_longer_product_name_is_not_the_shorter_one():
-    assert ask("openai operator alternative").primary.full_name == "NVIDIA/NOCA"
+    assert ask("openai operator alternative").primary.saas_replaced == "OpenAI Operator"
     assert ask("datadog logs alternative").primary.saas_replaced == "Datadog"
 
 
-@pytest.mark.parametrize("query", ["stripe alternative", "alternative to grammarly", "alternativa ao Canva"])
+@pytest.mark.parametrize("query", ["duolingo alternative", "alternative to uber", "alternativa ao Netflix"])
 def test_a_product_nobody_replaces_is_a_gap(query):
     assert ask(query).verdict == "GAP"
 

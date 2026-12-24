@@ -1,0 +1,5 @@
+{
+  "repo": "modelscope/FunClip",
+  "category": "video",
+  "replaces": "OpusClip"
+}

@@ -1,0 +1,5 @@
+{
+  "repo": "rancher-sandbox/rancher-desktop",
+  "category": "paas",
+  "replaces": "Docker Desktop"
+}

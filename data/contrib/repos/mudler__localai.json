@@ -1,0 +1,5 @@
+{
+  "repo": "mudler/LocalAI",
+  "category": "ai-inference",
+  "replaces": "OpenAI"
+}

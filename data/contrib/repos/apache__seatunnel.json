@@ -1,0 +1,5 @@
+{
+  "repo": "apache/seatunnel",
+  "category": "data",
+  "replaces": "Fivetran"
+}

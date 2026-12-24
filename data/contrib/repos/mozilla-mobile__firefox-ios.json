@@ -1,0 +1,5 @@
+{
+  "repo": "mozilla-mobile/firefox-ios",
+  "category": "browsers",
+  "replaces": "Safari"
+}

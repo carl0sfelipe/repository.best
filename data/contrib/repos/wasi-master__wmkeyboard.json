@@ -1,0 +1,5 @@
+{
+  "repo": "wasi-master/wmkeyboard",
+  "category": "desktop",
+  "replaces": "Gboard"
+}

@@ -1,0 +1,5 @@
+{
+  "repo": "fatedier/frp",
+  "category": "networking",
+  "replaces": "ngrok"
+}

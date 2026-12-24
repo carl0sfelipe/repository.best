@@ -1,0 +1,5 @@
+{
+  "repo": "jupyter/notebook",
+  "category": "dev-tools",
+  "replaces": "Google Colab"
+}

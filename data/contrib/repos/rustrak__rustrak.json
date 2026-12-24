@@ -1,0 +1,5 @@
+{
+  "repo": "rustrak/rustrak",
+  "category": "observability",
+  "replaces": "Sentry"
+}

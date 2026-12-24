@@ -1,0 +1,5 @@
+{
+  "repo": "sozu-proxy/sozu",
+  "category": "infra",
+  "replaces": "AWS Application Load Balancer"
+}

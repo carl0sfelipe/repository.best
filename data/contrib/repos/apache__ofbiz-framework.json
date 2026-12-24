@@ -1,0 +1,5 @@
+{
+  "repo": "apache/ofbiz-framework",
+  "category": "business",
+  "replaces": "NetSuite"
+}

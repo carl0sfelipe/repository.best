@@ -129,9 +129,8 @@ def judge(
     parts = tuple(replace(part, repos=tuple(r for r in part.repos if r in by_name)) for part in parts)
     names = list(dict.fromkeys(name for part in parts for name in part.repos))
     does = {name: sum(name in part.repos for part in parts) for name in names}
-    lexical = {candidate.full_name: candidate.score for candidate in base.candidates}
-    # Most parts first; then the one whose own text is closest to the words.
-    names.sort(key=lambda name: (-does[name], -lexical.get(name, 0.0)))
+    # Most parts first; then the order of the need, which is best first.
+    names.sort(key=lambda name: -does[name])
     candidates = tuple(candidate_for(by_name[name], does[name] / len(parts)) for name in names)
 
     primary, fusion = None, None

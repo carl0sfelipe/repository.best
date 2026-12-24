@@ -1,0 +1,5 @@
+{
+  "repo": "tiny-craft/tiny-rdm",
+  "category": "databases",
+  "replaces": "Redis Insight"
+}

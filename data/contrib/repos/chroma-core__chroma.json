@@ -1,0 +1,5 @@
+{
+  "repo": "chroma-core/chroma",
+  "category": "databases",
+  "replaces": "Pinecone"
+}

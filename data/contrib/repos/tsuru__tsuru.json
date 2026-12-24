@@ -1,0 +1,5 @@
+{
+  "repo": "tsuru/tsuru",
+  "category": "paas",
+  "replaces": "Heroku"
+}

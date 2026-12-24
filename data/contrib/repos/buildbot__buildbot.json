@@ -1,0 +1,5 @@
+{
+  "repo": "buildbot/buildbot",
+  "category": "infra",
+  "replaces": "AWS CodeBuild"
+}

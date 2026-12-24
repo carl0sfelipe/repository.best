@@ -1,0 +1,5 @@
+{
+  "repo": "apache/httpd",
+  "category": "infra",
+  "replaces": "Microsoft IIS"
+}

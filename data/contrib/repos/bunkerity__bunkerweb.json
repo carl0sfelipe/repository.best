@@ -1,0 +1,5 @@
+{
+  "repo": "bunkerity/bunkerweb",
+  "category": "security",
+  "replaces": "AWS WAF"
+}

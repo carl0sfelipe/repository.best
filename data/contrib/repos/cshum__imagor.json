@@ -1,0 +1,5 @@
+{
+  "repo": "cshum/imagor",
+  "category": "infra",
+  "replaces": "Cloudinary"
+}

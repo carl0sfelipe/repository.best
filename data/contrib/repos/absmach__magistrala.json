@@ -1,0 +1,5 @@
+{
+  "repo": "absmach/magistrala",
+  "category": "smart-home",
+  "replaces": "AWS IoT Core"
+}

@@ -1,21 +1,21 @@
 {
-  "accuracy": 0.9473684210526315,
-  "fusion_threshold": 0.09,
-  "match_threshold": 0.42,
-  "measured_at": "2026-12-22T20:17:01+00:00",
+  "accuracy": 0.9588235294117647,
+  "fusion_threshold": 0.55,
+  "match_threshold": 0.54,
+  "measured_at": "2026-12-24T07:42:57+00:00",
   "per_verdict": {
     "FUSION": {
-      "correct": 4,
-      "total": 6
+      "correct": 2,
+      "total": 4
     },
     "GAP": {
-      "correct": 8,
-      "total": 9
+      "correct": 25,
+      "total": 30
     },
     "MATCH": {
-      "correct": 78,
-      "total": 80
+      "correct": 136,
+      "total": 136
     }
   },
-  "queries_total": 95
+  "queries_total": 170
 }

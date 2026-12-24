@@ -1,0 +1,5 @@
+{
+  "repo": "chromium/chromium",
+  "category": "browsers",
+  "replaces": "Google Chrome"
+}

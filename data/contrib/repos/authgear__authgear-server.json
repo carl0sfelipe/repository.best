@@ -1,0 +1,5 @@
+{
+  "repo": "authgear/authgear-server",
+  "category": "auth",
+  "replaces": "Auth0"
+}

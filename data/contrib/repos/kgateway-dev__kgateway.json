@@ -1,0 +1,5 @@
+{
+  "repo": "kgateway-dev/kgateway",
+  "category": "infra",
+  "replaces": "Amazon API Gateway"
+}

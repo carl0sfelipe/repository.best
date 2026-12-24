@@ -1,0 +1,5 @@
+{
+  "repo": "runatlantis/atlantis",
+  "category": "infra",
+  "replaces": "Terraform Cloud"
+}

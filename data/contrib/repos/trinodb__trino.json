@@ -1,0 +1,5 @@
+{
+  "repo": "trinodb/trino",
+  "category": "databases",
+  "replaces": "Amazon Athena"
+}

@@ -1,0 +1,5 @@
+{
+  "repo": "vllm-project/vllm",
+  "category": "ai-inference",
+  "replaces": "OpenAI"
+}

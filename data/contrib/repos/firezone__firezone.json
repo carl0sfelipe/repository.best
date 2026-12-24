@@ -1,0 +1,5 @@
+{
+  "repo": "firezone/firezone",
+  "category": "networking",
+  "replaces": "Tailscale"
+}

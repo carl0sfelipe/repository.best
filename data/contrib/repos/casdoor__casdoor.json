@@ -1,0 +1,5 @@
+{
+  "repo": "casdoor/casdoor",
+  "category": "auth",
+  "replaces": "Okta"
+}

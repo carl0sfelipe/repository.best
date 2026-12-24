@@ -1,0 +1,5 @@
+{
+  "repo": "rag-web-ui/rag-web-ui",
+  "category": "ai-chat",
+  "replaces": "ChatPDF"
+}

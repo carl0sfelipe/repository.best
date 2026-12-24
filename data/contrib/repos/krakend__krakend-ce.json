@@ -1,0 +1,5 @@
+{
+  "repo": "krakend/krakend-ce",
+  "category": "infra",
+  "replaces": "Amazon API Gateway"
+}

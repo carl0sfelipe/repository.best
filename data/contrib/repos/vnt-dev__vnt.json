@@ -1,0 +1,5 @@
+{
+  "repo": "vnt-dev/vnt",
+  "category": "networking",
+  "replaces": "Tailscale"
+}

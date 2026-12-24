@@ -1,0 +1,5 @@
+{
+  "repo": "apache/flink-cdc",
+  "category": "data",
+  "replaces": "Fivetran"
+}

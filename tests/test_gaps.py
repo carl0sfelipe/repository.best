@@ -41,11 +41,11 @@ def test_a_journey_is_a_fusion_that_says_what_is_missing(site, language):
 
 
 def test_one_job_for_each_request_and_the_wall_keeps_it(site):
-    for query in ("controlar drone por voz", "Controlar drone por voz!", "voz controlar drone"):
+    for query in ("afinar violão pelo celular", "Afinar violão pelo celular!", "pelo celular afinar violão"):
         assert site.get("/search", params={"q": query}).status_code == 200
     jobs = get_suggestions().gaps()
-    assert [(job["wanted"], job["times"]) for job in jobs] == [("controlar drone por voz", 3)]
-    assert "controlar drone por voz" in site.get("/unanswered", params={"lang": "pt"}).text
+    assert [(job["wanted"], job["times"]) for job in jobs] == [("afinar violão pelo celular", 3)]
+    assert "afinar violão pelo celular" in site.get("/unanswered", params={"lang": "pt"}).text
     site.get("/search", params={"q": "me liga 31999998888 agora"})
     assert len(get_suggestions().gaps()) == 1, "a phone number is not a request for software"
 
@@ -53,7 +53,7 @@ def test_one_job_for_each_request_and_the_wall_keeps_it(site):
 def test_the_searches_of_a_day_have_a_limit(monkeypatch):
     monkeypatch.setattr(queue, "GAPS_PER_DAY", 1)
     store = get_suggestions()
-    store.miss("controlar drone por voz")
+    store.miss("afinar violão pelo celular")
     store.miss("traduzir libras em texto")
     store.looked(store.next_gap()["slug"], 2)
     assert store.next_gap() is None
@@ -66,8 +66,8 @@ def test_the_feed_says_its_encoding(site):
 
 
 def test_one_project_alone_is_not_compared(site):
-    page = site.get("/alternatives/spotify").text
-    assert "navidrome/navidrome" in page and 'type="checkbox" data-compare' not in page and "<button type=\"button\" class=\"btn btn--ghost\" data-compare-go" not in page
+    page = site.get("/alternatives/grammarly").text
+    assert "languagetool-org/languagetool" in page and 'type="checkbox" data-compare' not in page and "<button type=\"button\" class=\"btn btn--ghost\" data-compare-go" not in page
 
 
 def test_a_card_has_one_state(site):
@@ -78,7 +78,7 @@ def test_a_card_has_one_state(site):
 
 
 def test_the_offers_only_show_when_they_are_set(site, monkeypatch):
-    page = "/search?q=controlar+drone+por+voz&lang=en"
+    page = "/search?q=afinar+viol%C3%A3o+pelo+celular&lang=en"
     assert "at your company" not in site.get(page).text and "affiliate" not in site.get("/repos/navidrome/navidrome?lang=en").text
     monkeypatch.setenv("RB_CONTACT_URL", "https://example.com/talk")
     monkeypatch.setenv("RB_DEPLOY_URL", "https://example.com/server")
@@ -92,7 +92,7 @@ def test_the_notes_only_name_projects_of_the_catalog():
     from rb.mcp_server import REPOSITORY_ROOT  # noqa: F401 - the same root as the site
     seed = {repo["full_name"] for repo in json.loads((REPOSITORY_ROOT / "data/seed/repos.json").read_text())["repos"]}
     notes = json.loads((REPOSITORY_ROOT / "data/seed/notes.json").read_text())
-    assert set(notes) <= seed and all(set(note) <= {"license_spdx", "summary_pt", "summary_en"} for note in notes.values())
+    assert set(notes) <= seed and all(set(note) <= {"license_spdx", "summary_pt", "summary_en", "asks"} for note in notes.values())
 
 
 def test_a_known_need_is_one_job_in_the_two_languages(site):

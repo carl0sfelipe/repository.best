@@ -1,0 +1,5 @@
+{
+  "repo": "openstatusHQ/openstatus",
+  "category": "observability",
+  "replaces": "UptimeRobot"
+}

@@ -1,0 +1,5 @@
+{
+  "repo": "databendlabs/databend",
+  "category": "databases",
+  "replaces": "Snowflake"
+}

@@ -92,6 +92,12 @@ def strongest_pair(
     """The complementary pair that answers best, and its score."""
     best_pair: tuple[Candidate, Candidate] | None = None
     best_pair_score = 0.0
+    # Of those that cover the same terms only the best can be in the pair, and
+    # `matched` comes best first: a large catalog has few different covers.
+    covers: dict[frozenset[str], Candidate] = {}
+    for candidate in matched:
+        covers.setdefault(frozenset(_matched(candidate)), candidate)
+    matched = list(covers.values())
     for i in range(len(matched)):
         for j in range(i + 1, len(matched)):
             first, second = matched[i], matched[j]

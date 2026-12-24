@@ -1,0 +1,5 @@
+{
+  "repo": "apache/ignite",
+  "category": "databases",
+  "replaces": "Oracle Coherence"
+}

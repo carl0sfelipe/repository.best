@@ -1,0 +1,5 @@
+{
+  "repo": "questdb/questdb",
+  "category": "databases",
+  "replaces": "kdb+"
+}

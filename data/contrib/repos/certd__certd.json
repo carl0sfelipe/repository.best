@@ -1,0 +1,5 @@
+{
+  "repo": "certd/certd",
+  "category": "security",
+  "replaces": "DigiCert CertCentral"
+}

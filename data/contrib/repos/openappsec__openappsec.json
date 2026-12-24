@@ -1,0 +1,5 @@
+{
+  "repo": "openappsec/openappsec",
+  "category": "security",
+  "replaces": "AWS WAF"
+}

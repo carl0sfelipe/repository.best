@@ -1,0 +1,5 @@
+{
+  "repo": "opentofu/opentofu",
+  "category": "infra",
+  "replaces": "Terraform"
+}
