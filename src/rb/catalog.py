@@ -9,7 +9,7 @@ from pathlib import Path
 DEFAULT_CATALOG_PATH = Path("data/seed/repos.json")
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, eq=False)
 class Catalog:
     """The repository catalog, loaded from data/seed/repos.json."""
 

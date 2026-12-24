@@ -1,0 +1,5 @@
+{
+  "repo": "floci-io/floci",
+  "category": "infra",
+  "replaces": "LocalStack"
+}

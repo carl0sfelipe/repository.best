@@ -487,6 +487,33 @@
   {
    "q": "church tithe management",
    "expect": "GAP"
-  }
+  },
+  {"q": "consertar minha geladeira", "expect": "GAP"},
+  {"q": "chaveiro 24 horas perto de mim", "expect": "GAP"},
+  {"q": "comprar passagem aérea barata", "expect": "GAP"},
+  {"q": "trocar a bateria do carro", "expect": "GAP"},
+  {"q": "entregar comida em casa", "expect": "GAP"},
+  {"q": "alugar apartamento na praia", "expect": "GAP"},
+  {"q": "fazer a unha em casa", "expect": "GAP"},
+  {"q": "adotar um cachorro", "expect": "GAP"},
+  {"q": "tirar mancha de sofá", "expect": "GAP"},
+  {"q": "renovar a carteira de motorista", "expect": "GAP"},
+  {"q": "aprender a nadar", "expect": "GAP"},
+  {"q": "receber encomenda dos correios", "expect": "GAP"},
+  {"q": "plantar tomate na varanda", "expect": "GAP"},
+  {"q": "fix my washing machine", "expect": "GAP"},
+  {"q": "find a plumber near me", "expect": "GAP"},
+  {"q": "book a cheap flight", "expect": "GAP"},
+  {"q": "rent a beach house", "expect": "GAP"},
+  {"q": "order food delivery", "expect": "GAP"},
+  {"q": "change a car tire", "expect": "GAP"},
+  {"q": "renew my passport", "expect": "GAP"},
+  {"q": "adopt a cat", "expect": "GAP"},
+  {"q": "remove a coffee stain", "expect": "GAP"},
+  {"q": "learn to swim", "expect": "GAP"},
+  {"q": "get a haircut today", "expect": "GAP"},
+  {"q": "hire a wedding photographer", "expect": "GAP"},
+  {"q": "buy running shoes", "expect": "GAP"},
+  {"q": "grow tomatoes on a balcony", "expect": "GAP"}
  ]
 }

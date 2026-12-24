@@ -47,6 +47,8 @@ KINDS = {
     "web-kit": "web frameworks and servers, site and API building",
     "ui-kit": "interface components, design systems, animation, icons, forms, tables",
     "app-kit": "build desktop and mobile apps, terminal interfaces",
+    "terminal-kit": "command line tools, shells and prompts to make a terminal of your own",
+    "desktop-kit": "window managers, launchers and small utilities to make a desktop of your own",
     "charts-kit": "charts, graphs, diagrams and dashboards inside an app",
     "editor-kit": "text, code, block and canvas editors to put inside an app",
     "graphics-kit": "3D, 2D, physics, rendering, CAD kernels, game engines",

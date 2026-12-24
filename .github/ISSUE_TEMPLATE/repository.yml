@@ -14,7 +14,7 @@ body:
     id: category
     attributes:
       label: Category
-      options: [agents, ai-inference, ai-models, analytics, apps, audio-music, design, docs, forms, gamedev-3d, infra, mailing, observability, paas, passwords, scraping, video, workflows, ml-kit, llm-kit, vision-kit, speech-kit, media-kit, web-kit, ui-kit, app-kit, charts-kit, editor-kit, graphics-kit, maps-kit, documents-kit, data-kit, search-kit, storage-kit, realtime-kit, auth-kit, automation-kit, messaging-kit, jobs-kit, extension-kit, devices-kit, science-kit, language-kit, dev-kit, infra-kit]
+      options: [agents, ai-inference, ai-models, analytics, apps, audio-music, design, docs, forms, gamedev-3d, infra, mailing, observability, paas, passwords, scraping, video, workflows, ml-kit, llm-kit, vision-kit, speech-kit, media-kit, web-kit, ui-kit, app-kit, terminal-kit, desktop-kit, charts-kit, editor-kit, graphics-kit, maps-kit, documents-kit, data-kit, search-kit, storage-kit, realtime-kit, auth-kit, automation-kit, messaging-kit, jobs-kit, extension-kit, devices-kit, science-kit, language-kit, dev-kit, infra-kit]
     validations:
       required: true
   - type: input

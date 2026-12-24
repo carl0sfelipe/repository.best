@@ -121,7 +121,7 @@ def test_search_returns_no_candidate_when_nothing_matches(catalog: Catalog, thre
     0.000.
     """
     match_threshold, fusion_threshold = thresholds
-    result = search_intents(catalog, "zzz xylophone unicorn 99", match_threshold, fusion_threshold)
+    result = search_intents(catalog, "zzz xylophone wyvern 99", match_threshold, fusion_threshold)
 
     assert result.verdict == "GAP"
     assert result.candidates == ()

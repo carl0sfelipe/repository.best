@@ -42,6 +42,8 @@ def wire(payload=REPLY, **usage):
     ("take a screenshot", "MATCH", "flameshot-org/flameshot"),
     ("remover fundo de imagem", "MATCH", "danielgatis/rembg"),
     ("monitorar meu servidor", "MATCH", "netdata/netdata"),
+    ("eu quero guardar o meu contexto entre diferentes harness de IA", "MATCH", "akitaonrails/ai-memory"),
+    ("long term memory for coding agents", "MATCH", "akitaonrails/ai-memory"),
     ("quero gerar vídeo com IA e postar no YouTube", "FUSION", "harry0703/MoneyPrinterTurbo"),
     ("generate ai videos and post to youtube", "FUSION", "harry0703/MoneyPrinterTurbo"),
 ])

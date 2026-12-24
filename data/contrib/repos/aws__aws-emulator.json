@@ -1,0 +1,5 @@
+{
+  "repo": "aws/aws-emulator",
+  "category": "infra",
+  "replaces": "LocalStack"
+}

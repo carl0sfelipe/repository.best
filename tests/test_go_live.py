@@ -57,4 +57,4 @@ def test_each_page_has_one_canonical_address(public):
 
 def test_llms_txt_is_in_english(public):
     text = public.get("/llms.txt").text
-    assert "A directory of open source alternatives" in text and "Diretório" not in text
+    assert "A directory of open source projects to use and to join" in text and "Diretório" not in text

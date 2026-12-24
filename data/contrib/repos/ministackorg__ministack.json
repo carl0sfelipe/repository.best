@@ -1,0 +1,5 @@
+{
+  "repo": "ministackorg/ministack",
+  "category": "infra",
+  "replaces": "LocalStack"
+}

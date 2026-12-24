@@ -93,7 +93,7 @@
     {"q": "alternative to shopify", "expect": "MATCH", "category": "ecommerce"},
     {"q": "newsletter with analytics", "expect": "FUSION", "category": "mailing"},
     {"q": "stripe alternative", "expect": "GAP", "category": null},
-    {"q": "canva alternative", "expect": "GAP", "category": null},
+    {"q": "canva alternative", "expect": "MATCH", "category": "design"},
     {"q": "alternative to grammarly", "expect": "MATCH", "category": "docs"},
     {"q": "quickbooks alternative", "expect": "MATCH", "category": "finance"},
     {"q": "control my greenhouse irrigation", "expect": "GAP", "category": null},

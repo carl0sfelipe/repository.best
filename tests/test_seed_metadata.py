@@ -56,10 +56,10 @@ def test_a_fetch_refreshes_github_numbers_and_keeps_curated_fields(tmp_path, mon
         encoding="utf-8",
     )
 
-    def fake_fetch(repo, token):
-        assert repo == "acme/widget"
+    def fake_group(repos, token):
+        assert repos == ["acme/widget"]
         assert token == "test-token"
-        return {
+        return {"acme/widget": ({
             "full_name": "acme/widget",
             "stargazers_count": 9,
             "forks_count": 2,
@@ -72,9 +72,9 @@ def test_a_fetch_refreshes_github_numbers_and_keeps_curated_fields(tmp_path, mon
             "archived": True,
             "topics": ["agent"],
             "default_branch": "main",
-        }, ""
+        }, "")}
 
-    monkeypatch.setattr(module, "fetch", fake_fetch)
+    monkeypatch.setattr(module, "fetch_group", fake_group)
     monkeypatch.setenv("GITHUB_TOKEN", "test-token")
 
     assert module.main(seed, out, extras) == 0
@@ -92,6 +92,17 @@ def test_a_fetch_refreshes_github_numbers_and_keeps_curated_fields(tmp_path, mon
     assert repo["data_catalogacao"] == "2026-12-18"
     assert repo["status_ativo"] == "arquivado"
     assert repo["nota_interna"] == "manter"
+
+
+def test_the_catalog_is_not_cut_when_github_refuses(tmp_path, monkeypatch):
+    module = _loader()
+    seed, out = tmp_path / "seed.tsv", tmp_path / "repos.json"
+    seed.write_text("docs\tacme/widget\tNotion\n", encoding="utf-8")
+    out.write_text('{"repos": []}', encoding="utf-8")
+    monkeypatch.setattr(module, "fetch_group", lambda repos, token: {repo: (None, "HTTP 403: API rate limit exceeded") for repo in repos})
+    monkeypatch.setenv("GITHUB_TOKEN", "test-token")
+    assert module.main(seed, out, tmp_path / "extras.json") == 2
+    assert out.read_text(encoding="utf-8") == '{"repos": []}'
 
 
 def test_empty_github_topics_keep_the_curated_list():

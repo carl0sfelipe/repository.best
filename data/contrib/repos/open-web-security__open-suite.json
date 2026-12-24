@@ -1,0 +1,5 @@
+{
+  "repo": "open-web-security/open-suite",
+  "category": "security",
+  "replaces": "Burp Suite"
+}

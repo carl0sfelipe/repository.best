@@ -1,7 +1,9 @@
 """Lexical scoring of the catalog against a natural-language intent."""
 
+import math
 import re
 import unicodedata
+from collections import Counter
 from datetime import datetime, timezone
 from functools import lru_cache
 from os.path import commonprefix
@@ -39,6 +41,9 @@ STOPWORDS = frozenset(
         "quero", "queria", "preciso", "gostaria", "fazer", "faz", "usar", "ter",
         "alternativa", "codigo", "aberto", "ferramenta", "programa",
         "aplicativo", "sistema", "melhor", "algo", "alguma", "algum", "coisa",
+        # The words around a request: how it is asked, and that it should cost nothing.
+        "how", "what", "which", "where", "please", "help", "free", "looking", "find", "get", "way",
+        "como", "faco", "qual", "onde", "existe", "tem", "favor", "ajuda", "gratis", "graca", "gratuito", "gratuita",
     }
 )
 
@@ -92,8 +97,17 @@ def tokenize(text: str) -> list[str]:
     return tokens
 
 
+# Different words for the same act. Only acts: two things are seldom the same.
+_SAME_ACT = {word: group.split()[0] for group in (
+    "store save keep guardar salvar armazenar", "create generate criar gerar", "organize organise manage organizar gerenciar administrar",
+    "monitor watch monitorar acompanhar vigiar", "convert transform converter transformar", "share compartilhar",
+    "edit editar", "download baixar", "send enviar mandar", "translate traduzir", "schedule agendar") for word in group.split()}
+
+
 def _stem(token: str) -> str:
-    """Strip a common English suffix so that related words collide."""
+    """One form for related words: the same act in other words, or the word
+    without a common English suffix."""
+    token = _SAME_ACT.get(token, token)
     for suffix in STEM_SUFFIXES:
         if len(token) > len(suffix) + 3 and token.endswith(suffix):
             return token[: -len(suffix)]
@@ -131,9 +145,15 @@ def _description_text(repo: dict) -> str:
 
 
 # The texts of the catalog are the same in every search: read each one once.
-@lru_cache(maxsize=16_384)
-def _token_set(text: str) -> frozenset[str]:
+def _read(text: str) -> frozenset[str]:
     return frozenset(_stem(token) for token in tokenize(text))
+
+
+# Two for each project. A cache smaller than the catalog reads all of it
+# again in every search.
+@lru_cache(maxsize=65_536)
+def _token_set(text: str) -> frozenset[str]:
+    return _read(text)
 
 
 @lru_cache(maxsize=262_144)
@@ -144,17 +164,14 @@ def _same_start(asked: str, token: str) -> bool:
     return shared >= PREFIX_LENGTH and shared >= SAME_WORD * max(len(asked), len(token))
 
 
-def _matches(term_stem: str, tokens: frozenset[str]) -> bool:
-    """True when `term_stem` equals one of `tokens` or shares a long prefix
-    with one of them.
-
-    "vault" finds "vaultwarden". Two words that only begin alike are not one:
-    "greenhouse" does not find "greensock", nor "analytics" "analysis"."""
-    if term_stem in tokens:
-        return True
-    if len(term_stem) < PREFIX_LENGTH:
-        return False
-    return any(_same_start(term_stem, token) for token in tokens)
+@lru_cache(maxsize=8)
+def _by_start(words: frozenset[str]) -> dict[str, tuple[str, ...]]:
+    """The words of the catalog by their first letters: two words with a
+    different start are never the same."""
+    groups: dict[str, list[str]] = {}
+    for word in words:
+        groups.setdefault(word[:PREFIX_LENGTH], []).append(word)
+    return {start: tuple(group) for start, group in groups.items()}
 
 
 def _recency_factor(repo: dict, reference: datetime) -> float:
@@ -189,15 +206,97 @@ def _reference_time(catalog: Catalog) -> datetime:
     return reference
 
 
-def _score(repo: dict, terms: list[str], reference: datetime) -> tuple[float, tuple[str, ...]]:
+# Words spread over the texts of a project are weaker evidence than the same
+# words said together: "ad", "free", "calendar" and "android" each somewhere in
+# a music player do not make it a calendar. This much of the score depends on
+# the single text that answers best.
+TOGETHER = 0.3
+# The most a single word can be worth, in bits: one rare word does not decide
+# a request alone. The two were chosen with the labelled searches.
+MOST_BITS = 6.0
+
+
+@lru_cache(maxsize=16_384)
+def _texts(name: str, saas: str, job: str, category: str, topics: tuple[str, ...], asks: tuple[str, ...], told: tuple[str, ...]) -> tuple[frozenset[str], ...]:
+    """Each text of a project by itself, in the words of the search."""
+    return tuple(_read(text) for text in (f"{name} {saas} {job} {category}", " ".join(topics), *asks, *told) if text)
+
+
+def _texts_of(repo: dict) -> tuple[frozenset[str], ...]:
+    told = tuple(str(repo.get(key) or "") for key in ("description", "descricao_curta", "summary_pt", "summary_en"))
+    fields = (str(repo.get(key) or "") for key in ("full_name", "saas_replaced", "job", "category"))
+    return _texts(*fields, tuple(map(str, repo.get("topics") or ())), tuple(map(str, repo.get("asks") or ())), told)
+
+
+@lru_cache(maxsize=8)
+def _vocabulary(catalog: Catalog) -> Counter:
+    """In how many projects each word of the catalog appears."""
+    return Counter(word for repo in catalog.repos for word in _token_set(_strong_text(repo)) | _token_set(_description_text(repo)))
+
+
+def _one_slip(word: str) -> set[str]:
+    """The words one typing error away: a letter missing, extra, changed or swapped."""
+    cuts = [(word[:i], word[i:]) for i in range(len(word) + 1)]
+    letters = "abcdefghijklmnopqrstuvwxyz"
+    return ({a + b[1:] for a, b in cuts if b} | {a + b[1] + b[0] + b[2:] for a, b in cuts if len(b) > 1}
+            | {a + c + b[1:] for a, b in cuts if b for c in letters} | {a + c + b for a, b in cuts for c in letters})
+
+
+@lru_cache(maxsize=4_096)
+def _spelled(catalog: Catalog, term: str) -> str:
+    """The word of the catalog somebody meant with a typing error. Short words
+    stay as they are: one letter makes another word of them."""
+    known = _vocabulary(catalog)
+    stem = _stem(term)
+    if len(term) < 6 or _said_as(catalog, stem):
+        return term
+    near = [word for word in _one_slip(term) | _one_slip(stem) if known[word] > 1]
+    return max(near, key=lambda word: (known[word], word)) if near else term
+
+
+@lru_cache(maxsize=16_384)
+def _said_as(catalog: Catalog, stem: str) -> frozenset[str]:
+    """The words of the catalog that are this one: itself, or one that shares
+    a long start with it. "vault" is in "vaultwarden". Two words that only
+    begin alike are not one: "greenhouse" is not "greensock", nor "analytics"
+    "analysis". Looked up once for each word of a request."""
+    known = _vocabulary(catalog)
+    if len(stem) < PREFIX_LENGTH:
+        return frozenset({stem}) if stem in known else frozenset()
+    near = _by_start(frozenset(known)).get(stem[:PREFIX_LENGTH], ())
+    return frozenset(word for word in near if word == stem or _same_start(stem, word))
+
+
+@lru_cache(maxsize=4)
+def _having(catalog: Catalog) -> dict[str, frozenset[int]]:
+    """The places in the catalog of the projects that have each word."""
+    places: dict[str, set[int]] = {}
+    for index, repo in enumerate(catalog.repos):
+        for word in _token_set(_strong_text(repo)) | _token_set(_description_text(repo)):
+            places.setdefault(word, set()).add(index)
+    return {word: frozenset(found) for word, found in places.items()}
+
+
+@lru_cache(maxsize=16_384)
+def _information(catalog: Catalog, term: str) -> float:
+    """How much a word says, in bits: "ai" is in half of the catalog and says
+    little, "calendar" says a lot, and a word nobody has says the most."""
+    places = _having(catalog)
+    having = len(frozenset().union(*(places[word] for word in _said_as(catalog, _stem(term)))))
+    return min(MOST_BITS, math.log2((len(catalog.repos) + 1) / (having + 0.5)))
+
+
+def _score(repo: dict, terms: list[str], reference: datetime, bits: dict[str, float], forms: dict[str, frozenset[str]]) -> tuple[float, tuple[str, ...]]:
     """Score one repository against the query terms.
 
-    The score is the fraction of the query terms the repository covers,
-    multiplied by two dampening factors:
+    The score is the part of the information of the query the repository
+    covers (`bits` says how much each term is worth, and `forms` the words of
+    the catalog that are the term), where:
 
     * a term found in a structured field (name, topics, replaced SaaS,
       category) counts 1.0; a term found only in the description counts
       DESCRIPTION_TERM_WEIGHT;
+    * terms found together in one text count more than spread (TOGETHER);
     * the result is multiplied by the recency factor of the last push
       (1.0 while fresh, decaying to STALE_FLOOR for stale repositories);
     * an archived repository is multiplied by ARCHIVED_FACTOR. It stays in
@@ -212,16 +311,18 @@ def _score(repo: dict, terms: list[str], reference: datetime) -> tuple[float, tu
     covered = 0.0
     matched_terms: list[str] = []
     for term in terms:
-        term_stem = _stem(term)
-        if _matches(term_stem, strong_tokens):
-            covered += 1.0
+        if not forms[term].isdisjoint(strong_tokens):
+            covered += bits[term]
             matched_terms.append(term)
-        elif _matches(term_stem, description_tokens):
-            covered += DESCRIPTION_TERM_WEIGHT
+        elif not forms[term].isdisjoint(description_tokens):
+            covered += DESCRIPTION_TERM_WEIGHT * bits[term]
             matched_terms.append(term)
+    if not matched_terms:
+        return 0.0, ()
 
-    coverage = covered / len(terms)
-    score = coverage * _recency_factor(repo, reference)
+    total = sum(bits[term] for term in terms)
+    together = max(sum(bits[term] for term in matched_terms if not forms[term].isdisjoint(text)) for text in _texts_of(repo)) / total
+    score = covered / total * (1 - TOGETHER + TOGETHER * together) * _recency_factor(repo, reference)
     if repo.get("archived"):
         score *= ARCHIVED_FACTOR
     return score, tuple(matched_terms)
@@ -271,6 +372,8 @@ _SENTENCE_RE = re.compile(r"[.!?\u2022|]\s+|\n")
 # much is left of a project that only shares words with the request.
 REPLACES_SCORE = 0.9
 MENTION_FACTOR = 0.4
+# A name is a name, and not a common word, when this few projects have it.
+RARE_NAME = 4
 
 
 def product_named(query: str) -> tuple[str, ...]:
@@ -333,9 +436,9 @@ def search_intents(
     repository that matched nothing is not a candidate: it would show up in
     the list with score 0.000, saying nothing about the question.
     """
-    terms = tokenize(query)
     reference = _reference_time(catalog)
     product = product_named(query)
+    terms = [term if term in product else _spelled(catalog, term) for term in tokenize(query)]
     replacing: set[str] = set()
     for loose in (False, True):
         if product and not replacing:
@@ -345,13 +448,20 @@ def search_intents(
         # only mention it, so what is left of the request decides.
         terms = [term for term in terms if term not in product]
 
-    ranked = [(repo, *_score(repo, terms, reference)) for repo in catalog.repos]
+    bits = {term: _information(catalog, term) for term in terms}
+    forms = {term: _said_as(catalog, _stem(term)) for term in terms}
+    ranked = [(repo, *_score(repo, terms, reference, bits, forms)) for repo in catalog.repos]
     # "control my aquarium": no project knows the second word, so whoever has
     # only the first one is not an answer, however short the request is.
     known = {term for _, _, matched in ranked for term in matched}
     lonely = len(known) < len(set(terms))
+    # "ardour for mixing audio": somebody who writes the name of a project
+    # wants to see it. A name that is a common word says nothing.
+    named = {term for term in terms if len(_having(catalog).get(_stem(term), ())) <= RARE_NAME}
     scored = []
     for repo, score, matched_terms in ranked:
+        if str(repo.get("full_name")).lower().rpartition("/")[2] in named:
+            score = max(score, REPLACES_SCORE)
         if lonely and len(matched_terms) == 1:
             score *= MENTION_FACTOR
         if str(repo.get("full_name")) in replacing:

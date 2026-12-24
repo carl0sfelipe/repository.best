@@ -6,24 +6,19 @@ standard text. This reads the file of each of those projects and looks for the
 title of a known licence. What it finds goes to data/seed/notes.json; a project
 with no clear answer stays as it was, because a wrong licence is worse than none.
 
-Usage: GITHUB_TOKEN=... python bin/read-licenses.py [--dry-run]
+Usage: python bin/read-licenses.py [--dry-run]
 """
 from __future__ import annotations
 
 import argparse
-import base64
 import json
-import os
 import re
-import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import httpx
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "src"))
-from rb import vault  # noqa: E402
 
 SEED, NOTES = ROOT / "data" / "seed" / "repos.json", ROOT / "data" / "seed" / "notes.json"
 
@@ -63,19 +58,19 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
-    key = os.environ.get("GITHUB_TOKEN") or vault.read("github")
     names = [repo["full_name"] for repo in json.loads(SEED.read_text(encoding="utf-8"))["repos"]
              if repo.get("license_spdx") == "NOASSERTION"]
 
-    with httpx.Client(timeout=30, follow_redirects=True, headers={
-            "Authorization": f"Bearer {key}", "User-Agent": "repository-best"}) as http:
+    with httpx.Client(timeout=30, follow_redirects=True, headers={"User-Agent": "repository-best"}) as http:
         def read(name: str) -> tuple[str, str | None]:
-            answer = http.get(f"https://api.github.com/repos/{name}/license")
-            if answer.status_code != 200:
-                return name, None
-            return name, named(base64.b64decode(answer.json().get("content") or "").decode("utf-8", "replace"))
+            # The file itself, which does not spend the requests of the API.
+            for file in ("LICENSE", "LICENSE.md", "LICENSE.txt", "COPYING", "license", "LICENCE"):
+                answer = http.get(f"https://raw.githubusercontent.com/{name}/HEAD/{file}")
+                if answer.status_code == 200:
+                    return name, named(answer.text)
+            return name, None
 
-        with ThreadPoolExecutor(6) as pool:
+        with ThreadPoolExecutor(16) as pool:
             results = list(pool.map(read, names))
     notes = json.loads(NOTES.read_text(encoding="utf-8")) if NOTES.is_file() else {}
     for name, licence in results:
