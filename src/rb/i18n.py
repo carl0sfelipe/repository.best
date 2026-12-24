@@ -1143,6 +1143,19 @@ EN: dict[str, str] = {
     "Catalogado em {date}": "Catalogued on {date}",
     "Resumo": "Summary",
     "Post no X": "Post on X",
+    "Fotos": "Photos",
+    "Mensagens e chamadas": "Messages and calls",
+    "Rede e VPN": "Network and VPN",
+    "Segurança": "Security",
+    "Arquivos e backup": "Files and backup",
+    "Ferramentas de desenvolvimento": "Developer tools",
+    "Bancos de dados": "Databases",
+    "Utilitários do computador": "Computer utilities",
+    "Navegadores e privacidade": "Browsers and privacy",
+    "Leitura e livros": "Reading and books",
+    "Mapas e viagem": "Maps and travel",
+    "Saúde e vida em casa": "Health and home life",
+    "Ciência e engenharia": "Science and engineering",
 }
 
 
@@ -1186,6 +1199,19 @@ CATEGORY_LABELS: dict[str, str] = {
     "smart-home": "Casa inteligente",
     "remote-access": "Acesso remoto",
     "data": "Integração de dados",
+    "photos": "Fotos",
+    "messaging": "Mensagens e chamadas",
+    "networking": "Rede e VPN",
+    "security": "Segurança",
+    "files-backup": "Arquivos e backup",
+    "dev-tools": "Ferramentas de desenvolvimento",
+    "databases": "Bancos de dados",
+    "desktop": "Utilitários do computador",
+    "browsers": "Navegadores e privacidade",
+    "reading": "Leitura e livros",
+    "maps": "Mapas e viagem",
+    "home-life": "Saúde e vida em casa",
+    "science": "Ciência e engenharia",
 }
 
 

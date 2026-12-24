@@ -19,6 +19,7 @@ import os
 import sys
 import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -221,8 +222,10 @@ def main(seed: Path | None = None, out: Path | None = None, extras: Path | None 
     # community belong to the seed of the directory.
     requested, failures = wanted(seed_path, None if seed else CONTRIB)
 
-    for category, repo, saas in requested:
-        payload, error = fetch(repo, token)
+    # Few at a time: GitHub refuses a crowd. The order of the list stays.
+    with ThreadPoolExecutor(6) as pool:
+        answers = list(pool.map(lambda row: fetch(row[1], token), requested))
+    for (category, repo, saas), (payload, error) in zip(requested, answers):
         if payload is None:
             failures.append((repo, error))
             print(f"FAIL {repo}: {error}", file=sys.stderr)

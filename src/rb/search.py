@@ -3,6 +3,7 @@
 import re
 import unicodedata
 from datetime import datetime, timezone
+from functools import lru_cache
 
 from .catalog import Catalog
 from .verdict import Candidate, SearchResult, classify
@@ -125,11 +126,13 @@ def _description_text(repo: dict) -> str:
     return " ".join(part for part in parts if part).lower()
 
 
-def _token_set(text: str) -> set[str]:
-    return {_stem(token) for token in tokenize(text)}
+# The texts of the catalog are the same in every search: read each one once.
+@lru_cache(maxsize=16_384)
+def _token_set(text: str) -> frozenset[str]:
+    return frozenset(_stem(token) for token in tokenize(text))
 
 
-def _matches(term_stem: str, tokens: set[str]) -> bool:
+def _matches(term_stem: str, tokens: frozenset[str]) -> bool:
     """True when `term_stem` equals one of `tokens` or shares a long prefix
     with one of them.
 
@@ -267,6 +270,16 @@ def product_named(query: str) -> tuple[str, ...]:
     return tuple(word for word in tokenize(found["name"]) if word not in _FILLER)
 
 
+@lru_cache(maxsize=16_384)
+def _claims(listed: str, topics: tuple[str, ...], description: str) -> tuple[frozenset[str], tuple[frozenset[str], ...]]:
+    """What a project says it replaces: the words of the product the catalog
+    lists, and the words of each topic or sentence that says "alternative"."""
+    tagged = (frozenset(_TOKEN_RE.findall(fold(topic))) for topic in topics)
+    told = (sentence for sentence in _SENTENCE_RE.split(fold(description)) if "alternative" in sentence)
+    return frozenset(tokenize(listed)), (
+        *(words for words in tagged if "alternative" in words), *(frozenset(tokenize(sentence)) for sentence in told))
+
+
 def replaces(repo: dict, product: tuple[str, ...], loose: bool = False) -> bool:
     """True when the catalog, the project itself or its topics say that the
     repository is an alternative to the product.
@@ -277,17 +290,11 @@ def replaces(repo: dict, product: tuple[str, ...], loose: bool = False) -> bool:
     "OpenAI Operator" is not OpenAI when somebody replaces Operator itself.
     """
     asked = set(product)
-    listed = set(tokenize(str(repo.get("saas_replaced") or "")))
+    listed, claims = _claims(
+        str(repo.get("saas_replaced") or ""), tuple(map(str, repo.get("topics") or ())), str(repo.get("description") or ""))
     if listed and (asked <= listed or (loose and listed <= asked)):
         return True
-    for topic in repo.get("topics") or ():
-        words = set(_TOKEN_RE.findall(fold(str(topic))))
-        if "alternative" in words and asked <= words:
-            return True
-    return any(
-        "alternative" in sentence and asked <= set(tokenize(sentence))
-        for sentence in _SENTENCE_RE.split(fold(str(repo.get("description") or "")))
-    )
+    return any(asked <= words for words in claims)
 
 
 def search_intents(
