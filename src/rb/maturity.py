@@ -1296,8 +1296,15 @@ def build(
     now = snapshot_instant()
     meta = github.repo(full_name) or {}
 
+    # The counts in one request, when GitHub gives them; else one by one.
+    at_once = getattr(github, "overview", None)
+    facts = (at_once(full_name) if at_once else None) or {}
+
+    def counted(key: str, path: str, params: dict[str, Any] | None = None) -> int | None:
+        return facts[key] if key in facts else github.count(f"/repos/{full_name}/{path}", *([params] if params else []))
+
     people = github.contributors(full_name)
-    commits_total = github.count(f"/repos/{full_name}/commits")
+    commits_total = counted("commits", "commits")
     top_share: float | None = None
     top_name = ""
     if people:
@@ -1309,7 +1316,7 @@ def build(
             top_name, top_count = people[0]
             top_share = top_count / denominator
 
-    releases_12m, last_release = github.releases_in_window(full_name, days=365)
+    releases_12m, last_release = facts.get("window") or github.releases_in_window(full_name, days=365)
 
     maturity = Maturity(
         full_name=full_name,
@@ -1322,8 +1329,8 @@ def build(
         pushed_at=str(meta.get("pushed_at") or ""),
         commits_total=commits_total,
         commits_weeks=tuple(github.commit_activity(full_name)),
-        prs_open=github.count(f"/repos/{full_name}/pulls", {"state": "open"}),
-        prs_closed=github.count(f"/repos/{full_name}/pulls", {"state": "closed"}),
+        prs_open=counted("prs_open", "pulls", {"state": "open"}),
+        prs_closed=counted("prs_closed", "pulls", {"state": "closed"}),
         merged_months=tuple(
             (item.month, item.count, item.median_merge_hours)
             for item in github.merged_by_month(full_name, months)
@@ -1331,7 +1338,7 @@ def build(
         contributors_total=github.count(f"/repos/{full_name}/contributors"),
         top_contributor=top_name,
         top_contributor_share=top_share,
-        releases_total=github.count(f"/repos/{full_name}/releases"),
+        releases_total=counted("releases", "releases"),
         releases_12m=releases_12m,
         last_release_at=last_release,
     )

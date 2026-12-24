@@ -19,6 +19,7 @@ own rate limit (30 requests per minute). The collector paces itself
 accordingly.
 """
 
+import json
 import re
 import time
 from dataclasses import dataclass
@@ -252,10 +253,14 @@ class GitHub:
     def merged_by_month(self, full_name: str, months: int = 12) -> list[MergedMonth]:
         """How many pull requests were merged in each of the last months.
 
-        The search API is the only endpoint that counts by date, so it is
-        the one used here. One request per month: the collector paces
-        them, because this endpoint allows 30 requests per minute.
+        The search is the only thing that counts by date. All the months are
+        asked in one GraphQL request. When GitHub does not answer it, there
+        is one request per month: the collector paces them, because that
+        endpoint allows 30 requests per minute.
         """
+        together = self._merged_together(full_name, months)
+        if together is not None:
+            return together
         result: list[MergedMonth] = []
         now = datetime.now(timezone.utc)
         for offset in range(months):
@@ -283,6 +288,64 @@ class GitHub:
                     ),
                 )
             )
+        return result
+
+    def overview(self, full_name: str) -> dict[str, Any] | None:
+        """The counts of a repository in a single request, or None.
+
+        They are the ones `count` and `releases_in_window` read one by one.
+        The releases are left out when the last year has more than a page.
+        """
+        owner, _, name = full_name.partition("/")
+        asked = f"""query {{ repository(owner: {json.dumps(owner)}, name: {json.dumps(name)}) {{
+          defaultBranchRef {{ target {{ ... on Commit {{ history {{ totalCount }} }} }} }}
+          open: pullRequests(states: OPEN) {{ totalCount }} closed: pullRequests(states: [CLOSED, MERGED]) {{ totalCount }}
+          releases(first: 100, orderBy: {{field: CREATED_AT, direction: DESC}}) {{ totalCount nodes {{ publishedAt }} }} }} }}"""
+        try:
+            response = self._client.post(f"{API_ROOT}/graphql", json={"query": asked}, timeout=60.0)
+            payload = response.json() if response.status_code == 200 else {}
+            found = payload["data"]["repository"]
+            facts = {
+                "commits": found["defaultBranchRef"]["target"]["history"]["totalCount"],
+                "prs_open": found["open"]["totalCount"],
+                "prs_closed": found["closed"]["totalCount"],
+                "releases": found["releases"]["totalCount"],
+            }
+        except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError):
+            return None
+        dates = [node["publishedAt"] for node in found["releases"]["nodes"] if node.get("publishedAt")]
+        cutoff = datetime.now(timezone.utc) - timedelta(days=365)
+        recent = [date for date in dates if (_parse_instant(date) or cutoff) >= cutoff and _parse_instant(date)]
+        if len(found["releases"]["nodes"]) < 100 or len(recent) < len(dates):
+            facts["window"] = (len(recent), dates[0] if dates else "")
+        return facts
+
+    def _merged_together(self, full_name: str, months: int) -> list[MergedMonth] | None:
+        """The months of `merged_by_month` in a single request, or None."""
+        now = datetime.now(timezone.utc)
+        windows = [_month_window(now, offset) for offset in range(months)]
+        asked = " ".join(
+            f"m{index}: search(type: ISSUE, first: {SEARCH_PAGE}, query: "
+            + json.dumps(f"repo:{full_name} is:pr is:merged merged:{first}..{last} sort:created-desc")
+            + ") { issueCount nodes { ... on PullRequest { createdAt closedAt } } }"
+            for index, (first, last) in enumerate(windows)
+        )
+        try:
+            response = self._client.post(f"{API_ROOT}/graphql", json={"query": f"query {{ {asked} }}"}, timeout=60.0)
+            payload = response.json() if response.status_code == 200 else {}
+        except (httpx.HTTPError, ValueError, AttributeError):
+            return None
+        data = payload.get("data") or {}
+        # Half an answer would draw a month without pull requests.
+        if payload.get("errors") or any(not data.get(f"m{index}") for index in range(months)):
+            return None
+        result = []
+        for index, (first, _) in enumerate(windows):
+            found = data[f"m{index}"]
+            durations = _merge_durations(
+                {"created_at": node.get("createdAt"), "closed_at": node.get("closedAt")} for node in found["nodes"] if node)
+            result.append(MergedMonth(
+                month=first[:7], count=int(found["issueCount"]), median_merge_hours=_median(durations) if durations else None))
         return result
 
     def rate_limit_remaining(self) -> int | None:
