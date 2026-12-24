@@ -33,7 +33,7 @@ BUILDS = ROOT / "data" / "contrib" / "builds"
 REPO_RE = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/[A-Za-z0-9._-]{1,100}")
 CATEGORY_RE = re.compile(r"[a-z][a-z0-9-]{1,23}")
 SLUG_RE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
-REPO_KEYS = {"repo", "category", "replaces"}
+REPO_KEYS = {"repo", "category"}
 FUSION_KEYS = {"intent", "repos", "how", "status"}
 BUILD_KEYS = {"intent", "repo"}
 STATUSES = ("idea", "working")
@@ -82,18 +82,23 @@ def repo_name(value: object) -> str:
 
 def check_repo(data: object) -> dict:
     """Check one repository proposal."""
-    data = keys(data, REPO_KEYS)
+    data = keys(data, REPO_KEYS, {"replaces", "kind"})
     repo_name(data["repo"])
     if not CATEGORY_RE.fullmatch(str(data["category"])):
         raise Problem('"category" must be a short lowercase word, such as "docs"')
-    text(data, "replaces", 2, 60)
+    # A piece is what products are made of: it replaces nothing by itself.
+    if "kind" in data:
+        if data["kind"] != "piece" or "replaces" in data:
+            raise Problem('"kind" is "piece", and a piece has no "replaces"')
+    else:
+        text(data, "replaces", 2, 60)
     return data
 
 
 def check_fusion(data: object) -> dict:
     """Check one fusion proposal."""
-    data = keys(data, FUSION_KEYS, {"proof", "intent_pt", "how_pt"})
-    for key, low, high in (("intent_pt", 10, 140), ("how_pt", 40, 600)):
+    data = keys(data, FUSION_KEYS, {"proof", "intent_pt", "how_pt", "makes", "makes_pt"})
+    for key, low, high in (("intent_pt", 10, 140), ("how_pt", 40, 600), ("makes", 10, 200), ("makes_pt", 10, 200)):
         if key in data:
             text(data, key, low, high)
     text(data, "intent", 10, 140)
@@ -222,8 +227,9 @@ def write(path: Path, data: dict) -> Path:
 
 
 def add_repo(repo: str, category: str, replaces: str) -> Path:
-    """Create the file of a repository proposal."""
-    data = check_repo({"repo": repo, "category": category, "replaces": replaces})
+    """Create the file of a repository proposal. One that replaces nothing is
+    a piece."""
+    data = check_repo({"repo": repo, "category": category, **({"replaces": replaces} if replaces else {"kind": "piece"})})
     if repo.lower() in {row[1].lower() for row in seed_rows()}:
         raise Problem(f"{repo} is already in the catalog")
     return write(REPOS / repo_file(repo), data)
@@ -278,7 +284,9 @@ def main(argv: list[str] | None = None) -> int:
     one = commands.add_parser("add-repo", help="propose a repository")
     one.add_argument("repo", help="owner/name on GitHub")
     one.add_argument("--category", required=True, help=", ".join(sorted({row[0] for row in seed_rows()})))
-    one.add_argument("--replaces", required=True, help="the commercial product it replaces")
+    what = one.add_mutually_exclusive_group(required=True)
+    what.add_argument("--replaces", default="", help="the commercial product it replaces")
+    what.add_argument("--piece", action="store_true", help="a library, model, engine or SDK to build with")
     two = commands.add_parser("add-fusion", help="propose a fusion of two repositories")
     two.add_argument("--intent", required=True, help="what somebody would search for")
     two.add_argument("--repos", required=True, nargs=2, metavar="OWNER/NAME")

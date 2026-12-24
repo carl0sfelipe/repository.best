@@ -39,6 +39,36 @@ def words(fusion: Mapping[str, Any], field: str) -> str:
 
 def render_fusions(fusions: Sequence[Mapping[str, Any]], base_url: str = "") -> str:
     """The page of the fusions."""
+    listing = fusion_cards(fusions) or f'<p class="muted">{t("Nenhuma fusão proposta ainda.")}</p>'
+    body = f"""
+<section>
+<h1>{t("Fusões")}</h1>
+<p class="lead">{t("Dois projetos abertos que, juntos, viram algo que nenhum dos dois é sozinho.")}</p>
+<p class="small muted">{t("Uma ideia ainda não foi testada: ela foi escrita com base na documentação dos dois projetos. Funcionando quer dizer que há uma prova.")}</p>
+</section>
+<section>{listing}</section>
+<section>
+<h2>{t("Conhece outra?")}</h2>
+<p><a class="btn" href="{CONTRIBUTING_URL}">{t("Proponha uma fusão")}</a></p>
+{hire_note()}
+</section>
+"""
+    return _layout(
+        t("Fusões de projetos open source - repository.best"),
+        body,
+        description=t("Pares de projetos open source que juntos viram produtos novos."),
+        og_url=(base_url + "/fusions") if base_url else "",
+        og_image=og_image_url(base_url),
+    )
+
+
+def fusions_with(full_name: str, fusions: Sequence[Mapping[str, Any]]) -> list[Mapping[str, Any]]:
+    """The fusions one project is part of."""
+    return [fusion for fusion in fusions if full_name in fusion["repos"]]
+
+
+def fusion_cards(fusions: Sequence[Mapping[str, Any]]) -> str:
+    """Fusions as cards: what comes out, of which two, and how."""
     cards = []
     for fusion in fusions:
         pair = " + ".join(
@@ -52,27 +82,9 @@ def render_fusions(fusions: Sequence[Mapping[str, Any]], base_url: str = "") -> 
         )
         status = STATUS_NAMES.get(str(fusion["status"]), t("ideia"))
         cards.append(
-            f'<div class="card"><h2>{_escape(words(fusion, "intent"))}</h2>'
-            f"<p>{pair}</p><p>{_escape(words(fusion, 'how'))}</p>"
+            f'<div class="card"><h3>{_escape(words(fusion, "intent"))}</h3>'
+            + (f'<p>{_escape(words(fusion, "makes"))}</p>' if fusion.get("makes") else "")
+            + f'<p>{pair}</p><details class="brief"><summary>{t("Como juntar")}</summary><p>{_escape(words(fusion, "how"))}</p></details>'
             f'<p class="small muted">{_escape(t(status))}{link}</p></div>'
         )
-    listing = "".join(cards) or f'<p class="muted">{t("Nenhuma fusão proposta ainda.")}</p>'
-    body = f"""
-<section>
-<h1>{t("Fusões da comunidade")}</h1>
-<p class="lead">{t("Dois projetos abertos que, juntos, resolvem o que nenhum dos dois resolve sozinho.")}</p>
-<div class="grid-2">{listing}</div>
-</section>
-<section>
-<h2>{t("Conhece outra?")}</h2>
-<p><a class="btn" href="{CONTRIBUTING_URL}">{t("Proponha uma fusão")}</a></p>
-{hire_note()}
-</section>
-"""
-    return _layout(
-        t("Fusões da comunidade - repository.best"),
-        body,
-        description=t("Pares de projetos open source que funcionam juntos."),
-        og_url=(base_url + "/fusions") if base_url else "",
-        og_image=og_image_url(base_url),
-    )
+    return f'<div class="grid-2">{"".join(cards)}</div>' if cards else ""

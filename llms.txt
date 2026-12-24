@@ -1,6 +1,8 @@
 # repository.best
 
-Diretório de alternativas open source a produtos SaaS. O diretório responde a
+Diretório de projetos open source para usar e para fundir. Tem produtos prontos,
+que substituem um produto pago, e peças: bibliotecas, modelos, motores e SDKs
+maduros, para juntar com outros e criar algo novo. O diretório responde a
 uma busca por intenção e devolve um veredito de três modos: existe, fusão ou
 não existe. Quando o catálogo não cobre a busca, a demanda é registrada no
 Mural de Buscas sem Resposta, que é público.
@@ -26,7 +28,8 @@ data/eval/calibration.json.
 - GET /compare?a=<owner>/<repo>&b=<owner>/<repo>  dois repositórios lado a
   lado: os números de maturidade e as curvas na mesma escala.
 - GET /unanswered       o Mural de Buscas sem Resposta.
-- GET /fusions          as fusões propostas pela comunidade.
+- GET /fusions          as fusões: dois projetos que juntos viram algo novo.
+- GET /pieces           as peças, por área.
 - GET /embed            como embutir o mural em outro site.
 - GET /embed/mural      o mural sozinho, como widget (HTML autocontido).
 - GET /unanswered.xml   o RSS do mural.
@@ -41,7 +44,8 @@ data/eval/calibration.json.
 
 - GET /api/search?q=<texto>
   Devolve o veredito de três modos e os candidatos ranqueados. O corpo tem:
-  `query`, `verdict`, `threshold_used`, `primary`, `fusion`, `candidates`.
+  `query`, `verdict`, `threshold_used`, `primary`, `fusion`, `candidates`
+  e `pieces` (peças para construir a resposta: uma peça nunca é um `MATCH`).
   Quando o veredito é `GAP`, a busca é registrada no mural e a resposta traz
   `recorded` (o `id`, a `query` e as `occurrences` da entrada registrada).
 
@@ -57,7 +61,7 @@ data/eval/calibration.json.
 
 - GET /api/fusions
   Devolve as fusões propostas pela comunidade: `slug`, `intent`, `repos` (o
-  par), `how`, `status` (`idea` ou `working`) e, quando existe, `proof`.
+  par), `makes` (o que sai da união), `how`, `status` (`idea` ou `working`) e, quando existe, `proof`.
 
 ## Como contribuir (pessoa ou agente)
 

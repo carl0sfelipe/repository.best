@@ -11,11 +11,12 @@ import json
 import re
 from dataclasses import dataclass, replace
 from functools import lru_cache
+from itertools import zip_longest
 from pathlib import Path
 
 from .catalog import Catalog
 from .search import candidate_for, fold, search_intents, tokenize
-from .verdict import SearchResult
+from .verdict import Candidate, SearchResult
 
 NEEDS_PATH = Path(__file__).resolve().parents[2] / "data" / "intents.json"
 
@@ -129,16 +130,18 @@ def judge(
     parts = tuple(replace(part, repos=tuple(r for r in part.repos if r in by_name)) for part in parts)
     names = list(dict.fromkeys(name for part in parts for name in part.repos))
     does = {name: sum(name in part.repos for part in parts) for name in names}
+    whole = [name for name in names if does[name] == len(parts) and by_name[name].get("saas_replaced")]
     # Most parts first; then the order of the need, which is best first.
     names.sort(key=lambda name: -does[name])
     candidates = tuple(candidate_for(by_name[name], does[name] / len(parts)) for name in names)
 
     primary, fusion = None, None
     done = [part for part in parts if part.repos]
-    if not done or (len(done) < len(parts) and does[names[0]] == len(done)):
+    if whole:
+        verdict, primary = "MATCH", next(one for one in candidates if one.full_name == whole[0])
+    elif not done or does[names[0]] == len(done):
+        # Nothing, one part of several, or one piece that still needs a product around it.
         verdict = "GAP"
-    elif does[names[0]] == len(parts):
-        verdict, primary = "MATCH", candidates[0]
     else:
         verdict = "FUSION"
         chosen: list[str] = []
@@ -159,6 +162,9 @@ def proposed_pair(catalog: Catalog, query: str, base: SearchResult) -> SearchRes
         return base
     by_name = {str(repo.get("full_name")): repo for repo in catalog.repos}
     does = {candidate.full_name: set(candidate.matched_terms) for candidate in base.candidates}
+    if catalog.pieces.repos:
+        found = search_intents(catalog.pieces, query, 1.0, 1.0, limit=len(catalog.pieces.repos))
+        does |= {candidate.full_name: set(candidate.matched_terms) for candidate in found.candidates}
     for fusion in load_fusions():
         first, second = (does.get(name, set()) for name in fusion["repos"])
         # Each project has to bring something the other one does not.
@@ -170,14 +176,33 @@ def proposed_pair(catalog: Catalog, query: str, base: SearchResult) -> SearchRes
     return base
 
 
+# How much of a request a piece has to cover, and how many are shown.
+PIECE_SCORE, PIECES_SHOWN = 0.6, 6
+
+
+def pieces_for(catalog: Catalog, query: str, parts: tuple[Part, ...] = ()) -> tuple[Candidate, ...]:
+    """What somebody could build the answer with, the best of each part."""
+    if not catalog.pieces.repos:
+        return ()
+    asked = [text for part in parts for text in (part.github, part.en) if text] or [query]
+    lists = [[one for one in search_intents(catalog.pieces, text, 1.0, 1.0, limit=PIECES_SHOWN).candidates if one.score >= PIECE_SCORE]
+             for text in dict.fromkeys(asked)]
+    # One of each list in turn, so that the first part does not take it all.
+    turns = [one for row in zip_longest(*lists) for one in row if one is not None]
+    named = {name for part in parts for name in part.repos}
+    return tuple({one.full_name: one for one in turns if one.full_name not in named}.values())[:PIECES_SHOWN]
+
+
 def answer(
     catalog: Catalog, query: str, match_threshold: float, fusion_threshold: float, limit: int = 10
 ) -> SearchResult:
     """The answer every surface gives: the parts when the request is known,
     the lexical engine when it is not."""
-    base = search_intents(catalog, query, match_threshold, fusion_threshold, limit=len(catalog.repos))
-    parts = understand(catalog, query, match_threshold, fusion_threshold)
+    products = catalog.finished
+    base = search_intents(products, query, match_threshold, fusion_threshold, limit=len(products.repos))
+    parts = understand(products, query, match_threshold, fusion_threshold)
+    pieces = pieces_for(catalog, query, parts)
     if parts:
-        return judge(catalog, query, parts, base, limit)
+        return replace(judge(catalog, query, parts, base, limit), pieces=pieces)
     found = proposed_pair(catalog, query, base)
-    return replace(found, candidates=found.candidates[:limit])
+    return replace(found, candidates=found.candidates[:limit], pieces=pieces)

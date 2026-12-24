@@ -217,12 +217,14 @@ def save_key(form: Mapping[str, str]) -> str:
 
 def decide(store: queue.Suggestions, form: Mapping[str, str]) -> str:
     """One decision of the owner. Returns what to say about it."""
-    from .triage import _CATEGORY_RE, _line
+    from .triage import _CATEGORY_RE, _line, is_piece
 
     repo, action = form.get("repo", ""), form.get("action", "")
     if action == "approve":
         replaces, category = _line(form.get("replaces"), 60), form.get("category", "").strip().lower()
-        if len(replaces) < 2 or not _CATEGORY_RE.fullmatch(category):
+        if is_piece(category):
+            replaces = ""  # A piece replaces nothing by itself.
+        if not _CATEGORY_RE.fullmatch(category) or (len(replaces) < 2 and not is_piece(category)):
             return t("Falta dizer o produto que ele substitui e a categoria.")
         done = store.move(repo, queue.SORTED, queue.APPROVED, replaces=replaces, category=category)
         return t("{repo} foi aprovado. A coleta começa agora.", repo=repo) if done else t("Isto já foi decidido.")

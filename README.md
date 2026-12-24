@@ -1,6 +1,6 @@
 # repository.best
 
-**Search for what you need, not for a project name.** repository.best is a directory of open source alternatives to commercial software. Every search gets one of three answers:
+**Search for what you need, not for a project name.** repository.best is a directory of open source projects to use and to join: finished projects that replace commercial software, and mature pieces (libraries, models, engines, SDKs) to build new products with. Every search gets one of three answers:
 
 | Answer | What it means |
 |---|---|

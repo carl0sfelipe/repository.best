@@ -113,7 +113,7 @@ def wanted(seed: Path, contrib: Path | None) -> tuple[list[tuple[str, str, str]]
         rows.append((parts[0], parts[1], parts[2]))
     for path in sorted(contrib.glob("*.json")) if contrib else ():
         data = json.loads(path.read_text(encoding="utf-8"))
-        rows.append((data["category"], data["repo"], data["replaces"]))
+        rows.append((data["category"], data["repo"], data.get("replaces", "")))
     return rows, failures
 
 

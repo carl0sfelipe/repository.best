@@ -217,6 +217,7 @@ section { margin: 0 0 2.75rem; }
 .verdict p { margin: 0; color: var(--muted); }
 .verdict--match { border-left: 4px solid var(--ok); }
 .verdict--match .seal { background: var(--ok-soft); color: var(--ok); }
+.badge--piece { background: var(--accent-soft); color: var(--accent); }
 .verdict--fusion { border-left: 4px solid var(--warn); }
 .verdict--fusion .seal { background: var(--warn-soft); color: var(--warn); }
 .verdict--gap { border-left: 4px solid var(--accent); }
@@ -1237,9 +1238,10 @@ def _layout(
 <div class="shell">
 <a class="brand" href="/">{MARK}<span>repository.best</span></a>
 <nav class="top-nav">
+<a href="/fusions">{t("Fusões")}</a>
+<a href="/pieces">{t("Peças")}</a>
 <a href="/alternatives">{t("Alternativas")}</a>
 <a href="/compare">{t("Comparar")}</a>
-<a href="/fusions">{t("Fusões")}</a>
 <a href="/unanswered">{t("Mural")}</a>
 <a href="{GITHUB_URL}">GitHub</a>
 {switch}
@@ -1253,7 +1255,7 @@ def _layout(
 </main>
 <footer class="bottom">
 <div class="shell">
-<p>{t("repository.best — diretório de alternativas open source, com veredito de três modos.")}</p>
+<p>{t("repository.best — projetos open source para usar e para fundir, com veredito de três modos.")}</p>
 <nav aria-label="{t("Rodapé")}">
 <a href="/suggest">{t("Sugerir um projeto")}</a>
 <a href="/embed">{t("Widget para o seu site")}</a>
@@ -1329,6 +1331,8 @@ def render_home(
     products: str = "",
     category_cards: str = "",
     facts: Mapping[str, Any] | None = None,
+    fusions: str = "",
+    piece_cards: str = "",
 ) -> str:
     """The home page: the search box, what can be replaced, the categories,
     the door for agents and the wall."""
@@ -1340,8 +1344,8 @@ def render_home(
     stats = ""
     if facts:
         stats = '<p class="stats">' + t(
-            "<b>{projects}</b> projetos abertos no lugar de <b>{products}</b> produtos. Números lidos do GitHub em {date}.",
-            projects=_escape(facts["projects"]), products=_escape(facts["products"]), date=_escape(_date(facts["date"])),
+            "<b>{projects}</b> projetos prontos, no lugar de <b>{products}</b> produtos pagos, e <b>{pieces}</b> peças para construir. Números lidos do GitHub em {date}.",
+            projects=_escape(facts["projects"]), products=_escape(facts["products"]), pieces=_escape(facts["pieces"]), date=_escape(_date(facts["date"])),
         ) + "</p>"
     if not category_cards:
         category_cards = '<div class="grid">' + "".join(
@@ -1353,16 +1357,30 @@ def render_home(
 {products}
 </section>
 """ if products else ""
+    join = f"""
+<section>
+<div class="section-head"><h2>{t("Fusões para começar")}</h2><a href="/fusions">{t("Ver todas as fusões")}</a></div>
+{fusions}
+</section>
+""" if fusions else ""
+    build = f"""
+<section>
+<div class="section-head"><h2>{t("Peças para construir")}</h2><a href="/pieces">{t("Ver todas as peças")}</a></div>
+{piece_cards}
+</section>
+""" if piece_cards else ""
 
     body = f"""
 <section class="hero">
-<h1>{t("O open source que substitui o seu SaaS.")}</h1>
+<h1>{t("Junte projetos open source e crie algo novo.")}</h1>
 <p class="lead">{t("Diga o que você quer fazer. A resposta é uma de três: já existe um projeto, dois projetos juntos resolvem, ou ninguém fez ainda.")}</p>
 {_search_form()}
 <div class="examples">{examples}</div>
 {stats}
 {f'<p class="small muted">{t("Quando o catálogo não sabe responder, a IA do llms.surf lê o seu pedido, usando um provedor externo.")}</p>' if model else ""}
 </section>
+{join}
+{build}
 {replace}
 <section>
 <div class="section-head"><h2>{t("Categorias")}</h2></div>
@@ -1382,10 +1400,10 @@ def render_home(
             "query-input": "required name=search_term_string"},
     }
     return _layout(
-        t("repository.best — alternativas open source a produtos SaaS"),
+        t("repository.best — junte projetos open source e crie produtos novos"),
         body + (json_ld(data) if base_url else ""),
         description=(
-            t("Diretório de alternativas open source a produtos SaaS, com busca por intenção e veredito de três modos: existe, fusão ou não existe.")
+            t("Diretório de projetos open source para usar e para fundir: produtos prontos, peças maduras e ideias de fusão, com veredito de três modos: existe, fusão ou não existe.")
         ),
         og_url=base_url or "",
         og_image=og_image_url(base_url),
@@ -1418,6 +1436,30 @@ def deploy_link(self_hosted: bool) -> str:
             f'{t("Alugar um servidor (link de afiliado)")}</a>') if url else ""
 
 
+# How another program uses a project: the slugs of `joins` in the notes.
+JOIN_LABELS = {
+    "python": "pacote Python", "javascript": "pacote JavaScript ou TypeScript", "native": "biblioteca em C, C++, Rust ou Go",
+    "jvm": "biblioteca em Java ou Kotlin", "swift": "biblioteca em Swift ou Objective-C", "dotnet": "biblioteca em .NET",
+    "php-ruby": "biblioteca em PHP, Ruby ou Elixir", "dart": "biblioteca em Dart", "http-api": "API HTTP", "cli": "linha de comando",
+    "webhook": "webhook", "plugin": "aceita plugins", "mcp": "MCP", "embed": "componente para página", "files": "arquivos em formato aberto",
+    "weights": "modelo treinado para baixar", "database": "conexão de banco ou fila", "container": "contêiner pronto",
+}
+
+
+def _joins(repo: Mapping[str, Any]) -> str:
+    """How the project connects to others: what a fusion is made of."""
+    rows = []
+    for title, key in ((t("Recebe"), "takes"), (t("Entrega"), "gives")):
+        words = [str(word) for word in repo.get(key) or ()]
+        if words:
+            # The words are English: they are the vocabulary of the catalog.
+            rows.append(f'<dt>{title}</dt><dd lang="en">{_escape(", ".join(words))}</dd>')
+    ways = [t(JOIN_LABELS[slug]) for slug in repo.get("joins") or () if slug in JOIN_LABELS]
+    if ways:
+        rows.append(f'<dt>{t("Conecta por")}</dt><dd>{_escape(", ".join(ways))}</dd>')
+    return "".join(rows)
+
+
 def _repo_row(item: Any, summary: Mapping[str, Any] | None = None, compare: bool = True) -> str:
     """One project of a list: what it is, what it replaces, and is it alive."""
     full_name = _field(item, "full_name")
@@ -1427,6 +1469,8 @@ def _repo_row(item: Any, summary: Mapping[str, Any] | None = None, compare: bool
     replaced = _field(item, "saas_replaced")
     if replaced:
         badges.append(f'<span class="badge">{t("substitui {saas_replaced}", saas_replaced=_escape(replaced))}</span>')
+    else:
+        badges.append(f'<span class="badge badge--piece">{t("peça")}</span>')
     badges.append(f'<span class="badge">{t("{stars} estrelas", stars=_escape(_thousands(stars or 0)))}</span>')
     badges.append(f'<span class="badge">{_escape(_license_text(license_spdx))}</span>')
     if summary:
@@ -2122,6 +2166,7 @@ def render_repo(
     base_url: str = "",
     related: Sequence[Mapping[str, Any]] = (),
     product_path: str = "",
+    fusions: str = "",
 ) -> str:
     """The repository page: the ficha, the widget where it makes sense, and
     the maturity panel.
@@ -2186,7 +2231,9 @@ def render_repo(
     replaced_html = f'<a href="{_escape(product_path)}">{_escape(replaced)}</a>' if product_path else _escape(replaced)
     category = str(repo.get("category") or "")
     ficha = (
-        f'<div class="card"><dl class="meta"><dt>{t("Substitui")}</dt><dd>{replaced_html}</dd>'
+        '<div class="card"><dl class="meta">'
+        + (f'<dt>{t("Substitui")}</dt><dd>{replaced_html}</dd>' if replaced else f'<dt>{t("Tipo")}</dt><dd>{t("Peça para construir produtos")}</dd>')
+        + f'{_joins(repo)}'
         f'<dt>{t("Categoria")}</dt><dd><a href="/categories/{_escape(category)}">{_escape(category_label(category))}</a></dd>'
         f'<dt>{t("Último push")}</dt><dd><span title="{_escape(pushed_raw)}">{_escape(pushed_text)}</span></dd>'
         f'<dt>{t("Tópicos")}</dt><dd>{_escape(topics_text) if topics_text else t("sem dado")}</dd>'
@@ -2226,7 +2273,7 @@ def render_repo(
 <div class="meta" style="display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.75rem">
 {_category_badge(str(repo.get("category") or ""))}
 {_catalog_badges(repo)}
-<span class="badge">{t("substitui {saas_replaced}", saas_replaced=_escape(repo.get("saas_replaced") or ""))}</span>
+<span class="badge">{t("substitui {saas_replaced}", saas_replaced=_escape(replaced)) if replaced else t("peça")}</span>
 <span class="badge">{t("{stars_text} estrelas", stars_text=_escape(stars_text))}</span>
 <span class="badge">{_escape(license_text)}</span>
 </div>
@@ -2235,13 +2282,15 @@ def render_repo(
 
 {top}
 
+{fusions}
+
 {panel_html}
 
 {others}
 
 <section>
 <div class="note">
-{_share_links(share_url, t("{full_name} no repository.best — a alternativa open source que responde a esta busca.", full_name=full_name)) if share_url else ""}
+{_share_links(share_url, t("{full_name} no repository.best — a alternativa open source que responde a esta busca.", full_name=full_name) if replaced else t("{full_name} no repository.best — uma peça open source para construir algo novo.", full_name=full_name)) if share_url else ""}
 </div>
 </section>
 

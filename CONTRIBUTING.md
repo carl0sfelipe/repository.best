@@ -15,6 +15,7 @@ You need Python 3.9 or newer, and nothing else to install.
 
    ```bash
    python3 bin/contrib.py add-repo owner/name --category docs --replaces Notion
+   python3 bin/contrib.py add-repo owner/name --category speech-kit --piece   # a library, model, engine or SDK
    ```
 
    ```bash

@@ -27,7 +27,7 @@ from .answers import render_answer, render_search
 from .builds import builds_for
 from .sponsor_pages import register_sponsor
 from .suggest_pages import register_suggestions
-from .fusions import load_fusions, render_fusions
+from .fusions import fusion_cards, fusions_with, load_fusions, render_fusions
 from .i18n import t
 from .templates import (
     _repo_path,
@@ -194,6 +194,15 @@ def visitor_of(request: Any) -> str:
     return request.headers.get("cf-connecting-ip") or (request.client.host if request.client else "")
 
 
+HOME_FUSIONS = 6
+
+
+def _fusions_of(full_name: str) -> str:
+    """The section of a project with the fusions it is part of."""
+    cards = fusion_cards(fusions_with(full_name, load_fusions())[:HOME_FUSIONS])
+    return f'<section><h2>{t("Fusões com este projeto")}</h2>{cards}</section>' if cards else ""
+
+
 def _by_name(catalog: Any) -> dict[str, dict[str, Any]]:
     """The repositories of the catalog, by full name."""
     return {str(repo.get("full_name")): repo for repo in catalog.repos}
@@ -338,7 +347,7 @@ def register_site(app: "FastAPI") -> bool:
     def home(request: Request) -> HTMLResponse:
         """The home page: the search box, the categories, the wall preview."""
         catalog = load_catalog()
-        categories = _categories(catalog)
+        categories = _categories(catalog.finished)
         return render_page(
             request,
             lambda: render_home(
@@ -346,15 +355,24 @@ def register_site(app: "FastAPI") -> bool:
                 assistant.popular() if assistant else (), assistant is not None and assistant.ready(),
                 listings.product_cards(catalog, listings.FEATURED),
                 listings.category_cards(catalog, categories),
-                {"projects": len(catalog.repos), "products": len(listings.products(catalog)),
-                 "date": catalog.fetched_at}))
+                {"projects": len(catalog.finished.repos), "products": len(listings.products(catalog)),
+                 "pieces": len(catalog.pieces.repos), "date": catalog.fetched_at},
+                fusion_cards(load_fusions()[:HOME_FUSIONS]),
+                listings.category_cards(catalog, _categories(catalog.pieces)[:12]) if catalog.pieces.repos else ""))
 
     @app.get("/alternatives", response_class=HTMLResponse)
     def alternatives_page(request: Request) -> HTMLResponse:
         """Every product the catalog can replace."""
         catalog = load_catalog()
         return render_page(
-            request, lambda: listings.render_index(catalog, _categories(catalog), origin_of(request)))
+            request, lambda: listings.render_index(catalog, _categories(catalog.finished), origin_of(request)))
+
+    @app.get("/pieces", response_class=HTMLResponse)
+    def pieces_page(request: Request) -> HTMLResponse:
+        """What products are made of, by area."""
+        catalog = load_catalog()
+        return render_page(
+            request, lambda: listings.render_pieces(catalog, _categories(catalog.pieces), origin_of(request)))
 
     @app.get("/alternatives/{slug}", response_class=HTMLResponse)
     def product_page(request: Request, slug: str) -> HTMLResponse:
@@ -502,7 +520,8 @@ def register_site(app: "FastAPI") -> bool:
             }
         return render_page(request, lambda: render_repo(
             repo, panel, widget, origin_of(request), listings.related(load_catalog(), repo),
-            "/alternatives/" + listings.slug_of(str(repo.get("saas_replaced") or ""))))
+            "/alternatives/" + listings.slug_of(str(repo["saas_replaced"])) if repo.get("saas_replaced") else "",
+            _fusions_of(full_name)))
 
     @app.get("/compare", response_class=HTMLResponse)
     def compare_page(
@@ -681,7 +700,7 @@ def register_site(app: "FastAPI") -> bool:
     def sitemap_xml(request: Request) -> Response:
         """The pages of the directory: the fixed ones and one for each repository."""
         catalog = load_catalog()
-        paths = ["/", "/alternatives", "/compare", "/fusions", "/unanswered", "/suggest", "/embed"]
+        paths = ["/", "/fusions", "/pieces", "/alternatives", "/compare", "/unanswered", "/suggest", "/embed"]
         paths += [f"/alternatives/{slug}" for slug in listings.products(catalog)]
         paths += [f"/categories/{slug}" for slug, _ in _categories(catalog)]
         paths += [f"/repos/{repo['full_name']}" for repo in catalog.repos]

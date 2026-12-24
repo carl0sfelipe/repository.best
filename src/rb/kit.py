@@ -44,7 +44,7 @@ def _pieces(parts: Sequence[Part], repos: Mapping[str, Mapping[str, Any]]) -> li
 
 def brief(
     mode: str, query: str, parts: Sequence[Part], repos: Mapping[str, Mapping[str, Any]],
-    steps: Sequence[str] = (), done: Sequence[str] = (),
+    steps: Sequence[str] = (), done: Sequence[str] = (), pieces: Sequence[str] = (),
 ) -> str:
     """The prompt of one mode: "use", "hack" or "project"."""
     if mode == "project":
@@ -58,6 +58,9 @@ def brief(
         lines += [t("Passos sugeridos:"), *(f"{n}. {step}" for n, step in enumerate(steps, 1)), ""]
     if done:
         lines += [t("Está pronto quando:"), *(f"- {check}" for check in done), ""]
+    if pieces and mode != "use":
+        lines += [t("Peças maduras que podem ajudar. Confira se servem antes de usar:"),
+                  *(f"- {name} (https://github.com/{name})" for name in pieces), ""]
     lines.append(t("Regras:"))
     if mode == "project":
         lines += [

@@ -109,6 +109,7 @@ def _strong_text(repo: dict) -> str:
             str(repo.get("full_name") or ""),
             topics,
             str(repo.get("saas_replaced") or ""),
+            str(repo.get("job") or ""),
             str(repo.get("category") or ""),
         ]
     ).lower()
@@ -245,6 +246,7 @@ def _to_candidate(repo: dict, score: float, matched_terms: tuple[str, ...]) -> C
         summary_pt=str(repo.get("summary_pt") or ""),
         summary_en=str(repo.get("summary_en") or ""),
         post_url=str(repo.get("post_url") or ""),
+        job=str(repo.get("job") or ""),
     )
 
 

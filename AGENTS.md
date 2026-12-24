@@ -8,6 +8,7 @@ A suggestion is one JSON file. Use the tool; it needs only Python 3.9+ and no to
 
 ```bash
 python3 bin/contrib.py add-repo owner/name --category docs --replaces Notion
+python3 bin/contrib.py add-repo owner/name --category speech-kit --piece
 python3 bin/contrib.py add-fusion --intent "..." --repos owner/one owner/two --how "..."
 python3 bin/contrib.py validate --online
 ```
@@ -17,6 +18,8 @@ python3 bin/contrib.py validate --online
 ```json
 {"repo": "owner/name", "category": "docs", "replaces": "Notion"}
 ```
+
+A library, a model, an engine or an SDK is a piece: `{"repo": "owner/name", "category": "speech-kit", "kind": "piece"}`. The categories of pieces end in `-kit`.
 
 `data/contrib/fusions/<short-slug>.json`:
 

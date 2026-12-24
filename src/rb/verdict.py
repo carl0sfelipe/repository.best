@@ -27,6 +27,7 @@ class Candidate:
     summary_pt: str = ""
     summary_en: str = ""
     post_url: str = ""
+    job: str = ""
 
 
 @dataclass(frozen=True)
@@ -41,6 +42,9 @@ class SearchResult:
     threshold_used: float
     # The parts of the request (`rb.intent.Part`), when it was understood.
     parts: tuple = ()
+    # What the answer can be built with. A piece never makes a MATCH: a
+    # library that recognizes speech is not an application that does it.
+    pieces: tuple[Candidate, ...] = ()
 
 
 def _matched(candidate: Candidate) -> set[str]:

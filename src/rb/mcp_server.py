@@ -155,7 +155,7 @@ def candidate_to_dict(candidate: Any) -> dict[str, Any]:
     label = category_label(str(getattr(candidate, "category", "") or ""))
     if label and label != candidate.category:
         payload["category_label"] = label
-    for key in ("origem", "data_catalogacao", "descricao_curta", "summary_pt", "post_url"):
+    for key in ("origem", "data_catalogacao", "descricao_curta", "summary_pt", "post_url", "job"):
         value = getattr(candidate, key, "")
         if value:
             payload[key] = value
@@ -180,6 +180,7 @@ def result_to_dict(result: SearchResult) -> dict[str, Any]:
             for part in result.parts
         ],
         "candidates": [candidate_to_dict(candidate) for candidate in result.candidates],
+        "pieces": [candidate_to_dict(candidate) for candidate in result.pieces],
     }
 
 
@@ -229,7 +230,8 @@ def create_mcp_server() -> MCPServer:
 
         Returns the three-mode verdict (MATCH, FUSION or GAP), the primary
         or fused candidates, the ranked candidate list, and the parts of the
-        request with the ones that are missing. "advice", when present, was
+        request with the ones that are missing. "pieces" are libraries,
+        models and engines to build it with, not finished products. "advice", when present, was
         written by a language model: check it before acting on it.
         """
         # The model can take seconds, and this server has one event loop.

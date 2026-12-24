@@ -2,6 +2,7 @@
 
 import json
 from dataclasses import dataclass
+from functools import cached_property
 from pathlib import Path
 
 # Default location of the catalog written by bin/fetch-seed-metadata.py.
@@ -14,6 +15,16 @@ class Catalog:
 
     repos: tuple[dict, ...]
     fetched_at: str
+
+    @cached_property
+    def finished(self) -> "Catalog":
+        """The projects a person can use as they are: they replace a product."""
+        return Catalog(tuple(repo for repo in self.repos if repo.get("saas_replaced")), self.fetched_at)
+
+    @cached_property
+    def pieces(self) -> "Catalog":
+        """What products are made of: libraries, models, engines, SDKs."""
+        return Catalog(tuple(repo for repo in self.repos if not repo.get("saas_replaced")), self.fetched_at)
 
     @classmethod
     def load(cls, path: Path) -> "Catalog":

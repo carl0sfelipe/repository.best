@@ -67,7 +67,9 @@ def related(catalog: Catalog, repo: Mapping[str, Any], limit: int = 4) -> list[M
     near = [*(entry[1] if entry else ()), *in_category(catalog, str(repo.get("category") or ""))]
     names: dict[str, Mapping[str, Any]] = {str(one["full_name"]): one for one in near}
     names.pop(str(repo.get("full_name")), None)
-    return list(names.values())[:limit]
+    job = str(repo.get("job") or "")
+    # Beside a piece, the ones that do the same job come first.
+    return sorted(names.values(), key=lambda one: not (job and one.get("job") == job))[:limit]
 
 
 def _count(number: int) -> str:
@@ -119,8 +121,9 @@ def render_category(
 ) -> str:
     """The projects of one category."""
     label = category_label(slug)
-    names = list(dict.fromkeys(str(repo.get("saas_replaced") or "") for repo in repos))
-    lead = t("{count} que substituem {names}.", count=_count(len(repos)), names=", ".join(names[:5]))
+    names = list(dict.fromkeys(str(repo["saas_replaced"]) for repo in repos if repo.get("saas_replaced")))
+    lead = (t("{count} que substituem {names}.", count=_count(len(repos)), names=", ".join(names[:5])) if names
+            else t("{count} para juntar com outros e criar produtos novos.", count=_count(len(repos))))
     return _listing(
         label, lead, t("{label}: projetos open source", label=label), f"/categories/{slug}", repos, summaries, base_url)
 
@@ -148,6 +151,19 @@ def category_cards(catalog: Catalog, categories: Sequence[tuple[str, int]]) -> s
             f'<a class="card pick-card" href="/categories/{_escape(slug)}"><strong>{_escape(category_label(slug))}'
             f'&nbsp;<span class="n">{count}</span></strong><span class="small muted">{_escape(some)}</span></a>')
     return f'<div class="grid">{"".join(cards)}</div>'
+
+
+def render_pieces(catalog: Catalog, categories: Sequence[tuple[str, int]], base_url: str) -> str:
+    """The pieces, by what they are for."""
+    title = t("Peças open source para criar produtos")
+    lead = t("Bibliotecas, modelos, motores e SDKs maduros. Sozinhos não são um produto; juntos, viram um.")
+    body = (
+        f'<section><h1>{title}</h1><p class="lead">{lead}</p>{_search_form()}</section>'
+        f'<section>{category_cards(catalog, categories)}</section>'
+        f'<section><p><a class="btn" href="/fusions">{t("Ver todas as fusões")}</a></p></section>')
+    return _layout(
+        f"{title} - repository.best", body, description=lead,
+        og_url=f"{base_url}/pieces", og_image=og_image_url(base_url))
 
 
 def render_index(catalog: Catalog, categories: Sequence[tuple[str, int]], base_url: str) -> str:
