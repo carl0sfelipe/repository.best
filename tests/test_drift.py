@@ -46,3 +46,13 @@ def test_entropy_is_zero_when_steady_and_one_bit_between_two_kinds():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     assert module.entropy(["a"] * 4) == 0 and module.entropy(["a", "b"] * 2) == 1
+
+
+@pytest.mark.parametrize("query", ["quero montar meu terminal", "build my own terminal", "montar meu próprio terminal"])
+def test_a_thing_made_of_pieces_is_a_fusion_of_one_of_each(query):
+    from rb.intent import answer
+    from rb.mcp_server import load_catalog, load_thresholds
+
+    result = answer(load_catalog(), query, *load_thresholds())
+    assert result.verdict == "FUSION"
+    assert {"ghostty-org/ghostty", "starship/starship", "junegunn/fzf"} <= {one.full_name for one in result.fusion}

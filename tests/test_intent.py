@@ -63,7 +63,7 @@ def test_a_request_with_a_missing_part_says_which_one():
 def test_the_needs_only_name_projects_of_the_catalog():
     known = {repo["full_name"] for repo in load_catalog().repos}
     for need in needs():
-        assert set(need["repos"]) <= known, need["key"]
+        assert {name for one in need.get("parts") or [need] for name in one["repos"]} <= known, need["key"]
         assert need["pt"] and need["en"] and need["github"]
 
 

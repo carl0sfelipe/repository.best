@@ -101,7 +101,8 @@ def understand(
         for need in found:
             if need["key"] not in seen:
                 seen.add(need["key"])
-                parts.append(Part(need["pt"], need["en"], tuple(need["repos"]), need["github"], True))
+                parts.extend(Part(one["pt"], one["en"], tuple(one["repos"]), one["github"], True)
+                             for one in need.get("parts") or [need])
         known = known or bool(found)
         words = tokenize(clause)
         if not found and len(words) >= MIN_UNKNOWN_WORDS:
