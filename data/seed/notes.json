@@ -38076,32 +38076,6 @@
    "fullscreen"
   ]
  },
- "greensock/GSAP": {
-  "asks": [
-   "animação javascript alta performance",
-   "alternativa after effects web",
-   "biblioteca animação gsap gratuita",
-   "high performance javascript animation",
-   "after effects alternative web",
-   "free javascript animation library"
-  ],
-  "gives": [
-   "animated values",
-   "scroll-driven effects",
-   "motion paths"
-  ],
-  "joins": [
-   "javascript",
-   "plugin",
-   "embed"
-  ],
-  "takes": [
-   "animation targets",
-   "css properties",
-   "svg elements",
-   "scroll position"
-  ]
- },
  "grishka/NearDrop": {
   "asks": [
    "enviar arquivo do android para mac",

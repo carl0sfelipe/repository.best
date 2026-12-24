@@ -194,6 +194,18 @@ def validate() -> tuple[list[str], list[dict], list[dict], list[dict]]:
     return problems, repos, fusions, builds
 
 
+def read_from_github() -> set[str]:
+    """The projects of the catalog that GitHub already confirmed: public, alive and with a licence.
+
+    bin/fetch-seed-metadata.py reads all of them, 100 per request. Asking again one
+    by one takes more than the time and the quota of a CI run."""
+    path = SEED.with_name("repos.json")
+    if not path.exists():
+        return set()
+    rows = json.loads(path.read_text(encoding="utf-8"))["repos"]
+    return {row["full_name"].lower() for row in rows if not row["archived"] and row["license_spdx"]}
+
+
 def check_online(repo: str) -> str | None:
     """Ask GitHub about one repository. Returns the problem, or None."""
     headers = {"Accept": "application/vnd.github+json", "User-Agent": "repository-best-contrib"}
@@ -314,7 +326,10 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     problems, repos, fusions, builds = validate()
     if getattr(args, "online", False):
+        known = read_from_github()
         for data in repos + builds:
+            if data["repo"].lower() in known:
+                continue
             problem = check_online(data["repo"])
             if problem:
                 problems.append(f"{data['repo']} {problem}")

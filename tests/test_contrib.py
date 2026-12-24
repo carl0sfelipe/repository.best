@@ -90,3 +90,14 @@ def test_the_text_of_a_contributor_is_escaped():
     page = render_fusions([{"intent": "<img src=x>", "repos": ["a/b", "c/d"], "how": "<b>x</b>",
                             "status": "working", "proof": "javascript:alert(1)"}])
     assert "<img src=x>" not in page and "<b>x</b>" not in page and "javascript:alert" not in page
+
+
+def test_github_is_asked_only_about_what_it_did_not_confirm_yet(contrib, tmp_path, monkeypatch):
+    rows = [
+        {"full_name": "One/Alive", "archived": False, "license_spdx": "MIT"},
+        {"full_name": "two/archived", "archived": True, "license_spdx": "MIT"},
+        {"full_name": "three/no-licence", "archived": False, "license_spdx": None},
+    ]
+    monkeypatch.setattr(contrib, "SEED", tmp_path / "repos.tsv")
+    (tmp_path / "repos.json").write_text(json.dumps({"repos": rows}), encoding="utf-8")
+    assert contrib.read_from_github() == {"one/alive"}

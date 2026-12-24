@@ -1,7 +1,7 @@
 {
   "fetched_at": "2026-12-24T16:02:22+00:00",
   "source": "https://api.github.com/repos/{owner}/{repo}",
-  "count": 3015,
+  "count": 3014,
   "repos": [
     {
       "category": "observability",
@@ -29262,34 +29262,6 @@
         "hacktoberfest2021"
       ],
       "default_branch": "main"
-    },
-    {
-      "category": "video",
-      "saas_replaced": "After Effects",
-      "full_name": "greensock/GSAP",
-      "stars": 32961,
-      "forks": 2677,
-      "open_issues": 12,
-      "license_spdx": null,
-      "pushed_at": "2026-11-04T00:56:41Z",
-      "created_at": "2012-09-21T18:03:25Z",
-      "description": "GSAP (GreenSock Animation Platform): high-performance JavaScript animation for anything JavaScript can touch. 100% free, including every plugin.",
-      "html_url": "https://github.com/greensock/GSAP",
-      "archived": false,
-      "topics": [
-        "animation",
-        "canvas",
-        "gsap",
-        "javascript",
-        "javascript-library",
-        "react",
-        "scroll",
-        "scrolltrigger",
-        "spring",
-        "svg",
-        "web-animations"
-      ],
-      "default_branch": "master"
     },
     {
       "category": "files-backup",
