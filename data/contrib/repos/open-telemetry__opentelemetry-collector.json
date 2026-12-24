@@ -1,0 +1,5 @@
+{
+  "repo": "open-telemetry/opentelemetry-collector",
+  "category": "infra-kit",
+  "kind": "piece"
+}

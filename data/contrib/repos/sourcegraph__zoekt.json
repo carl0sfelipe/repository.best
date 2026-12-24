@@ -1,0 +1,5 @@
+{
+  "repo": "sourcegraph/zoekt",
+  "category": "search-kit",
+  "kind": "piece"
+}

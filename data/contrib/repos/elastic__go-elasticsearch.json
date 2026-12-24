@@ -1,0 +1,5 @@
+{
+  "repo": "elastic/go-elasticsearch",
+  "category": "search-kit",
+  "kind": "piece"
+}

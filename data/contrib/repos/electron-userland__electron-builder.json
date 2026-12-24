@@ -1,0 +1,5 @@
+{
+  "repo": "electron-userland/electron-builder",
+  "category": "dev-kit",
+  "kind": "piece"
+}

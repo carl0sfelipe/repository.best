@@ -1,0 +1,5 @@
+{
+  "repo": "redis/jedis",
+  "category": "storage-kit",
+  "kind": "piece"
+}

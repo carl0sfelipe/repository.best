@@ -1,0 +1,5 @@
+{
+  "repo": "sqlite/sqlite-wasm",
+  "category": "storage-kit",
+  "kind": "piece"
+}

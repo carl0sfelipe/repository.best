@@ -1,0 +1,5 @@
+{
+  "repo": "prometheus/node_exporter",
+  "category": "infra-kit",
+  "kind": "piece"
+}

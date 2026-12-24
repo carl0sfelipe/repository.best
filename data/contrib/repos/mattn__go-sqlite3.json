@@ -1,0 +1,5 @@
+{
+  "repo": "mattn/go-sqlite3",
+  "category": "storage-kit",
+  "kind": "piece"
+}
