@@ -26,6 +26,7 @@ from . import i18n, listings
 from .answers import render_answer, render_search
 from .builds import builds_for
 from .sponsor_pages import register_sponsor
+from .stats_pages import register_stats
 from .suggest_pages import register_suggestions
 from .fusions import fusion_cards, fusions_with, load_fusions, render_fusions
 from .i18n import t
@@ -35,6 +36,7 @@ from .templates import (
     render_embed_page,
     render_embed_widget,
     render_compare,
+    render_compare_many,
     render_error,
     render_home,
     render_repo,
@@ -341,6 +343,7 @@ def register_site(app: "FastAPI") -> bool:
         return (mine + others)[:size]
 
     register_suggestions(app, get_suggestions(), render_page, use_language, visitor_of)
+    register_stats(app, render_page, visitor_of)
     sponsored = register_sponsor(app, find, render_page, use_language)
 
     @app.get("/", response_class=HTMLResponse)
@@ -525,9 +528,10 @@ def register_site(app: "FastAPI") -> bool:
 
     @app.get("/compare", response_class=HTMLResponse)
     def compare_page(
-        request: Request, a: str | None = None, b: str | None = None
+        request: Request, a: str | None = None, b: str | None = None,
+        c: str | None = None, d: str | None = None, e: str | None = None,
     ) -> HTMLResponse:
-        """Two repositories side by side: the numbers and the curves.
+        """Two to five repositories side by side: the numbers and the curves.
 
         A candidate list says which repository answers the search. This
         page answers the question that comes after: which one of the two
@@ -545,6 +549,16 @@ def register_site(app: "FastAPI") -> bool:
                 request,
                 lambda: render_compare_start(a or "", b or "", catalog, origin_of(request)))
         store = maturity.MaturityStore()
+        # A name nobody knows is left out, and a name said twice counts once.
+        chosen = {str(repo["full_name"]): repo for repo in [first, second, *map(_find_repo, filter(None, (c, d, e)))] if repo}
+        records = {name: store.get(name) for name in chosen}
+        chosen = {name: repo for name, repo in chosen.items() if records[name] or repo in (first, second)}
+        if len(chosen) > 2 and all(records[name] for name in chosen):
+            weeks = {name: store.star_weeks(name) for name in chosen}
+            return render_page(request, lambda: render_compare_many(
+                list(chosen.values()),
+                maturity.comparison_of([(records[name], weeks[name], store.get_scorecard(name)) for name in chosen]),
+                list(weeks.values()), origin_of(request)))
         record_a = store.get(str(first.get("full_name")))
         record_b = store.get(str(second.get("full_name")))
         if record_a is None or record_b is None:

@@ -10057,6 +10057,30 @@
    "training dataset"
   ]
  },
+ "ParadevAI/Paradev": {
+  "asks": [
+   "controlar vários agentes de código",
+   "rodar claude code e codex em paralelo",
+   "usar o claude code pelo celular",
+   "manage multiple coding agents",
+   "run claude code and codex in parallel",
+   "control claude code from the phone"
+  ],
+  "gives": [
+   "agent threads",
+   "code diffs",
+   "pull requests"
+  ],
+  "joins": [
+   "cli"
+  ],
+  "summary_en": "Runs coding agents in parallel, each task with its own worktree, branch and terminal.",
+  "summary_pt": "Roda vários agentes de código em paralelo, cada tarefa com o seu worktree, branch e terminal.",
+  "takes": [
+   "task prompt",
+   "git repository"
+  ]
+ },
  "PaulWoitaschek/Voice": {
   "asks": [
    "player de audiolivro android",
@@ -34509,6 +34533,30 @@
    "binary workload",
    "simulation config",
    "disk image"
+  ]
+ },
+ "generalaction/emdash": {
+  "asks": [
+   "controlar vários agentes de código",
+   "rodar claude code e codex em paralelo",
+   "usar o claude code pelo celular",
+   "manage multiple coding agents",
+   "run claude code and codex in parallel",
+   "control claude code from the phone"
+  ],
+  "gives": [
+   "agent threads",
+   "code diffs",
+   "pull requests"
+  ],
+  "joins": [
+   "cli"
+  ],
+  "summary_en": "Desktop app that runs coding agents in parallel, in separate Git worktrees, on your machine or over SSH.",
+  "summary_pt": "App de desktop que roda agentes de código em paralelo, em worktrees separados, na sua máquina ou por SSH.",
+  "takes": [
+   "task prompt",
+   "git repository"
   ]
  },
  "generaltranslation/inlang": {
@@ -59854,6 +59902,31 @@
    "chrome profiles"
   ]
  },
+ "pingdotgg/t3code": {
+  "asks": [
+   "controlar vários agentes de código",
+   "rodar claude code e codex em paralelo",
+   "usar o claude code pelo celular",
+   "manage multiple coding agents",
+   "run claude code and codex in parallel",
+   "control claude code from the phone"
+  ],
+  "gives": [
+   "agent threads",
+   "code diffs",
+   "pull requests"
+  ],
+  "joins": [
+   "cli",
+   "mcp"
+  ],
+  "summary_en": "Controls Claude Code, Codex and other agents from one interface, on desktop, web and phone.",
+  "summary_pt": "Controla Claude Code, Codex e outros agentes em uma tela só, no computador, na web e no celular.",
+  "takes": [
+   "task prompt",
+   "git repository"
+  ]
+ },
  "pinojs/pino": {
   "asks": [
    "logger json para node",
@@ -68007,6 +68080,29 @@
    "network addresses"
   ]
  },
+ "siteboon/claudecodeui": {
+  "asks": [
+   "controlar vários agentes de código",
+   "rodar claude code e codex em paralelo",
+   "usar o claude code pelo celular",
+   "manage multiple coding agents",
+   "run claude code and codex in parallel",
+   "control claude code from the phone"
+  ],
+  "gives": [
+   "agent threads",
+   "code diffs"
+  ],
+  "joins": [
+   "cli"
+  ],
+  "summary_en": "Web and mobile interface for Claude Code, Cursor CLI and Codex.",
+  "summary_pt": "Interface web e de celular para Claude Code, Cursor CLI e Codex.",
+  "takes": [
+   "task prompt",
+   "git repository"
+  ]
+ },
  "siyuan-note/siyuan": {
   "asks": [
    "app de notas open source",
@@ -68223,6 +68319,51 @@
    "markdown slides",
    "vue components",
    "themes"
+  ]
+ },
+ "slopus/happy": {
+  "asks": [
+   "controlar vários agentes de código",
+   "rodar claude code e codex em paralelo",
+   "usar o claude code pelo celular",
+   "manage multiple coding agents",
+   "run claude code and codex in parallel",
+   "control claude code from the phone"
+  ],
+  "gives": [
+   "agent threads"
+  ],
+  "joins": [
+   "cli"
+  ],
+  "summary_en": "Uses Claude, Codex, Grok and other agents in one app, also on the phone, with end-to-end encryption.",
+  "summary_pt": "Usa Claude, Codex, Grok e outros agentes em um app só, também no celular, com criptografia de ponta a ponta.",
+  "takes": [
+   "task prompt",
+   "git repository"
+  ]
+ },
+ "smtg-ai/claude-squad": {
+  "asks": [
+   "controlar vários agentes de código",
+   "rodar claude code e codex em paralelo",
+   "usar o claude code pelo celular",
+   "manage multiple coding agents",
+   "run claude code and codex in parallel",
+   "control claude code from the phone"
+  ],
+  "gives": [
+   "agent threads",
+   "code diffs"
+  ],
+  "joins": [
+   "cli"
+  ],
+  "summary_en": "Manages several coding agents in the terminal, each in its own workspace.",
+  "summary_pt": "Gerencia vários agentes de código no terminal, cada um no seu espaço de trabalho.",
+  "takes": [
+   "task prompt",
+   "git repository"
   ]
  },
  "snakemake/snakemake": {
@@ -76943,6 +77084,29 @@
    "workflow definitions",
    "webhook events",
    "schedules"
+  ]
+ },
+ "winfunc/opcode": {
+  "asks": [
+   "controlar vários agentes de código",
+   "rodar claude code e codex em paralelo",
+   "usar o claude code pelo celular",
+   "manage multiple coding agents",
+   "run claude code and codex in parallel",
+   "control claude code from the phone"
+  ],
+  "gives": [
+   "agent sessions",
+   "usage report"
+  ],
+  "joins": [
+   "cli"
+  ],
+  "summary_en": "Desktop app for Claude Code: sessions, custom agents and usage tracking.",
+  "summary_pt": "App de desktop para o Claude Code: sessões, agentes próprios e acompanhamento de uso.",
+  "takes": [
+   "task prompt",
+   "git repository"
   ]
  },
  "winscp/winscp": {

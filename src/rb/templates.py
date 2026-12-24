@@ -23,7 +23,7 @@ import re
 from typing import TYPE_CHECKING, Any, Mapping, Sequence
 from urllib.parse import quote
 
-from . import bestmodel, charts, model_widget, numbers
+from . import bestmodel, charts, model_widget, numbers, visits
 from .numbers import number
 from .i18n import category_label, is_english, language_urls, t, visitor_language
 
@@ -44,6 +44,9 @@ STYLE = """
   --line: #e4e7ec;
   --accent: #4c6ef5;
   --series-2: #e8590c;
+  --series-3: #0b8a6a;
+  --series-4: #b5179e;
+  --series-5: #8a6d00;
   --accent-ink: #ffffff;
   --accent-soft: #eef1ff;
   --ok: #0ca678;
@@ -69,6 +72,9 @@ STYLE = """
     --line: #262c37;
     --accent: #748ffc;
     --series-2: #f0883e;
+    --series-3: #2fc79c;
+    --series-4: #f06ad8;
+    --series-5: #d9b43a;
     --accent-ink: #0d0f14;
     --accent-soft: #1c2333;
     --ok: #38d9a9;
@@ -538,9 +544,13 @@ pre {
 .tc-x [data-edge="start"] { transform: none; margin-left: -.2rem; } .tc-x [data-edge="end"] { transform: translateX(-85%); }
 path.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 path.s1 { stroke: var(--accent); } path.s2 { stroke: var(--series-2); }
+path.s3 { stroke: var(--series-3); } path.s4 { stroke: var(--series-4); } path.s5 { stroke: var(--series-5); }
 path.area { fill: var(--accent); opacity: .1; }
 .tc-dot { position: absolute; width: 10px; height: 10px; margin: 0 0 -5px -5px; border-radius: 50%; border: 2px solid var(--surface); background: var(--accent); }
 .tc-dot.s2, .tc-legend .s2 { background: var(--series-2); }
+.tc-dot.s3, .tc-legend .s3, .tc-tip i.s3 { background: var(--series-3); }
+.tc-dot.s4, .tc-legend .s4, .tc-tip i.s4 { background: var(--series-4); }
+.tc-dot.s5, .tc-legend .s5, .tc-tip i.s5 { background: var(--series-5); }
 .tc-bars { position: absolute; inset: 0; display: flex; gap: 2px; align-items: flex-end; } .tc-bars--dense { gap: 1px; }
 .tc-bars s { flex: 1 1 0; height: 100%; display: flex; align-items: flex-end; justify-content: center; text-decoration: none; }
 .tc-bars u { width: 100%; max-width: 24px; min-height: 1px; border-radius: 3px 3px 0 0; background: var(--accent); }
@@ -604,7 +614,7 @@ path.area { fill: var(--accent); opacity: .1; }
 .compare-bar .btn[disabled] { opacity: .45; cursor: not-allowed; }
 .compare-picker { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin-top: .9rem; }
 .compare-picker label { font-size: .82rem; font-weight: 600; color: var(--muted); }
-.compare-picker select, .compare-form select {
+.compare-picker input:not([type=hidden]), .compare-picker select, .compare-form select {
   font-family: inherit; font-size: .88rem; padding: .42rem .6rem;
   border: 1px solid var(--line); border-radius: var(--radius-sm);
   background: var(--surface); color: var(--ink); max-width: 100%;
@@ -624,6 +634,8 @@ path.area { fill: var(--accent); opacity: .1; }
 .compare-table th[scope="row"] { text-transform: none; letter-spacing: 0; font-size: .9rem; }
 .compare-table thead th { font-size: .82rem; text-transform: none; letter-spacing: 0; color: var(--muted); }
 .compare-table thead th + th { text-align: right; }
+.compare-many { min-width: 46rem; } .compare-many thead th { overflow-wrap: anywhere; vertical-align: bottom; }
+.compare-many th:first-child { position: sticky; left: 0; background: var(--surface); }
 .widget-section { margin-top: 2.2rem; }
 /* A parte de IA local é uma seção como outra: a pergunta é forte, mas a
    página não grita. O vermelho dizia "cuidado"; o que a seção diz é
@@ -699,7 +711,9 @@ path.area { fill: var(--accent); opacity: .1; }
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
   .pick-card { padding: .8rem .85rem; }
   .steps { gap: .6rem; }
-  .compare-table .ratio, .compare-table thead th:last-child { display: none; }
+  .compare-table .ratio, .compare-table:not(.compare-many) thead th:last-child { display: none; }
+  .compare-many { min-width: 34rem; table-layout: fixed; } .compare-many th:first-child { width: 8.2rem; }
+  .compare-many th[scope="row"] { font-size: .8rem; }
   .compare-table th, .compare-table td { padding: .6rem .55rem; overflow-wrap: anywhere; }
   dl.meta { grid-template-columns: 1fr; gap: .1rem; }
   dl.meta dt { margin-top: .5rem; }
@@ -756,16 +770,19 @@ SCRIPT = """
     var go = document.querySelector('[data-compare-go]');
     if (!go || !event.target.matches('[data-compare]')) { return; }
     var two = marked();
-    go.disabled = two.length !== 2;
+    go.disabled = two.length < 2 || two.length > 5;
     go.textContent = two.length === 2
       ? (english ? 'Compare ' : 'Comparar ') + two[0] + (english ? ' with ' : ' com ') + two[1]
+      : two.length > 5 ? (english ? 'Mark up to 5' : 'Marque até 5')
+      : two.length > 2 ? (english ? 'Compare these ' + two.length : 'Comparar estes ' + two.length)
       : (english ? 'Compare the marked ones' : 'Comparar os marcados');
   });
   document.addEventListener('click', function (event) {
     var two = marked();
-    if (event.target.closest('[data-compare-go]') && two.length === 2) {
-      window.location.href = '/compare?a=' + encodeURIComponent(two[0]) +
-        '&b=' + encodeURIComponent(two[1]);
+    if (event.target.closest('[data-compare-go]') && two.length >= 2 && two.length <= 5) {
+      window.location.href = '/compare?' + two.map(function (name, at) {
+        return 'abcde'.charAt(at) + '=' + encodeURIComponent(name);
+      }).join('&');
     }
   });
 
@@ -1205,6 +1222,8 @@ def _layout(
 ) -> str:
     """The page frame: the title, the navigation and the body."""
     switch, alternates = _language_links()
+    counting = visits.enabled()
+    counted = f'<p class="small muted">{t("Contamos as visitas sem cookies e sem guardar o seu IP.")}</p>' if counting else ""
     social = ""
     if og_url:
         social = (
@@ -1265,11 +1284,11 @@ def _layout(
 <a href="/llms.txt">llms.txt</a>
 <a href="https://llms.surf" rel="noopener">{t("Feito com a fábrica de software llms.surf")}</a>
 {hire_link(t("Contrate a implementação"))}
-</nav>
+</nav>{counted}
 </div>
 </footer>
 <div class="toast" role="status" aria-live="polite"></div>
-<script>{SCRIPT}</script>
+<script>{SCRIPT}{visits.SCRIPT if counting else ""}</script>
 </body>
 </html>
 """
@@ -2511,6 +2530,7 @@ def render_compare(
 </div>
 <div class="compare-actions">{swap}</div>
 {picker}
+{_add_to_compare([name_a, name_b])}
 </section>
 
 <section>
@@ -2545,6 +2565,90 @@ def render_compare(
             t("Comparação de maturidade entre {name_a} e {name_b}: números de desenvolvimento e curvas lado a lado.", name_a=name_a, name_b=name_b)
         ),
         og_url=(base_url.rstrip("/") + "/compare?a=" + quote(name_a, safe="") + "&b=" + quote(name_b, safe="")) if base_url else "",
+        og_image=og_image_url(base_url),
+    )
+
+
+def compare_path(names: Sequence[str]) -> str:
+    """The address of the comparison of two to five projects."""
+    return "/compare?" + "&".join(f"{key}={quote(name, safe='')}" for key, name in zip("abcde", names))
+
+
+def _add_to_compare(names: Sequence[str]) -> str:
+    """The form that puts one more project in the comparison."""
+    if len(names) >= 5:
+        return ""
+    kept = "".join(f'<input type="hidden" name="{key}" value="{_escape(name)}">' for key, name in zip("abcde", names))
+    key = "abcde"[len(names)]
+    return (
+        f'<form class="compare-picker" action="/compare" method="get">{kept}<label for="compare-more">{t("Incluir mais um")}</label>'
+        f'<input id="compare-more" name="{key}" placeholder="{t("dono/projeto")}" maxlength="140" autocapitalize="off" autocomplete="off" required>'
+        f'<button class="btn btn--ghost" type="submit">{t("Incluir")}</button></form>'
+    )
+
+
+def render_compare_many(
+    repos: Sequence[Mapping[str, Any]],
+    rows: Sequence[Mapping[str, Any]],
+    weeks: Sequence[Sequence[tuple[str, int]]],
+    base_url: str = "",
+) -> str:
+    """Three to five projects in one table, with the stars of each week.
+
+    The same numbers and the same rule of the comparison of two. There is no
+    final grade: what matters more is a decision of the reader.
+    """
+    names = [str(repo.get("full_name") or "") for repo in repos]
+    heads = "".join(
+        f'<th scope="col"><a href="{_escape(_repo_path(name))}">{_escape(name.partition("/")[2])}</a>'
+        f'<div class="small muted">{_escape(name.partition("/")[0])}</div></th>' for name in names)
+    lines = "".join(
+        f'<tr><th scope="row">{_escape(row["label"])}</th>'
+        + "".join(f'<td class="{"lead" if at in row["leaders"] else ""}">{_escape(cell)}</td>' for at, cell in enumerate(row["cells"]))
+        + "</tr>" for row in rows)
+    what = "".join(
+        f'<li><a href="{_escape(_repo_path(name))}">{_escape(name)}</a>: {_escape(_about(repo))}</li>'
+        for name, repo in zip(names, repos))
+    # The week in progress is a piece of a week, and a project is not behind before it exists.
+    curves = [list(one)[:-1] for one in weeks]
+    chart = ""
+    if all(len(one) > 1 for one in curves):
+        first = max(one[0][0] for one in curves)
+        curves = [[point for point in one if point[0] >= first] for one in curves]
+        if all(len(one) > 1 for one in curves):
+            chart = _chart_set([{
+                "id": "estrelas", "chip": t("Estrelas por semana"), "title": t("Estrelas por semana"),
+                "caption": t("As estrelas de cada semana, na mesma escala, desde que todos existem."),
+                "svg": charts.time_chart([{"name": name, "points": points} for name, points in zip(names, curves)],
+                                         label=t("Estrelas por semana")),
+            }])
+            chart = f'<section><h2>{t("Curvas lado a lado")}</h2>{chart}</section>'
+    title = t("Comparar {count} projetos", count=len(names))
+    body = f"""
+<section>
+<h1>{title}</h1>
+<p class="lead">{t("Os mesmos números dos painéis, lado a lado. Em destaque, quem lidera cada linha. Não há nota final: o que pesa mais é escolha sua.")}</p>
+<ul>{what}</ul>
+{_add_to_compare(names)}
+</section>
+<section>
+<div class="card">
+<h2>{t("Número a número")}</h2>
+<div class="table-wrap">
+<table class="compare-table compare-many">
+<thead><tr><th scope="col">{t("Métrica")}</th>{heads}</tr></thead>
+<tbody>{lines}</tbody>
+</table>
+</div>
+<p class="panel-note">{t("Um traço quer dizer que o número não existe ou não foi medido, por exemplo quando o projeto não recebe pull requests.")}</p>
+</div>
+</section>
+{chart}
+"""
+    return _layout(
+        f"{title} - repository.best", body,
+        description=t("Comparação de maturidade entre {names}.", names=", ".join(names)),
+        og_url=base_url.rstrip("/") + compare_path(names) if base_url else "",
         og_image=og_image_url(base_url),
     )
 

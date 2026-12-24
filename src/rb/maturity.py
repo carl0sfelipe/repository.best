@@ -989,6 +989,9 @@ COMPARE_ROWS: tuple[tuple[str, str, str], ...] = (
     ("governance_score", "Governança (OpenSSF)", "higher"),
 )
 
+_DECIMAL_ROWS = ("commits_per_year", "stars_per_month", "concentration_share",
+                 "backlog_days", "merge_median_hours", "governance_score")
+
 
 def _compare_values(
     maturity: Maturity,
@@ -1013,14 +1016,16 @@ def _compare_values(
         if maturity.prs_open is not None and average
         else None
     )
+    # No pull request ever, open or closed: the project does not take them.
+    takes_prs = bool(maturity.prs_open or maturity.prs_closed)
     return {
         "stars": float(maturity.stars or 0),
         "forks": float(maturity.forks or 0),
         "watchers": float(maturity.watchers or 0),
         "commits_total": float(maturity.commits_total or 0),
         "contributors_total": float(maturity.contributors_total or 0),
-        "prs_open": float(maturity.prs_open or 0),
-        "prs_closed": float(maturity.prs_closed or 0),
+        "prs_open": float(maturity.prs_open or 0) if takes_prs else None,
+        "prs_closed": float(maturity.prs_closed or 0) if takes_prs else None,
         "open_issues": float(maturity.open_issues or 0),
         "releases_12m": float(maturity.releases_12m or 0),
         "commits_per_year": (
@@ -1066,6 +1071,33 @@ def _stars_per_month(
     return 0.0
 
 
+def _compare_text(key: str, value: float | None) -> str:
+    if value is None:
+        return "—"
+    return numbers.decimal(value, 1) if key in _DECIMAL_ROWS else numbers.number(int(round(value)))
+
+
+def comparison_of(
+    several: Sequence[tuple[Maturity, Sequence[tuple[str, int]], Any]],
+) -> list[dict[str, Any]]:
+    """Several repositories, row by row, by the rule of the comparison of two.
+
+    `several` has the maturity, the weeks of stars and the scorecard of each.
+    A row leads only against somebody: with one number there is no leader.
+    """
+    values = [_compare_values(*one) for one in several]
+    rows = []
+    for key, label, direction in COMPARE_ROWS:
+        cells = [one.get(key) for one in values]
+        known = [one for one in cells if one is not None]
+        best = (min(known) if direction == "lower" else max(known)) if len(known) > 1 and len(set(known)) > 1 else None
+        rows.append({
+            "label": t(label), "cells": [_compare_text(key, one) for one in cells],
+            "leaders": {at for at, one in enumerate(cells) if best is not None and one == best},
+        })
+    return rows
+
+
 def comparison(
     first: Maturity,
     second: Maturity,
@@ -1099,14 +1131,7 @@ def comparison(
                 }
             )
             continue
-        if key in ("commits_per_year", "stars_per_month",
-                   "concentration_share", "backlog_days", "merge_median_hours",
-                   "governance_score"):
-            a_text = numbers.decimal(a, 1)
-            b_text = numbers.decimal(b, 1)
-        else:
-            a_text = numbers.number(int(round(a)))
-            b_text = numbers.number(int(round(b)))
+        a_text, b_text = _compare_text(key, a), _compare_text(key, b)
         if a and b:
             ratio = max(a, b) / min(a, b)
             ratio_text = f"{numbers.decimal(ratio, 1)}×"

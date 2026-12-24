@@ -222,7 +222,7 @@ def render_answer(
     tone, icon, title, detail = _headline(result, advice)
     understood = f'<p class="understood">{t("Entendi assim:")} {_escape(advice.understood)}</p>' if advice and advice.understood else ""
     sections = [
-        f'<section>{understood}<div class="verdict verdict--{tone}"><div class="seal">{icon}</div>'
+        f'<section>{understood}<div class="verdict verdict--{tone}" data-answer="{result.verdict.lower()}"><div class="seal">{icon}</div>'
         f"<div><h2>{_escape(title)}</h2><p>{detail}</p></div></div>"
         f"{_talk(advice) if talk else ''}</section>"
     ]
