@@ -72,7 +72,7 @@ MIN_DAYS_OF_LIFE = 90
 # people, and what only plays the content of the product itself.
 LEFT_OUT_PRODUCTS = re.compile(r"^(PlayStation|Nintendo|Xbox|PSP\b|LaunchBox|Cobalt Strike|Flipper Zero|Soulseek|QFIL|KiwiSDR|Social Links|ComiXology|Google TV|ReelShort)", re.I)
 LEFT_OUT = {"team-spotube/spotube", "grapedjuice/ytm-rs", "mzying2001/cefflashbrowser"}
-SAME_PRODUCT = {"µTorrent": "uTorrent", "Dragon Professional": "Dragon NaturallySpeaking"}
+SAME_PRODUCT = {"µTorrent": "uTorrent", "Dragon Professional": "Dragon NaturallySpeaking", "Adobe After Effects": "After Effects"}
 
 # Licences the OSI approves, plus the free ones for content and public domain.
 OPEN = {
