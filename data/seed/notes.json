@@ -23945,6 +23945,15 @@
    "document url"
   ]
  },
+ "charmbracelet/gum": {
+  "asks": [
+   "menu bonito em script de terminal",
+   "perguntas em shell script",
+   "interactive shell script prompts"
+  ],
+  "summary_en": "Adds menus, prompts, filters and spinners to shell scripts, without writing a program.",
+  "summary_pt": "Coloca menus, perguntas, filtros e barras de espera bonitos em scripts de terminal, sem programar."
+ },
  "charmbracelet/lipgloss": {
   "asks": [
    "estilizar texto no terminal",
@@ -28331,6 +28340,15 @@
    "sql database",
    "database schema"
   ]
+ },
+ "direnv/direnv": {
+  "asks": [
+   "variáveis de ambiente por pasta",
+   "carregar .env no terminal",
+   "environment variables per folder"
+  ],
+  "summary_en": "Loads and unloads environment variables as you enter and leave each folder.",
+  "summary_pt": "Carrega e descarrega variáveis de ambiente quando você entra e sai de cada pasta."
  },
  "discord/embedded-app-sdk": {
   "asks": [
@@ -39776,6 +39794,15 @@
   "summary_en": "Shows system processes, CPU and memory usage in the terminal and lets you kill or renice processes.",
   "summary_pt": "Mostra processos, uso de CPU e memória do sistema no terminal e permite encerrar ou ajustar processos."
  },
+ "httpie/cli": {
+  "asks": [
+   "testar api pelo terminal",
+   "alternativa ao curl",
+   "friendly curl for the terminal"
+  ],
+  "summary_en": "Calls APIs from the terminal with commands that are easy to read and coloured answers.",
+  "summary_pt": "Faz chamadas a APIs pelo terminal com comandos fáceis de ler e resposta colorida."
+ },
  "huggingface/accelerate": {
   "asks": [
    "treinar pytorch em várias gpus",
@@ -43273,6 +43300,15 @@
    "signing key",
    "encoded token"
   ]
+ },
+ "jqlang/jq": {
+  "asks": [
+   "filtrar json no terminal",
+   "ler json na linha de comando",
+   "parse json in shell"
+  ],
+  "summary_en": "Reads, filters and transforms JSON in the terminal.",
+  "summary_pt": "Lê, filtra e transforma JSON pelo terminal."
  },
  "jrouwe/JoltPhysics": {
   "asks": [
@@ -53301,6 +53337,15 @@
    "postgres client connections",
    "wal records"
   ]
+ },
+ "neovim/neovim": {
+  "asks": [
+   "editor de codigo no terminal",
+   "vim moderno",
+   "code editor in the terminal"
+  ],
+  "summary_en": "A text editor for the terminal, based on Vim, extended with plugins in Lua.",
+  "summary_pt": "Editor de texto para o terminal, derivado do Vim, que se estende com plugins em Lua."
  },
  "nerfstudio-project/gsplat": {
   "asks": [
@@ -72503,6 +72548,15 @@
    "virtual machine"
   ]
  },
+ "tldr-pages/tldr": {
+  "asks": [
+   "exemplos de comandos do terminal",
+   "manual simples de comandos linux",
+   "simple command examples"
+  ],
+  "summary_en": "Explains terminal commands with short, practical examples.",
+  "summary_pt": "Explica comandos de terminal com exemplos curtos e práticos."
+ },
  "tldraw/tldraw": {
   "asks": [
    "canvas infinito React SDK",
@@ -72528,6 +72582,15 @@
    "custom shapes",
    "canvas content"
   ]
+ },
+ "tmux-plugins/tpm": {
+  "asks": [
+   "instalar plugins no tmux",
+   "gerenciador de plugins tmux",
+   "tmux plugin manager"
+  ],
+  "summary_en": "Installs, updates and loads tmux plugins.",
+  "summary_pt": "Instala, atualiza e carrega plugins do tmux."
  },
  "tmux/tmux": {
   "asks": [
@@ -76780,6 +76843,15 @@
    "output format"
   ]
  },
+ "wezterm/wezterm": {
+  "asks": [
+   "terminal com abas e divisões",
+   "emulador de terminal rápido",
+   "fast terminal emulator"
+  ],
+  "summary_en": "A GPU accelerated terminal emulator with tabs, splits and configuration in Lua.",
+  "summary_pt": "Emulador de terminal acelerado pela placa de vídeo, com abas, divisões e configuração em Lua."
+ },
  "wger-project/wger": {
   "asks": [
    "app de treino self hosted",
@@ -78495,6 +78567,15 @@
    "react props"
   ]
  },
+ "zdharma-continuum/zinit": {
+  "asks": [
+   "gerenciar plugins do zsh",
+   "zsh rápido com plugins",
+   "zsh plugin manager"
+  ],
+  "summary_en": "A plugin manager for zsh that loads them without slowing the start of the terminal.",
+  "summary_pt": "Gerenciador de plugins do zsh que os carrega sem atrasar a abertura do terminal."
+ },
  "zealdocs/zeal": {
   "asks": [
    "documentação offline para programadores",
@@ -79041,6 +79122,15 @@
    "research sources",
    "citations"
   ]
+ },
+ "zsh-users/zsh-autosuggestions": {
+  "asks": [
+   "sugerir comandos no terminal",
+   "autocompletar pelo histórico zsh",
+   "command suggestions from history"
+  ],
+  "summary_en": "Suggests the command as you type in zsh, from your history.",
+  "summary_pt": "Sugere o comando enquanto você digita no zsh, com base no histórico."
  },
  "zsh-users/zsh-syntax-highlighting": {
   "asks": [

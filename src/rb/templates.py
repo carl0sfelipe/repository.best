@@ -24,6 +24,7 @@ from typing import TYPE_CHECKING, Any, Mapping, Sequence
 from urllib.parse import quote
 
 from . import bestmodel, charts, model_widget, numbers
+from .numbers import number
 from .i18n import category_label, is_english, language_urls, t, visitor_language
 
 if TYPE_CHECKING:  # pragma: no cover - imported for the type checkers only.
@@ -1345,7 +1346,7 @@ def render_home(
     if facts:
         stats = '<p class="stats">' + t(
             "<b>{projects}</b> projetos prontos, no lugar de <b>{products}</b> produtos pagos, e <b>{pieces}</b> peças para construir. Números lidos do GitHub em {date}.",
-            projects=_escape(facts["projects"]), products=_escape(facts["products"]), pieces=_escape(facts["pieces"]), date=_escape(_date(facts["date"])),
+            projects=_escape(number(facts["projects"])), products=_escape(number(facts["products"])), pieces=_escape(number(facts["pieces"])), date=_escape(_date(facts["date"])),
         ) + "</p>"
     if not category_cards:
         category_cards = '<div class="grid">' + "".join(
