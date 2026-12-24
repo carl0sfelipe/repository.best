@@ -1,0 +1,5 @@
+{
+  "repo": "apple/container",
+  "category": "infra",
+  "replaces": "Docker Desktop"
+}
