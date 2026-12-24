@@ -81,6 +81,12 @@
      "repos": ["AppFlowy-IO/AppFlowy", "outline/outline"], "github": "note taking"},
     {"key": "online-store", "pt": "vender pela internet", "en": "sell online",
      "phrases": ["loja virtual|online|internet", "site vendas|vender", "vender online|internet", "e-commerce|ecommerce", "online store|shop", "alternativ* shopify"],
-     "repos": [], "github": "ecommerce platform"}
+     "repos": [], "github": "ecommerce platform"},
+    {"key": "agent-memory", "pt": "guardar a memória e o contexto entre agentes de IA", "en": "keep memory and context across AI coding agents",
+     "phrases": ["memoria|memorias agente*|agent*|harness*|ia|claude|codex|cursor|gemini|llm*", "memory|memories agent*|harness*|ai|claude|codex|cursor|gemini|llm*",
+                 "guard*|salv*|mant*|pass*|compartilh*|transfer*|preserv*|lev*|keep*|sav*|shar*|carry*|persist* contexto|context agente*|agent*|harness*|ia|ai|claude|codex|cursor|gemini|llm*",
+                 "handoff* agente*|agent*|harness*|ia|ai|claude|codex|cursor|gemini",
+                 "continu*|retom*|resum* sessao|sessoes|session*|tarefa|task* claude|codex|cursor|gemini|agente*|agent*|harness*"],
+     "repos": ["akitaonrails/ai-memory"], "github": "memory for ai coding agents"}
   ]
 }
