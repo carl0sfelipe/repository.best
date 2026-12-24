@@ -1319,7 +1319,13 @@ def build(
     observation of a real instant.
     """
     now = snapshot_instant()
-    meta = github.repo(full_name) or {}
+    meta = github.repo(full_name)
+    if not meta or not meta.get("created_at"):
+        # GitHub answers with nothing when it refuses: that is not a zero.
+        raise LookupError(f"GitHub did not give the numbers of {full_name}")
+    # GitHub counts the weeks only when it is asked, and answers later: the
+    # first call starts the count, and the last one of this function reads it.
+    weeks = github.commit_activity(full_name)
 
     # The counts in one request, when GitHub gives them; else one by one.
     at_once = getattr(github, "overview", None)
@@ -1353,7 +1359,7 @@ def build(
         created_at=str(meta.get("created_at") or ""),
         pushed_at=str(meta.get("pushed_at") or ""),
         commits_total=commits_total,
-        commits_weeks=tuple(github.commit_activity(full_name)),
+        commits_weeks=tuple(weeks or github.commit_activity(full_name)),
         prs_open=counted("prs_open", "pulls", {"state": "open"}),
         prs_closed=counted("prs_closed", "pulls", {"state": "closed"}),
         merged_months=tuple(

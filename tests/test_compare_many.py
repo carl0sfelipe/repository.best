@@ -2,6 +2,8 @@
 
 import dataclasses
 
+import pytest
+
 from rb import maturity
 
 
@@ -28,3 +30,29 @@ def test_the_address_accepts_five_projects():
     from rb.templates import compare_path
 
     assert compare_path(["a/b", "c/d", "e/f"]) == "/compare?a=a%2Fb&b=c%2Fd&c=e%2Ff"
+
+
+class _GitHub:
+    """GitHub, as it answers when all is well."""
+
+    def __init__(self, meta, weeks):
+        self.meta, self.weeks = meta, weeks
+
+    def repo(self, name):
+        return self.meta
+
+    def commit_activity(self, name):
+        return self.weeks.pop(0)
+
+    def __getattr__(self, name):
+        return lambda *a, **k: (0, "") if name == "releases_in_window" else [] if name not in ("overview", "count") else None
+
+
+def test_a_refusal_of_github_is_not_a_project_with_zero_stars(tmp_path):
+    store = maturity.MaturityStore(tmp_path / "m.sqlite3")
+    for refusal in (None, {}, {"message": "rate limit"}):
+        with pytest.raises(LookupError):
+            maturity.build(_GitHub(refusal, [[]]), "a/b", store)
+    # The first call only starts the count of the weeks; the second reads it.
+    record = maturity.build(_GitHub({"created_at": "2026-01-01T00:00:00Z", "stargazers_count": 7}, [[], [1, 2]]), "a/b", store)
+    assert record.stars == 7 and record.commits_weeks == (1, 2)
