@@ -20,6 +20,8 @@ import html
 import json
 import os
 import re
+from functools import lru_cache
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, Mapping, Sequence
 from urllib.parse import quote
 
@@ -283,7 +285,11 @@ form + p.small, .do + p.small { margin-top: .8rem; }
 .stages .is-done::after { content: " ✓"; }
 textarea { width: 100%; padding: .7rem .8rem; margin: .4rem 0; font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 10px; }
 .linklike { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
-.do { margin: 0; padding-left: 1.2rem; display: grid; gap: .8rem; }
+.do { list-style: none; counter-reset: do; margin: 0; padding: 0; display: grid; gap: .8rem; }
+.do li { counter-increment: do; display: grid; grid-template-columns: 1.4rem minmax(0, 1fr); align-items: center; }
+.do li::before { content: counter(do) "."; color: var(--muted); font-variant-numeric: tabular-nums; }
+.do li > * { grid-column: 2; justify-self: start; }
+.do li > .brief { justify-self: stretch; }
 .brief { margin-top: .6rem; }
 .brief summary { cursor: pointer; color: var(--muted); font-size: .88rem; }
 .brief pre {
@@ -371,6 +377,7 @@ textarea { width: 100%; padding: .7rem .8rem; margin: .4rem 0; font: inherit; co
 .pick-card:hover { text-decoration: none; border-color: var(--accent); }
 .pick-card .n { color: var(--muted); font-weight: 500; font-size: .85rem; }
 .pick-card .small { overflow-wrap: anywhere; line-height: 1.45; }
+.pick-card .names { display: grid; gap: .15rem; }
 .index { list-style: none; margin: .8rem 0 0; padding: 0; columns: 4 9.5rem; column-gap: 1.2rem; }
 .index li { break-inside: avoid; padding: .22rem 0; }
 .section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: .8rem; }
@@ -378,9 +385,14 @@ textarea { width: 100%; padding: .7rem .8rem; margin: .4rem 0; font: inherit; co
 .section-head a { white-space: nowrap; font-size: .92rem; }
 .cand .about { margin: .2rem 0 0; color: var(--muted); font-size: .93rem; line-height: 1.5; overflow-wrap: anywhere; }
 .actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.1rem; }
-.agents { display: grid; gap: .9rem 1.6rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
-.agents h3 { margin-bottom: .35rem; }
-.agents pre { white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: .6rem; }
+.connects { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); margin-bottom: .8rem; }
+.connects .card { margin: 0; }
+.connect { display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; }
+.connect h3, .connect p { margin: 0; }
+.connect pre { width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; font-size: .8rem; }
+.connect .btn { margin-top: auto; }
+.pillar h3 { margin: 0 0 .35rem; } .pillar p { margin: 0; }
+.tools { margin: 0; display: grid; gap: .2rem; } .tools dd { margin: 0 0 .7rem; color: var(--muted); }
 .verdict p + p { margin-top: .45rem; }
 
 /* ── table (the model widget) ───────────────────────────────────────────── */
@@ -614,14 +626,15 @@ path.area { fill: var(--accent); opacity: .1; }
 .compare-bar .btn[disabled] { opacity: .45; cursor: not-allowed; }
 .compare-picker { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin-top: .9rem; }
 .compare-picker label { font-size: .82rem; font-weight: 600; color: var(--muted); }
-.compare-picker input:not([type=hidden]), .compare-picker select, .compare-form select {
+.compare-picker input:not([type=hidden]), .compare-form input {
   font-family: inherit; font-size: .88rem; padding: .42rem .6rem;
   border: 1px solid var(--line); border-radius: var(--radius-sm);
   background: var(--surface); color: var(--ink); max-width: 100%;
 }
 .compare-form { display: grid; gap: .55rem; justify-items: start; max-width: 34rem; margin-top: 1.2rem; }
 .compare-form label { font-size: .82rem; font-weight: 600; color: var(--muted); }
-.compare-form select { width: 100%; }
+.compare-form input { width: 100%; padding: .65rem .7rem; }
+.compare-picker input:not([type=hidden]) { width: 18rem; }
 .compare-head { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); margin-top: 1.4rem; }
 .compare-head .compare-card { margin-top: 0; }
 .compare-card h3 { margin: 0 0 .35rem; font-size: 1rem; word-break: break-word; }
@@ -704,6 +717,7 @@ path.area { fill: var(--accent); opacity: .1; }
   nav.top-nav { margin: 0 -.4rem; flex-wrap: nowrap; overflow-x: auto; gap: 0; scrollbar-width: none; }
   nav.top-nav { justify-content: space-between; }
   nav.top-nav a { white-space: nowrap; font-size: .8rem; padding-left: .3rem; padding-right: .3rem; }
+  nav.top-nav a.wide { display: none; }
   .search input { padding: .7rem .6rem; text-overflow: ellipsis; }
   .search .btn { padding-left: .85rem; padding-right: .85rem; }
   .demand { flex-wrap: wrap; gap: .5rem .8rem; }
@@ -734,6 +748,26 @@ SCRIPT = """
     window.clearTimeout(el._t);
     el._t = window.setTimeout(function () { el.classList.remove('show'); }, 1800);
   }
+  // The names of the projects, for the fields of the comparison.
+  var typing;
+  document.addEventListener('input', function (event) {
+    var field = event.target;
+    if (!field.matches('[data-names]') || field.value.trim().length < 2) { return; }
+    clearTimeout(typing);
+    typing = setTimeout(function () {
+      var said = field.value;
+      fetch('/api/repos?limit=12&q=' + encodeURIComponent(said.trim())).then(function (reply) {
+        return reply.ok ? reply.json() : [];
+      }).then(function (found) {
+        if (field.value !== said) { return; }
+        field.list.replaceChildren.apply(field.list, found.map(function (one) {
+          var option = document.createElement('option');
+          option.value = one.full_name;
+          return option;
+        }));
+      }).catch(function () {});
+    }, 150);
+  });
   document.addEventListener('click', function (event) {
     var button = event.target.closest('[data-copy]');
     if (!button) { return; }
@@ -1258,12 +1292,13 @@ def _layout(
 <div class="shell">
 <a class="brand" href="/">{MARK}<span>repository.best</span></a>
 <nav class="top-nav">
+<a href="/agents">{t("Agentes")}</a>
 <a href="/fusions">{t("Fusões")}</a>
 <a href="/pieces">{t("Peças")}</a>
 <a href="/alternatives">{t("Alternativas")}</a>
 <a href="/compare">{t("Comparar")}</a>
 <a href="/unanswered">{t("Mural")}</a>
-<a href="{GITHUB_URL}">GitHub</a>
+<a class="wide" href="{GITHUB_URL}">GitHub</a>
 {switch}
 </nav>
 </div>
@@ -1275,11 +1310,13 @@ def _layout(
 </main>
 <footer class="bottom">
 <div class="shell">
-<p>{t("repository.best — projetos open source para usar e para fundir, com veredito de três modos.")}</p>
+<p>{t("repository.best: projetos open source para usar e para fundir, com veredito de três modos.")}</p>
 <nav aria-label="{t("Rodapé")}">
 <a href="/suggest">{t("Sugerir um projeto")}</a>
 <a href="/embed">{t("Widget para o seu site")}</a>
 <a href="/unanswered.xml">{t("RSS do mural")}</a>
+<a href="/agents">{t("Para agentes de código")}</a>
+<a href="{GITHUB_URL}">GitHub</a>
 <a href="/docs">API</a>
 <a href="/llms.txt">llms.txt</a>
 <a href="https://llms.surf" rel="noopener">{t("Feito com a fábrica de software llms.surf")}</a>
@@ -1324,24 +1361,6 @@ def _wall_items(entries: Sequence[Mapping[str, Any]]) -> str:
     return '<ul class="plain" style="list-style:none;padding:0;margin:0">' + "".join(items) + "</ul>"
 
 
-def _agents_section(base_url: str) -> str:
-    """The directory for a coding agent: one command, or plain addresses."""
-    command = f"claude mcp add --transport http repository-best {base_url}/mcp"
-    ask = t("Antes de escrever esta parte do zero, procure no repository.best um projeto aberto que já faça isso.")
-    return f"""
-<section>
-<h2>{t("Use de dentro do seu agente de código")}</h2>
-<p class="lead">{t("Antes de escrever do zero, o agente pergunta se já existe. Sem conta e sem chave.")}</p>
-<div class="card agents">
-<div><h3>{t("Ligar no Claude Code")}</h3><pre><code>{_escape(command)}</code></pre>
-<button class="btn btn--ghost btn--sm" type="button" data-copy="{_escape(command)}" data-toast="{t("Comando copiado")}">{t("Copiar o comando")}</button></div>
-<div><h3>{t("Depois, peça")}</h3><pre><code>{_escape(ask)}</code></pre>
-<p class="small muted" style="margin:0">{t("Outro agente? O endereço MCP é o mesmo. Há também a")} <a href="/docs">API</a> {t("e o")} <a href="/llms.txt">llms.txt</a>.</p></div>
-</div>
-</section>
-"""
-
-
 def render_home(
     categories: Sequence[tuple[str, int]],
     wall_preview: Sequence[Mapping[str, Any]],
@@ -1356,6 +1375,8 @@ def render_home(
 ) -> str:
     """The home page: the search box, what can be replaced, the categories,
     the door for agents and the wall."""
+    from .agents import home_section
+
     # What people really ask takes the place of our own examples.
     examples = "".join(
         f'<a href="/search?q={quote(query, safe="")}">{_escape(query)}</a>'
@@ -1392,13 +1413,14 @@ def render_home(
 
     body = f"""
 <section class="hero">
-<h1>{t("Junte projetos open source e crie algo novo.")}</h1>
-<p class="lead">{t("Diga o que você quer fazer. A resposta é uma de três: já existe um projeto, dois projetos juntos resolvem, ou ninguém fez ainda.")}</p>
+<h1>{t("O raio-X dos projetos open source para o seu agente consultar antes de escolher.")}</h1>
+<p class="lead">{t("Seu agente só conhece o que leu até o corte do treino. Aqui ele confere, com números do GitHub, quem mantém o projeto, quanto a fila espera e o que ganhou força nas últimas semanas. E você pode buscar, comparar e compartilhar.")}</p>
 {_search_form()}
 <div class="examples">{examples}</div>
 {stats}
 {f'<p class="small muted">{t("Quando o catálogo não sabe responder, a IA do llms.surf lê o seu pedido, usando um provedor externo.")}</p>' if model else ""}
 </section>
+{home_section(base_url) if base_url else ""}
 {join}
 {build}
 {replace}
@@ -1406,7 +1428,6 @@ def render_home(
 <div class="section-head"><h2>{t("Categorias")}</h2></div>
 {category_cards}
 </section>
-{_agents_section(base_url) if base_url else ""}
 <section>
 <div class="section-head"><h2>{t("Pedidos que ninguém atendeu ainda")}</h2><a href="/unanswered">{t("Ver o mural inteiro")}</a></div>
 <p class="lead">{t("Quando o catálogo não tem resposta, o pedido vai para um mural público. É uma lista do que falta construir.")}</p>
@@ -1420,10 +1441,10 @@ def render_home(
             "query-input": "required name=search_term_string"},
     }
     return _layout(
-        t("repository.best — junte projetos open source e crie produtos novos"),
+        t("repository.best: o raio-X de projetos open source para agentes de código"),
         body + (json_ld(data) if base_url else ""),
         description=(
-            t("Diretório de projetos open source para usar e para fundir: produtos prontos, peças maduras e ideias de fusão, com veredito de três modos: existe, fusão ou não existe.")
+            t("Saúde, ritmo e licença de projetos open source, medidos no GitHub, para o seu agente de código consultar por MCP antes de escolher. E uma página limpa para você comparar.")
         ),
         og_url=base_url or "",
         og_image=og_image_url(base_url),
@@ -1466,14 +1487,23 @@ JOIN_LABELS = {
 }
 
 
+@lru_cache(maxsize=1)
+def _terms() -> dict[str, str]:
+    """The words of takes and gives in Portuguese, from bin/translate-terms.py."""
+    path = Path(__file__).resolve().parents[2] / "data" / "i18n" / "terms-pt.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+
+
 def _joins(repo: Mapping[str, Any]) -> str:
     """How the project connects to others: what a fusion is made of."""
     rows = []
     for title, key in ((t("Recebe"), "takes"), (t("Entrega"), "gives")):
         words = [str(word) for word in repo.get(key) or ()]
         if words:
-            # The words are English: they are the vocabulary of the catalog.
-            rows.append(f'<dt>{title}</dt><dd lang="en">{_escape(", ".join(words))}</dd>')
+            # The vocabulary of the catalog is English. A word without a
+            # translation stays as it is.
+            shown = words if is_english() else [_terms().get(word, word) for word in words]
+            rows.append(f'<dt>{title}</dt><dd>{_escape(", ".join(shown))}</dd>')
     ways = [t(JOIN_LABELS[slug]) for slug in repo.get("joins") or () if slug in JOIN_LABELS]
     if ways:
         rows.append(f'<dt>{t("Conecta por")}</dt><dd>{_escape(", ".join(ways))}</dd>')
@@ -1528,7 +1558,7 @@ def _community_list(files: Sequence[Mapping[str, Any]]) -> str:
         present = bool(item.get("present"))
         items.append(
             f'<li class="{"yes" if present else "no"}">'
-            f'<span class="mark">{"✓" if present else "—"}</span>'
+            f'<span class="mark">{"✓" if present else "✕"}</span>'
             f'<span class="what">{_escape(item.get("label"))}</span></li>'
         )
     return f'<ul class="checklist">{"".join(items)}</ul>'
@@ -1623,7 +1653,7 @@ def _stars_tile(panel: Mapping[str, Any]) -> str:
     if len(points) < 2:
         body = (
             '<p class="muted small">'
-            f'{t("Estrelas agora: {stars}.", stars=_thousands(points[-1].get("stars") if points else 0))}</p>'
+            f'{t("Estrelas agora: {stars}.", stars=_thousands(panel.get("stars") or 0))}</p>'
         )
         return _tile("estrelas", title, "", body, note, wide=True)
     if not curve.get("measured"):
@@ -1900,7 +1930,7 @@ def _source_link(source: object) -> str:
     The source declares where each number came from as a path on its own
     site. That path becomes a link. When the source declared no place, the
     page says so, and when it declared something this module cannot turn
-    into an address, the text is shown as it came — the widget does not
+    into an address, the text is shown as it came, the widget does not
     invent a destination.
     """
     text = str(source or "").strip()
@@ -1944,7 +1974,7 @@ def _measure_cta(widget: Mapping[str, Any]) -> str:
         f'{t("O pool ainda não mediu esta máquina.")}</p><p class="measure-cta-body">'
         f'{t("A ausência de número aqui não é um veredito: é uma lacuna. A resposta existe, e a forma de ela aparecer é medindo.")}'
         f'</p><ul class="measure-cta-doors"><li><strong>{t("Meça e publique.")}</strong> '
-        f'{t("O probe do bestmodel detecta a máquina, roda o modelo e assina o que mediu — o número que entra no pool é o número que ele leu.")}'
+        f'{t("O probe do bestmodel detecta a máquina, roda o modelo e assina o que mediu: o número que entra no pool é o número que ele leu.")}'
         ' '
         + command
         + f' <a href="{_escape(bestmodel.CLI_URL)}'
@@ -2214,11 +2244,8 @@ def render_repo(
     pushed_raw = str(repo.get("pushed_at") or "")
     pushed_text = _date(pushed_raw)
     if panel:
-        # The panel carries the collection of today; the catalog carries
-        # the one of the seed. The freshest number wins, and it is the
-        # one the page shows.
-        if panel.get("stars") is not None:
-            stars_text = _thousands(panel.get("stars"))
+        # The stars are the ones of the catalog, which keeps the newest
+        # reading: every page shows the same number.
         if panel.get("pushed_at"):
             pushed_raw = str(panel.get("pushed_at"))
             pushed_text = str(panel.get("pushed_label") or _date(pushed_raw))
@@ -2310,7 +2337,7 @@ def render_repo(
 
 <section>
 <div class="note">
-{_share_links(share_url, t("{full_name} no repository.best — a alternativa open source que responde a esta busca.", full_name=full_name) if replaced else t("{full_name} no repository.best — uma peça open source para construir algo novo.", full_name=full_name)) if share_url else ""}
+{_share_links(share_url, t("{full_name} no repository.best: a alternativa open source que responde a esta busca.", full_name=full_name) if replaced else t("{full_name} no repository.best: uma peça open source para construir algo novo.", full_name=full_name)) if share_url else ""}
 </div>
 </section>
 
@@ -2335,58 +2362,56 @@ def render_repo(
     )
 
 
-def _compare_picker(name_a: str, name_b: str = "", catalog: Sequence[str] = ()) -> str:
-    """The form that chooses the second repository of a comparison."""
-    options = []
-    for full_name in catalog:
-        if full_name == name_a:
-            continue
-        selected = " selected" if full_name == name_b else ""
-        options.append(
-            f'<option value="{_escape(full_name)}"{selected}>'
-            f"{_escape(full_name)}</option>"
-        )
+def _name_input(field: str, label: str, value: str = "") -> str:
+    """A field that finds a project by its letters. The script of the page asks
+    /api/repos and fills the list; without it, the name typed is enough."""
     return (
-        '<form class="compare-picker" action="/compare" method="get"><input type="hidden" name="a" value="'
-        f'{_escape(name_a)}"><label for="compare-b">{t("Comparar com")}'
-        '</label><select id="compare-b" name="b"><option value="">'
-        f'{t("escolha um repositório…")}</option>{"".join(options)}'
-        f'</select><button class="btn" type="submit">{t("Comparar")}</button></form>'
+        f'<label for="compare-{field}">{label}</label><input id="compare-{field}" name="{field}" value="{_escape(value)}" '
+        f'list="names-{field}" data-names placeholder="{t("dono/projeto")}" maxlength="140" autocapitalize="off" '
+        f'autocomplete="off" spellcheck="false" required><datalist id="names-{field}"></datalist>'
     )
+
+
+def _compare_picker(name_a: str, name_b: str = "") -> str:
+    """The form that chooses the second repository of a comparison."""
+    return (
+        f'<form class="compare-picker" action="/compare" method="get"><input type="hidden" name="a" value="{_escape(name_a)}">'
+        f'{_name_input("b", t("Comparar com"), name_b)}'
+        f'<button class="btn" type="submit">{t("Comparar")}</button></form>'
+    )
+
+
+def _license_cells(repos: Sequence[Mapping[str, Any]]) -> str:
+    """The license of each project: it is not a number, so nobody leads."""
+    return f'<tr><th scope="row">{t("Licença")}</th>' + "".join(
+        f'<td>{_escape(_license_text(repo.get("license_spdx")))}</td>' for repo in repos)
 
 
 def render_compare_start(
     name_a: str = "",
     name_b: str = "",
-    catalog: Sequence[str] = (),
+    unknown: Sequence[str] = (),
     base_url: str = "",
 ) -> str:
     """The page that asks which two repositories to compare.
 
     It is also what the address /compare shows: a comparison without two
-    repositories is a question, not an error.
+    repositories is a question, not an error. `unknown` are the names that
+    were asked for and the catalog does not have.
     """
-    options = []
-    for full_name in catalog:
-        options.append(f'<option value="{_escape(full_name)}">{_escape(full_name)}</option>')
-    options_html = "".join(options)
+    warning = "".join(
+        f'<p class="note" role="alert">{t("O catálogo não tem {name}.", name=_escape(name))} <a href="/suggest">{t("Sugerir um projeto")}</a></p>'
+        for name in unknown)
     body = f"""
 <section>
 <h1>{t("Comparar dois repositórios")}</h1>
 <p class="lead">
-{t("Escolha dois repositórios do catálogo. A comparação põe lado a lado os mesmos números do painel de maturidade — e as curvas, na mesma escala.")}
+{t("Escolha dois repositórios do catálogo. A comparação põe lado a lado os mesmos números do painel de maturidade, e as curvas, na mesma escala.")}
 </p>
+{warning}
 <form class="card compare-form" action="/compare" method="get">
-<label for="compare-a">{t("Primeiro repositório")}</label>
-<select id="compare-a" name="a">
-<option value="">{t("escolha…")}</option>
-{options_html}
-</select>
-<label for="compare-b">{t("Segundo repositório")}</label>
-<select id="compare-b" name="b">
-<option value="">{t("escolha…")}</option>
-{options_html}
-</select>
+{_name_input("a", t("Primeiro repositório"), name_a)}
+{_name_input("b", t("Segundo repositório"), name_b)}
 <button class="btn" type="submit">{t("Comparar")}</button>
 </form>
 </section>
@@ -2408,7 +2433,6 @@ def render_compare(
     panel_a: Mapping[str, Any],
     panel_b: Mapping[str, Any],
     base_url: str = "",
-    catalog: Sequence[str] = (),
 ) -> str:
     """Two repositories side by side: the numbers and the curves.
 
@@ -2429,7 +2453,7 @@ def render_compare(
             '</p><div class="meta" style="display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.6rem">'
             f'{_category_badge(str(repo.get("category") or ""), only_labeled=True)}'
             f'{_catalog_badges(repo)}<span class="badge">'
-            f'{t("{stars} estrelas", stars=_thousands(panel.get("stars") or 0))}'
+            f'{t("{stars} estrelas", stars=_thousands(repo.get("stars") or 0))}'
             f'</span><span class="state-pill" data-state="{_escape(state.get("label"))}">'
             f'{_escape(t(str(state.get("label") or "")))}</span></div></div>'
         )
@@ -2517,12 +2541,12 @@ def render_compare(
         f'{_escape("/compare?a=" + quote(name_b, safe="") + "&b=" + quote(name_a, safe=""))}">'
         f'{t("Trocar de lugar")}</a>'
     )
-    picker = _compare_picker(name_a, name_b, catalog)
+    picker = _compare_picker(name_a, name_b)
     body = f"""
 <section>
 <h1>{t("Comparar dois repositórios")}</h1>
 <p class="lead">
-{t("Os mesmos números dos painéis, lado a lado. A coluna em destaque é a que lidera cada linha — e, nas linhas de tempo, a que é melhor: uma fila curta e um merge rápido valem mais do que um número grande.")}
+{t("Os mesmos números dos painéis, lado a lado. A coluna em destaque é a que lidera cada linha, e, nas linhas de tempo, a que é melhor: uma fila curta e um merge rápido valem mais do que um número grande.")}
 </p>
 <div class="compare-head">
 {head_card(repo_a, panel_a)}
@@ -2544,7 +2568,7 @@ def render_compare(
 <th scope="col">{_escape(name_b)}</th>
 <th scope="col">{t("Diferença")}</th>
 </tr></thead>
-<tbody>{"".join(table_rows)}</tbody>
+<tbody>{_license_cells([repo_a, repo_b])}<td class="ratio"></td></tr>{"".join(table_rows)}</tbody>
 </table>
 </div>
 <p class="panel-note">
@@ -2581,8 +2605,7 @@ def _add_to_compare(names: Sequence[str]) -> str:
     kept = "".join(f'<input type="hidden" name="{key}" value="{_escape(name)}">' for key, name in zip("abcde", names))
     key = "abcde"[len(names)]
     return (
-        f'<form class="compare-picker" action="/compare" method="get">{kept}<label for="compare-more">{t("Incluir mais um")}</label>'
-        f'<input id="compare-more" name="{key}" placeholder="{t("dono/projeto")}" maxlength="140" autocapitalize="off" autocomplete="off" required>'
+        f'<form class="compare-picker" action="/compare" method="get">{kept}{_name_input(key, t("Incluir mais um"))}'
         f'<button class="btn btn--ghost" type="submit">{t("Incluir")}</button></form>'
     )
 
@@ -2637,10 +2660,10 @@ def render_compare_many(
 <div class="table-wrap">
 <table class="compare-table compare-many">
 <thead><tr><th scope="col">{t("Métrica")}</th>{heads}</tr></thead>
-<tbody>{lines}</tbody>
+<tbody>{_license_cells(repos)}</tr>{lines}</tbody>
 </table>
 </div>
-<p class="panel-note">{t("Um traço quer dizer que o número não existe ou não foi medido, por exemplo quando o projeto não recebe pull requests.")}</p>
+<p class="panel-note">{t("n/d quer dizer que o número não existe ou não foi medido, por exemplo quando o projeto não recebe pull requests.")}</p>
 </div>
 </section>
 {chart}
@@ -2707,7 +2730,7 @@ def render_wall(
 <p style="margin:0 0 .75rem">
 {t("O mural é público e cresce com o uso. Três caminhos para levar a demanda para mais gente:")}
 </p>
-{_share_links(base_url + "/unanswered", t("repository.best — o Mural de Buscas sem Resposta")) if base_url else ""}
+{_share_links(base_url + "/unanswered", t("repository.best: o Mural de Buscas sem Resposta")) if base_url else ""}
 <p style="margin:.85rem 0 0" class="small">
 <a href="/embed">{t("Embutir o mural no seu site")}</a> ·
 <a href="/unanswered.xml">{t("Assinar o RSS")}</a>
@@ -2731,14 +2754,15 @@ def render_embed_page(base_url: str = "") -> str:
     origin = base_url.rstrip("/")
     snippet = (
         f'<iframe src="{origin}'
-        '/embed/mural" width="100%" height="320" style="border:0;border-radius:14px" title="'
+        '/embed/mural?lang='
+        f'{"en" if is_english() else "pt"}" width="100%" height="320" style="border:0;border-radius:14px" title="'
         f'{t("Mural de buscas sem resposta")}"></iframe>'
     )
     body = f"""
 <section>
 <h1>{t("Widget do mural")}</h1>
 <p class="lead">
-{t("Um iframe e nada mais. Quem embute o mural traz gente para o diretório, e o mural mostra a demanda que essa pessoa não achou — o começo do ciclo.")}
+{t("Um iframe e nada mais. Quem embute o mural traz gente para o diretório, e o mural mostra a demanda que essa pessoa não achou. É o começo do ciclo.")}
 </p>
 <div class="grid-2">
 <div class="card">
@@ -2755,7 +2779,7 @@ def render_embed_page(base_url: str = "") -> str:
 <div class="card">
 <h3>{t("Como ele se paga")}</h3>
 <p class="muted small" style="margin:.35rem 0 0">
-{t("Cada visitante do widget vê a demanda mais pedida. Ao clicar, ele chega na busca — que, se o catálogo não cobrir, registra uma demanda nova. O mural cresce, a demanda mais repetida sobe, e o diretório ganha o que falta.")}
+{t("Cada visitante do widget vê a demanda mais pedida. Ao clicar, ele chega na busca, que, se o catálogo não cobrir, registra uma demanda nova. O mural cresce, a demanda mais repetida sobe, e o diretório ganha o que falta.")}
 </p>
 </div>
 </div>

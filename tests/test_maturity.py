@@ -163,7 +163,7 @@ def test_what_was_not_measured_never_wins_the_comparison():
     rows = {row["label"]: row for row in comparison(measured, unknown, (), (), None, None)}
 
     for label in ("Governança (OpenSSF)", "Concentração do maior contribuidor", "Fila de PRs, em dias"):
-        assert rows[label]["b"] == "—"
+        assert rows[label]["b"] == "n/d"
         assert rows[label]["leader"] == ""
 
 

@@ -202,7 +202,7 @@ def time_chart(
         if running and index == count - 1:
             note = t("em andamento")
         cells = [
-            "—" if points.get(stamp) is None else unit(float(points[stamp]))
+            numbers.missing() if points.get(stamp) is None else unit(float(points[stamp]))
             for points in by_series
         ]
         x = (index + 0.5) / count * 100 if kind == "bar" else left_of(days[index])

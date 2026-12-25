@@ -22,7 +22,7 @@ def test_each_row_has_its_leader_and_a_closed_door_leads_nothing():
     rows = {row["label"]: row for row in maturity.comparison_of([(one, (), None) for one in several])}
     assert rows["Estrelas"]["cells"] == ["5", "9", "9"] and rows["Estrelas"]["leaders"] == {1, 2}
     # Fewer open pull requests is better, but not when the project takes none.
-    assert rows["PRs abertos"]["cells"][0] == "—" and rows["PRs abertos"]["leaders"] == {2}
+    assert rows["PRs abertos"]["cells"][0] == "n/d" and rows["PRs abertos"]["leaders"] == {2}
     assert rows["Forks"]["leaders"] == set()
 
 

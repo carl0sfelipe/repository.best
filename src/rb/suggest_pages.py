@@ -277,7 +277,7 @@ def register_suggestions(app: Any, store: queue.Suggestions, render_page: Callab
             raise HTTPException(status_code=404)
         return valid(key, request.cookies.get(COOKIE, ""))
 
-    @app.get("/suggest", response_class=HTMLResponse)
+    @app.get("/suggest", response_class=HTMLResponse, include_in_schema=False)
     def suggest_page(request: Request) -> Any:
         """The form for anybody who knows a project."""
         return render_page(request, render_suggest)

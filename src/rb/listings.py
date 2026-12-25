@@ -26,10 +26,10 @@ def slug_of(product: str) -> str:
     return "-".join(_TOKEN_RE.findall(fold(product)))
 
 
-def _short(repo: Mapping[str, Any]) -> str:
-    """The name people know: nextcloud/server is Nextcloud, not "server"."""
-    owner, _, name = str(repo["full_name"]).partition("/")
-    return owner if name in ("core", "server") else name
+def _some(repos: Sequence[Mapping[str, Any]]) -> str:
+    """The first projects of a card, one on each line, with the owner: "android"
+    or "server" alone says nothing."""
+    return '<span class="names small muted">' + "".join(f'<span>{_escape(repo["full_name"])}</span>' for repo in repos[:3]) + "</span>"
 
 
 def _by_stars(repos: Sequence[Mapping[str, Any]]) -> list[Mapping[str, Any]]:
@@ -135,10 +135,9 @@ def product_cards(catalog: Catalog, names: Sequence[str]) -> str:
     for slug in map(slug_of, names):
         if slug in every:
             name, repos = every[slug]
-            some = ", ".join(_short(repo) for repo in repos[:3])
             cards.append(
                 f'<a class="card pick-card" href="/alternatives/{slug}"><strong>{_escape(name)}</strong>'
-                f'<span class="small muted">{_escape(some)}</span></a>')
+                f'{_some(repos)}</a>')
     return f'<div class="grid">{"".join(cards)}</div>'
 
 
@@ -146,10 +145,9 @@ def category_cards(catalog: Catalog, categories: Sequence[tuple[str, int]]) -> s
     """The categories as cards, with the best known projects of each."""
     cards = []
     for slug, count in categories:
-        some = ", ".join(_short(repo) for repo in in_category(catalog, slug)[:3])
         cards.append(
             f'<a class="card pick-card" href="/categories/{_escape(slug)}"><strong>{_escape(category_label(slug))}'
-            f'&nbsp;<span class="n">{count}</span></strong><span class="small muted">{_escape(some)}</span></a>')
+            f'&nbsp;<span class="n">{count}</span></strong>{_some(in_category(catalog, slug))}</a>')
     return f'<div class="grid">{"".join(cards)}</div>'
 
 

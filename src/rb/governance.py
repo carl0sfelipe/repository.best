@@ -12,8 +12,8 @@ needing a key of their own:
   fuzzing, and so on. Each answer is a number from 0 to 10, and `-1`
   means the check could not run, which is not the same as a zero.
 - **The community profile of the GitHub** (`/community/profile`): the
-  files a project has — README, contributing guide, code of conduct,
-  licence, issue and pull request templates — and the percentage of
+  files a project has, README, contributing guide, code of conduct,
+  licence, issue and pull request templates, and the percentage of
   health the GitHub gives them.
 - **The rulesets of the repository** (`/rulesets`): the rules the
   project set on itself to protect the default branch.

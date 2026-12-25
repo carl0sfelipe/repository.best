@@ -13,6 +13,7 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from mcp.server.transport_security import TransportSecuritySettings
 
 from .fusions import load_fusions
+from .xray import names_like
 from .mcp_server import (
     close_wall,
     create_mcp_server,
@@ -66,8 +67,8 @@ def create_app() -> FastAPI:
             enable_dns_rebinding_protection=True,
             allowed_hosts=[f"{host}:*" for host in MCP_ALLOWED_HOSTS]
             + list(MCP_ALLOWED_HOSTS),
-            allowed_origins=[f"http://{host}:*" for host in MCP_ALLOWED_HOSTS]
-            + [f"http://{host}" for host in MCP_ALLOWED_HOSTS],
+            allowed_origins=[f"{scheme}://{host}{port}" for host in MCP_ALLOWED_HOSTS
+                             for scheme in ("http", "https") for port in ("", ":*")],
         ),
     )
 
@@ -113,6 +114,14 @@ def create_app() -> FastAPI:
                 "occurrences": entry.occurrences,
             }
         return result
+
+    @app.get("/api/repos")
+    def repository_names(
+        q: str = Query(..., min_length=1, max_length=140), limit: int = Query(10, ge=1, le=50),
+    ) -> list[dict[str, Any]]:
+        """The projects whose name has these letters, the most starred first."""
+        return [{"full_name": repo["full_name"], "stars": repo["stars"], "license_spdx": repo.get("license_spdx")}
+                for repo in names_like(load_catalog(), q, limit)]
 
     @app.get("/api/repos/{owner}/{name}")
     def repository_detail(owner: str, name: str) -> dict[str, Any]:

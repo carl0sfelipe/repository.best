@@ -12,7 +12,7 @@ about what the repository does, not a computation.
 
 The curated entry also says which intents make sense there, so the
 reader can ask the question about images or about vision instead of
-about chat — but only where that question has an answer.
+about chat, but only where that question has an answer.
 """
 
 from __future__ import annotations

@@ -140,7 +140,7 @@ EN: dict[str, str] = {
     "Conecta por": "Connects through",
     "Tipo": "Type",
     "Peça para construir produtos": "Piece to build products with",
-    "{full_name} no repository.best — uma peça open source para construir algo novo.": "{full_name} on repository.best — an open source piece to build something new.",
+    "{full_name} no repository.best: uma peça open source para construir algo novo.": "{full_name} on repository.best: an open source piece to build something new.",
     "Peças": "Pieces",
     "<b>{projects}</b> projetos prontos, no lugar de <b>{products}</b> produtos pagos, e <b>{pieces}</b> peças para construir. Números lidos do GitHub em {date}.": "<b>{projects}</b> finished projects, in place of <b>{products}</b> paid products, and <b>{pieces}</b> pieces to build with. Numbers read from GitHub on {date}.",
     "Junte projetos open source e crie algo novo.": "Join open source projects and make something new.",
@@ -148,9 +148,9 @@ EN: dict[str, str] = {
     "Ver todas as fusões": "See all the fusions",
     "Peças para construir": "Pieces to build with",
     "Ver todas as peças": "See all the pieces",
-    "repository.best — junte projetos open source e crie produtos novos": "repository.best — join open source projects and create new products",
+    "repository.best: junte projetos open source e crie produtos novos": "repository.best: join open source projects and create new products",
     "Diretório de projetos open source para usar e para fundir: produtos prontos, peças maduras e ideias de fusão, com veredito de três modos: existe, fusão ou não existe.": "Directory of open source projects to use and to join: finished products, mature pieces and fusion ideas, with a three-mode verdict: it exists, fusion or it does not exist.",
-    "repository.best — projetos open source para usar e para fundir, com veredito de três modos.": "repository.best — open source projects to use and to join, with a three-mode verdict.",
+    "repository.best: projetos open source para usar e para fundir, com veredito de três modos.": "repository.best: open source projects to use and to join, with a three-mode verdict.",
     "{count} para juntar com outros e criar produtos novos.": "{count} to join with others and create new products.",
     "Peças open source para criar produtos": "Open source pieces to create products with",
     "Bibliotecas, modelos, motores e SDKs maduros. Sozinhos não são um produto; juntos, viram um.": "Mature libraries, models, engines and SDKs. Alone they are not a product; together, they become one.",
@@ -325,6 +325,39 @@ EN: dict[str, str] = {
     "Casa inteligente": "Smart home",
     "Acesso remoto": "Remote access",
     "Integração de dados": "Data integration",
+    # --- the door for agents ------------------------------------------------
+    "O raio-X dos projetos open source para o seu agente consultar antes de escolher.": "The x-ray of open source projects for your agent to check before it chooses.",
+    "Seu agente só conhece o que leu até o corte do treino. Aqui ele confere, com números do GitHub, quem mantém o projeto, quanto a fila espera e o que ganhou força nas últimas semanas. E você pode buscar, comparar e compartilhar.": "Your agent only knows what it read before its training cutoff. Here it checks, with numbers from GitHub, who maintains a project, how long the queue waits and what gained traction in the last weeks. And you can search, compare and share.",
+    "repository.best: o raio-X de projetos open source para agentes de código": "repository.best: the x-ray of open source projects for coding agents",
+    "Saúde, ritmo e licença de projetos open source, medidos no GitHub, para o seu agente de código consultar por MCP antes de escolher. E uma página limpa para você comparar.": "Health, pace and license of open source projects, measured on GitHub, for your coding agent to check over MCP before it chooses. And a clean page for you to compare.",
+    "Agentes": "Agents",
+    "Para agentes de código": "For coding agents",
+    "Ligue no seu agente": "Connect your agent",
+    "Ver as ferramentas": "See the tools",
+    "No terminal": "In the terminal",
+    "Em ~/.cursor/mcp.json, ou no JSON de outro cliente MCP": "In ~/.cursor/mcp.json, or in the JSON of another MCP client",
+    "Copiar para {name}": "Copy for {name}",
+    "Sem conta e sem chave. Para ler sem MCP:": "No account and no key. To read without MCP:",
+    "API com documentação": "API with documentation",
+    "Dados depois do corte do treino": "Data from after the training cutoff",
+    "Estrelas e commits das últimas semanas, lidos do GitHub. Cada raio-X diz o dia em que foi medido.": "Stars and commits of the last weeks, read from GitHub. Every x-ray says the day it was measured.",
+    "Raio-X de engenharia": "Engineering x-ray",
+    "Ritmo de commits, fila de pull requests, tempo até o merge e quanto o projeto depende de uma pessoa só.": "Commit pace, pull request queue, time to merge and how much the project depends on one person.",
+    "Quando nenhum projeto resolve sozinho, o catálogo mostra as peças para combinar.": "When no project does it alone, the catalog shows the pieces to combine.",
+    "Seu agente escolhe projetos pelo que leu até o corte do treino. Aqui ele confere se o projeto ainda anda, se responde a quem contribui e se depende de uma pessoa só.": "Your agent picks projects from what it read before its training cutoff. Here it checks whether a project still moves, answers its contributors and depends on one person.",
+    "Codex pelo config.toml": "Codex through config.toml",
+    "As ferramentas": "The tools",
+    "Peça assim": "Ask like this",
+    "Número que não foi medido vem como null, nunca como zero. Não há nota final: quem escolhe é o seu agente, com você.": "A number that was not measured comes as null, never as zero. There is no final grade: your agent chooses, with you.",
+    "Acha projetos por intenção, por produto pago ou por nome. Responde MATCH, FUSION ou GAP.": "Finds projects by intent, by paid product or by name. Answers MATCH, FUSION or GAP.",
+    "O raio-X completo de um projeto: ritmo, fila, tempo até o merge, concentração e licença.": "The whole x-ray of one project: pace, queue, time to merge, concentration and license.",
+    "Dois ou três projetos lado a lado, quem lidera cada número e o link da página.": "Two or three projects side by side, who leads each number and the link of the page.",
+    "Receitas para juntar projetos quando um só não resolve.": "Recipes to join projects when one is not enough.",
+    "O que as pessoas procuraram e ainda não existe aqui.": "What people searched for and is not here yet.",
+    "Põe um projeto na fila de revisão do catálogo.": "Puts a project in the review queue of the catalog.",
+    "Preciso de uma alternativa ao Notion para o meu servidor. Consulte o repository.best, compare as duas melhores e diga qual você escolheria e por quê.": "I need a Notion alternative for my own server. Check repository.best, compare the best two and say which one you would choose and why.",
+    "Veja no repository.best a saúde dos projetos de que este código depende e avise quais estão parando.": "Check on repository.best the health of the projects this code depends on, and tell me which ones are slowing down.",
+    "n/d": "n/a",
     # --- the visits, for the owner, and the comparison of many -------------
     "A resposta pode estar errada. Confira.": "The answer may be wrong. Check it.",
     "Acharam algo": "Found something",
@@ -365,7 +398,7 @@ EN: dict[str, str] = {
     "Páginas": "Pages",
     "Respondemos e ninguém abriu": "We answered, and nobody opened it",
     "Tempo por visita": "Time per visit",
-    "Um traço quer dizer que o número não existe ou não foi medido, por exemplo quando o projeto não recebe pull requests.": "A dash means that the number does not exist or was not measured, for example when a project takes no pull requests.",
+    "n/d quer dizer que o número não existe ou não foi medido, por exemplo quando o projeto não recebe pull requests.": "n/a means that the number does not exist or was not measured, for example when a project takes no pull requests.",
     "Visitas": "Visits",
     "abriram": "opened",
     "abriu a página: {what}": "opened the page: {what}",
@@ -457,8 +490,8 @@ EN: dict[str, str] = {
     "Mural": "Wall",
     "Widget": "Widget",
     "llms.txt": "llms.txt",
-    "repository.best — diretório de alternativas open source, com veredito de três modos.":
-        "repository.best — a directory of open source alternatives, with a three-mode verdict.",
+    "repository.best: diretório de alternativas open source, com veredito de três modos.":
+        "repository.best: a directory of open source alternatives, with a three-mode verdict.",
     "RSS do mural": "Wall RSS",
     "Widget para o seu site": "Widget for your site",
     "Buscar": "Search",
@@ -582,12 +615,12 @@ EN: dict[str, str] = {
     "E-mail": "Email",
     "Link copiado": "Link copied",
     "Fusões": "Fusions",
-    "repository.best — o Mural de Buscas sem Resposta":
-        "repository.best — the Wall of Unanswered Searches",
+    "repository.best: o Mural de Buscas sem Resposta":
+        "repository.best: the Wall of Unanswered Searches",
     "O diretório responde por": "The directory answers by",
     "intenção": "intent",
-    ", não por nome de produto: você diz o que quer fazer, e ele diz se já existe uma alternativa open source, se existem duas que juntas dão conta, ou se não existe — e nesse caso registra a demanda.":
-        ", not by product name: you say what you want to do, and it tells you whether an open source alternative already exists, whether two of them together do the job, or whether there is none yet — and in that case it records the demand.",
+    ", não por nome de produto: você diz o que quer fazer, e ele diz se já existe uma alternativa open source, se existem duas que juntas dão conta, ou se não existe, e nesse caso registra a demanda.":
+        ", not by product name: you say what you want to do, and it tells you whether an open source alternative already exists, whether two of them together do the job, or whether there is none yet, and in that case it records the demand.",
     "A demanda que não tem resposta não morre na busca: ela vira página pública, e é isso que traz gente de volta.":
         "A search without an answer does not end there: it becomes a public page, and that is what brings people back.",
     "Uma busca por intenção, em português ou inglês, com o veredito de três modos.":
@@ -596,12 +629,12 @@ EN: dict[str, str] = {
         "If the catalog does not cover it, the search goes on the Wall of Unanswered Searches, with a date and a count.",
     "Você compartilha, embute o mural no seu site ou assina o RSS. A demanda viaja.":
         "You share it, embed the wall on your site or subscribe to the RSS. The demand travels.",
-    "Com a demanda na frente, a alternativa que falta passa a ter dono — e entra no catálogo.":
-        "With the demand in plain sight, the missing alternative finds an owner — and joins the catalog.",
-    "As buscas que o catálogo não cobriu. Cada linha é uma demanda registrada — e a forma mais rápida de criar um produto novo.":
-        "The searches the catalog did not cover. Each line is a recorded demand — and the fastest way to find a new product to build.",
-    "repository.best — alternativas open source a produtos SaaS":
-        "repository.best — open source alternatives to SaaS products",
+    "Com a demanda na frente, a alternativa que falta passa a ter dono, e entra no catálogo.":
+        "With the demand in plain sight, the missing alternative finds an owner, and joins the catalog.",
+    "As buscas que o catálogo não cobriu. Cada linha é uma demanda registrada, e a forma mais rápida de criar um produto novo.":
+        "The searches the catalog did not cover. Each line is a recorded demand, and the fastest way to find a new product to build.",
+    "repository.best: alternativas open source a produtos SaaS":
+        "repository.best: open source alternatives to SaaS products",
     "Diretório de alternativas open source a produtos SaaS, com busca por intenção e veredito de três modos: existe, fusão ou não existe.":
         "A directory of open source alternatives to SaaS products. Search by intent and get one of three answers: it exists, two projects together do it, or nothing does yet.",
     "ex.: alternativa ao Datadog para logs": "e.g. alternative to Datadog for logs",
@@ -624,15 +657,13 @@ EN: dict[str, str] = {
     "juntos cobrem.": "cover it together.",
     "O catálogo não cobre essa busca. A demanda foi registrada no mural, e a lacuna está aberta para quem quiser construir a alternativa que falta.":
         "The catalog does not cover this search. The demand was recorded on the wall, and the gap is open to anyone who wants to build the missing alternative.",
-    "Procurei “{query}” no repository.best e o catálogo open source não cobre essa busca — a demanda está aberta.":
-        "I searched for “{query}” on repository.best and the open source catalog does not cover it — the demand is open.",
-    "No repository.best: “{query}” — {lower}.": "On repository.best: “{query}” — {lower}.",
+    "Procurei “{query}” no repository.best e o catálogo open source não cobre essa busca. A demanda está aberta.":
+        "I searched for “{query}” on repository.best and the open source catalog does not cover it. The demand is open.",
+    "No repository.best: “{query}”: {lower}.": "On repository.best: “{query}”: {lower}.",
     "Esta lacuna pode virar produto": "This gap could become a product",
     "A demanda que você acabou de registrar é pública.":
         "The demand you just recorded is public.",
     "Compartilhe com quem pode construir": "Share it with someone who can build it",
-    "— quem vê a demanda, monta a alternativa. O mural é ordenado por repetição: quanto mais gente procura, mais visível fica.":
-        "— whoever sees the demand can build the alternative. The wall is sorted by repetition: the more people search, the more visible it gets.",
     "Ver o mural completo": "See the full wall",
     "Embutir o mural no seu site": "Embed the wall on your site",
     "Captura de tela": "Screen capture",
@@ -884,8 +915,8 @@ EN: dict[str, str] = {
         "See if you can help before creating another one.",
     "Assinar por RSS": "Subscribe by RSS",
     "Leve esta busca com você": "Take this search with you",
-    "O veredito é público e o link é o mesmo para qualquer pessoa. Compartilhar a busca traz mais gente para o catálogo — e mais buscas.":
-        "The verdict is public and the link is the same for everyone. Sharing the search brings more people to the catalog — and more searches.",
+    "O veredito é público e o link é o mesmo para qualquer pessoa. Compartilhar a busca traz mais gente para o catálogo, e mais buscas.":
+        "The verdict is public and the link is the same for everyone. Sharing the search brings more people to the catalog, and more searches.",
     "buscar de novo: {query}": "search again: {query}",
     "Limiar usado: {threshold}.": "Threshold used: {threshold}.",
     "Busca: {query} - repository.best": "Search: {query} - repository.best",
@@ -902,7 +933,6 @@ EN: dict[str, str] = {
     "{value} PRs mesclados em {month}": "{value} PRs merged in {month}",
     "Tempo mediano até o merge, por mês": "Median time to merge, by month",
     "mediana de {label} em {month}": "median of {label} in {month}",
-    "— medida numa amostra de {sample} PRs": "— measured on a sample of {sample} PRs",
     "medida numa amostra de {sample_size} PRs":
         "measured on a sample of {sample_size} PRs",
     "Comparação de duas séries": "Comparison of two series",
@@ -918,7 +948,7 @@ EN: dict[str, str] = {
     "Verificações do OpenSSF Scorecard": "OpenSSF Scorecard checks",
     "{name}: o OpenSSF não conseguiu avaliar esta verificação":
         "{name}: OpenSSF could not evaluate this check",
-    "{name}: {value} de 10 — {reason}": "{name}: {value} out of 10 — {reason}",
+    "{name}: {value} de 10. {reason}": "{name}: {value} out of 10. {reason}",
     "0 = a prática não existe · 10 = a prática existe e é verificada":
         "0 = the practice is absent · 10 = the practice is in place and verified",
     "Curva de estrelas do repositório": "Star curve of the repository",
@@ -976,8 +1006,8 @@ EN: dict[str, str] = {
     "A ausência de número aqui não é um veredito: é uma lacuna. A resposta existe, e a forma de ela aparecer é medindo.":
         "No number here is not a verdict: it is a gap. The answer exists, and measuring is how it shows up.",
     "Meça e publique.": "Measure and publish.",
-    "O probe do bestmodel detecta a máquina, roda o modelo e assina o que mediu — o número que entra no pool é o número que ele leu.":
-        "The bestmodel probe detects the machine, runs the model and signs what it measured — the number that joins the pool is the number it read.",
+    "O probe do bestmodel detecta a máquina, roda o modelo e assina o que mediu: o número que entra no pool é o número que ele leu.":
+        "The bestmodel probe detects the machine, runs the model and signs what it measured: the number that joins the pool is the number it read.",
     "Ou publique um número que você viu.": "Or publish a number you saw.",
     "A página de captura guarda a origem, e a comunidade pesa o que foi declarado.":
         "The capture page keeps the source, and the community weighs what was declared.",
@@ -996,13 +1026,13 @@ EN: dict[str, str] = {
     "Fonte: API pública do bestmodel, contrato": "Source: public bestmodel API, contract",
     ". Todo número abaixo vem da resposta da fonte, com o nível de confiança que ela declarou.":
         ". Every number below comes from the source's answer, with the confidence level it declared.",
-    "{full_name} no repository.best — a alternativa open source que responde a esta busca.":
-        "{full_name} on repository.best — the open source alternative that answers this search.",
+    "{full_name} no repository.best: a alternativa open source que responde a esta busca.":
+        "{full_name} on repository.best: the open source alternative that answers this search.",
     "substitui {saas_replaced}": "replaces {saas_replaced}",
     "Comparar com": "Compare with",
     "escolha um repositório…": "choose a repository…",
-    "Escolha dois repositórios do catálogo. A comparação põe lado a lado os mesmos números do painel de maturidade — e as curvas, na mesma escala.":
-        "Choose two repositories from the catalog. The comparison puts the numbers of the maturity panel side by side — and the curves, on the same scale.",
+    "Escolha dois repositórios do catálogo. A comparação põe lado a lado os mesmos números do painel de maturidade, e as curvas, na mesma escala.":
+        "Choose two repositories from the catalog. The comparison puts the numbers of the maturity panel side by side, and the curves, on the same scale.",
     "Primeiro repositório": "First repository",
     "escolha…": "choose…",
     "Segundo repositório": "Second repository",
@@ -1020,8 +1050,8 @@ EN: dict[str, str] = {
     "As estrelas de cada semana nos dois projetos, na mesma escala. A fonte é a API de histórico de estrelas do GitHub, a mesma que o star-history.com lê.":
         "The stars of each week in the two projects, on the same scale. The source is the GitHub star history API, the same one star-history.com reads.",
     "Trocar de lugar": "Swap sides",
-    "Os mesmos números dos painéis, lado a lado. A coluna em destaque é a que lidera cada linha — e, nas linhas de tempo, a que é melhor: uma fila curta e um merge rápido valem mais do que um número grande.":
-        "The same numbers as the panels, side by side. The highlighted column leads each row — and in the rows about time, the better one: a short queue and a fast merge are worth more than a big number.",
+    "Os mesmos números dos painéis, lado a lado. A coluna em destaque é a que lidera cada linha, e, nas linhas de tempo, a que é melhor: uma fila curta e um merge rápido valem mais do que um número grande.":
+        "The same numbers as the panels, side by side. The highlighted column leads each row, and in the rows about time, the better one: a short queue and a fast merge are worth more than a big number.",
     "Número a número": "Number by number",
     "Métrica": "Metric",
     "Diferença": "Difference",
@@ -1037,8 +1067,8 @@ EN: dict[str, str] = {
     "primeira vez {first_seen} · última vez {last_seen}":
         "first seen {first_seen} · last seen {last_seen}",
     "{occurrences}× pedido": "searched {occurrences}×",
-    "O que o catálogo ainda não cobre. A demanda mais repetida fica no topo: é ela que diz o que o diretório ainda não tem — e o que dá para construir.":
-        "What the catalog does not cover yet. The most repeated demand is at the top: it says what the directory is missing — and what could be built.",
+    "O que o catálogo ainda não cobre. A demanda mais repetida fica no topo: é ela que diz o que o diretório ainda não tem, e o que dá para construir.":
+        "What the catalog does not cover yet. The most repeated demand is at the top: it says what the directory is missing, and what could be built.",
     "Espalhe o mural": "Spread the wall",
     "O mural é público e cresce com o uso. Três caminhos para levar a demanda para mais gente:":
         "The wall is public and grows with use. Three ways to bring the demand to more people:",
@@ -1047,8 +1077,8 @@ EN: dict[str, str] = {
     "As buscas que o catálogo do repository.best não cobre: cada uma é uma demanda registrada, aberta para quem quiser construir a alternativa open source que falta.":
         "The searches the repository.best catalog does not cover: each one is a recorded demand, open to anyone who wants to build the missing open source alternative.",
     "Widget do mural": "Wall widget",
-    "Um iframe e nada mais. Quem embute o mural traz gente para o diretório, e o mural mostra a demanda que essa pessoa não achou — o começo do ciclo.":
-        "One iframe and nothing else. Embedding the wall brings people to the directory, and the wall shows what others searched for and did not find — the start of the loop.",
+    "Um iframe e nada mais. Quem embute o mural traz gente para o diretório, e o mural mostra a demanda que essa pessoa não achou. É o começo do ciclo.":
+        "One iframe and nothing else. Embedding the wall brings people to the directory, and the wall shows what others searched for and did not find. It is the start of the loop.",
     "O código": "The code",
     "Copiar": "Copy",
     "Código copiado": "Code copied",
@@ -1056,8 +1086,8 @@ EN: dict[str, str] = {
     "A altura é livre: ajuste pelo atributo":
         "The height is up to you: set it with the attribute",
     "Como ele se paga": "Why it is worth it",
-    "Cada visitante do widget vê a demanda mais pedida. Ao clicar, ele chega na busca — que, se o catálogo não cobrir, registra uma demanda nova. O mural cresce, a demanda mais repetida sobe, e o diretório ganha o que falta.":
-        "Every visitor of the widget sees the most wanted searches. A click opens the search — and if the catalog does not cover it, a new demand is recorded. The wall grows, the most repeated demand rises, and the directory learns what is missing.",
+    "Cada visitante do widget vê a demanda mais pedida. Ao clicar, ele chega na busca, que, se o catálogo não cobrir, registra uma demanda nova. O mural cresce, a demanda mais repetida sobe, e o diretório ganha o que falta.":
+        "Every visitor of the widget sees the most wanted searches. A click opens the search, and if the catalog does not cover it, a new demand is recorded. The wall grows, the most repeated demand rises, and the directory learns what is missing.",
     "Prévia real": "Live preview",
     "O widget é servido pelo próprio diretório. O que está abaixo é ele rodando, sem mockup.":
         "The widget is served by the directory itself. What you see below is it running, not a mockup.",
@@ -1086,30 +1116,30 @@ EN: dict[str, str] = {
     "{m} releases em 12 meses.": "{m} releases in 12 months.",
     "atividade recente.": "recent activity.",
     "Estrelas por mês": "Stars per month",
-    "média dos últimos {window} meses fechados — a API do GitHub conta as estrelas semana a semana":
-        "average of the last {window} full months — the GitHub API counts stars week by week",
+    "média dos últimos {window} meses fechados. A API do GitHub conta as estrelas semana a semana":
+        "average of the last {window} full months. The GitHub API counts stars week by week",
     "média desde a criação, em {age_days} meses":
         "average since creation, over {age_days} months",
     "stargazers_count ÷ idade": "stargazers_count ÷ age",
     "Commits nas últimas 4 semanas": "Commits in the last 4 weeks",
     "as 4 semanas anteriores: {previous}": "the 4 weeks before: {previous}",
-    "em {last_month} — o mês anterior: {before_count}":
-        "in {last_month} — the month before: {before_count}",
+    "em {last_month}. No mês anterior: {before_count}":
+        "in {last_month}. The month before: {before_count}",
     "Semanas com commit": "Weeks with commits",
     "{active} de {weeks}": "{active} of {weeks}",
     "nas últimas 52 semanas": "in the last 52 weeks",
     "dos commits são de {top_contributor}": "of the commits are by {top_contributor}",
-    "— projeto com pouca gente no leme": "— few people at the helm",
-    "— o trabalho está distribuído": "— the work is spread out",
+    "(projeto com pouca gente no leme)": "(few people at the helm)",
+    "(o trabalho está distribuído)": "(the work is spread out)",
     "mediana dos PRs mesclados de cada mês fechado":
         "median of the PRs merged in each full month",
     "mês houve": "month there were",
     "meses houve": "months there were",
-    "— em {sampled} {houve} mais de {search_page} PRs mesclados, e a mediana foi medida numa amostra de {search_page2}":
-        "— in {sampled} {houve} more than {search_page} merged PRs, and the median was measured on a sample of {search_page2}",
+    "(em {sampled} {houve} mais de {search_page} PRs mesclados, e a mediana foi medida numa amostra de {search_page2})":
+        "(in {sampled} {houve} more than {search_page} merged PRs, and the median was measured on a sample of {search_page2})",
     "Commits por ano": "Commits per year",
-    "média desde a criação — compara projetos de idades diferentes":
-        "average since creation — compares projects of different ages",
+    "média desde a criação, para comparar projetos de idades diferentes":
+        "average since creation, to compare projects of different ages",
     "commits ÷ idade": "commits ÷ age",
     "Releases em 12 meses": "Releases in 12 months",
     "último release: {last_release_at}": "last release: {last_release_at}",
@@ -1118,8 +1148,8 @@ EN: dict[str, str] = {
     "o ritmo é o mesmo": "the pace is the same",
     "o ritmo subiu": "the pace went up",
     "o ritmo caiu": "the pace went down",
-    "Nas últimas {trend_weeks} semanas foram {recent} commits; nas {trend_weeks2} anteriores, {previous} — {movement}.":
-        "The last {trend_weeks} weeks had {recent} commits; the {trend_weeks2} before had {previous} — {movement}.",
+    "Nas últimas {trend_weeks} semanas foram {recent} commits; nas {trend_weeks2} anteriores, {previous}: {movement}.":
+        "The last {trend_weeks} weeks had {recent} commits; the {trend_weeks2} before had {previous}: {movement}.",
     "Em {label} foram mesclados {count} pull requests; em {label2}, {count2}.":
         "{count} pull requests were merged in {label}; {count2} in {label2}.",
     "A mediana dos meses fechados foi de {middle}; o mais rápido foi {fastest} ({fastest2}) e o mais lento, {slowest} ({slowest2}).":
@@ -1145,8 +1175,8 @@ EN: dict[str, str] = {
     "a atenção é a mesma": "the attention is the same",
     "a atenção subiu": "the attention went up",
     "a atenção caiu": "the attention went down",
-    "Nas últimas {trend_weeks} semanas o projeto ganhou {recent} estrelas; nas {trend_weeks2} anteriores, {previous} — {movement}.":
-        "In the last {trend_weeks} weeks the project gained {recent} stars; in the {trend_weeks2} before, {previous} — {movement}.",
+    "Nas últimas {trend_weeks} semanas o projeto ganhou {recent} estrelas; nas {trend_weeks2} anteriores, {previous}: {movement}.":
+        "In the last {trend_weeks} weeks the project gained {recent} stars; in the {trend_weeks2} before, {previous}: {movement}.",
     "{total} estrelas desde {label}, acumuladas semana a semana pela API do GitHub.":
         "{total} stars since {label}, added up week by week from the GitHub API.",
     "As estrelas de cada semana, como a API do GitHub as conta (a mesma fonte que o star-history.com lê).":
@@ -1269,8 +1299,8 @@ EN: dict[str, str] = {
     "na varredura do OpenSSF de {date}": "in the OpenSSF scan of {date}",
     "Último push em {date} e": "Last push on {date} and",
     "Commits nas últimas 4 semanas completas": "Commits in the last 4 full weeks",
-    "Nas últimas {trend_weeks} semanas completas foram {recent} commits; nas {trend_weeks2} anteriores, {previous} — {movement}.": "The last {trend_weeks} full weeks had {recent} commits; the {trend_weeks2} before had {previous} — {movement}.",
-    "Nas últimas {trend_weeks} semanas completas o projeto ganhou {recent} estrelas; nas {trend_weeks2} anteriores, {previous} — {movement}.": "In the last {trend_weeks} full weeks the project gained {recent} stars; in the {trend_weeks2} before, {previous} — {movement}.",
+    "Nas últimas {trend_weeks} semanas completas foram {recent} commits; nas {trend_weeks2} anteriores, {previous}: {movement}.": "The last {trend_weeks} full weeks had {recent} commits; the {trend_weeks2} before had {previous}: {movement}.",
+    "Nas últimas {trend_weeks} semanas completas o projeto ganhou {recent} estrelas; nas {trend_weeks2} anteriores, {previous}: {movement}.": "In the last {trend_weeks} full weeks the project gained {recent} stars; in the {trend_weeks2} before, {previous}: {movement}.",
     "o ritmo é quase o mesmo": "the pace is about the same",
     "a atenção é quase a mesma": "the attention is about the same",
     # --- categories added with the bookmark catalog -----------------------

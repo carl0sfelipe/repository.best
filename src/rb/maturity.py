@@ -462,7 +462,7 @@ def signals_of(
                 label=t("Estrelas por mês"),
                 value=numbers.decimal(average, 1),
                 detail=(
-                    t("média dos últimos {window} meses fechados — a API do GitHub conta as estrelas semana a semana", window=numbers.number(len(window)))
+                    t("média dos últimos {window} meses fechados. A API do GitHub conta as estrelas semana a semana", window=numbers.number(len(window)))
                 ),
                 source="stargazers/history",
             )
@@ -506,7 +506,7 @@ def signals_of(
             Signal(
                 label=t("PRs mesclados"),
                 value=numbers.number(last_count),
-                detail=t("em {last_month} — o mês anterior: {before_count}", last_month=numbers.month(last_month), before_count=numbers.number(before_count)),
+                detail=t("em {last_month}. No mês anterior: {before_count}", last_month=numbers.month(last_month), before_count=numbers.number(before_count)),
                 trend=_trend(last_count, before_count),
                 source="search/issues (is:merged)",
             )
@@ -534,9 +534,9 @@ def signals_of(
                 detail=(
                     t("dos commits são de {top_contributor}", top_contributor=maturity.top_contributor)
                     + (
-                        f' {t("— projeto com pouca gente no leme")}'
+                        f' {t("(projeto com pouca gente no leme)")}'
                         if share >= 40
-                        else f' {t("— o trabalho está distribuído")}'
+                        else f' {t("(o trabalho está distribuído)")}'
                     )
                 ),
                 source="contributors",
@@ -557,7 +557,7 @@ def signals_of(
         if sampled:
             detail += (
                 ' '
-                f'{t("— em {sampled} {houve} mais de {search_page} PRs mesclados, e a mediana foi medida numa amostra de {search_page2}", sampled=numbers.number(len(sampled)), houve=t("mês houve") if len(sampled) == 1 else t("meses houve"), search_page=numbers.number(SEARCH_PAGE), search_page2=numbers.number(SEARCH_PAGE))}'
+                f'{t("(em {sampled} {houve} mais de {search_page} PRs mesclados, e a mediana foi medida numa amostra de {search_page2})", sampled=numbers.number(len(sampled)), houve=t("mês houve") if len(sampled) == 1 else t("meses houve"), search_page=numbers.number(SEARCH_PAGE), search_page2=numbers.number(SEARCH_PAGE))}'
             )
         signals.append(
             Signal(
@@ -576,7 +576,7 @@ def signals_of(
             Signal(
                 label=t("Commits por ano"),
                 value=numbers.number(int(round(per_year))),
-                detail=t("média desde a criação — compara projetos de idades diferentes"),
+                detail=t("média desde a criação, para comparar projetos de idades diferentes"),
                 source=t("commits ÷ idade"),
             )
         )
@@ -640,7 +640,7 @@ def insights_of(
         else:
             movement = t("o ritmo caiu")
         out["activity"] = (
-            t("Nas últimas {trend_weeks} semanas completas foram {recent} commits; nas {trend_weeks2} anteriores, {previous} — {movement}.", trend_weeks=TREND_WEEKS, recent=numbers.number(recent), trend_weeks2=TREND_WEEKS, previous=numbers.number(previous), movement=movement)
+            t("Nas últimas {trend_weeks} semanas completas foram {recent} commits; nas {trend_weeks2} anteriores, {previous}: {movement}.", trend_weeks=TREND_WEEKS, recent=numbers.number(recent), trend_weeks2=TREND_WEEKS, previous=numbers.number(previous), movement=movement)
         )
 
     # The volume of pull requests, and the month it happened in.
@@ -844,7 +844,7 @@ def _stars_insight(weeks: Sequence[Mapping[str, Any]]) -> str:
     else:
         movement = t("a atenção caiu")
     return (
-        t("Nas últimas {trend_weeks} semanas completas o projeto ganhou {recent} estrelas; nas {trend_weeks2} anteriores, {previous} — {movement}.", trend_weeks=TREND_WEEKS, recent=numbers.number(recent), trend_weeks2=TREND_WEEKS, previous=numbers.number(previous), movement=movement)
+        t("Nas últimas {trend_weeks} semanas completas o projeto ganhou {recent} estrelas; nas {trend_weeks2} anteriores, {previous}: {movement}.", trend_weeks=TREND_WEEKS, recent=numbers.number(recent), trend_weeks2=TREND_WEEKS, previous=numbers.number(previous), movement=movement)
     )
 
 
@@ -916,7 +916,7 @@ def _headline_of(
     cards: list[dict[str, Any]] = []
 
     closed = list(weeks[:-1])
-    card: dict[str, Any] = {"question": t("O projeto está andando?"), "target": "ritmo", "value": "—",
+    card: dict[str, Any] = {"question": t("O projeto está andando?"), "target": "ritmo", "value": numbers.missing(),
                             "detail": t("o GitHub ainda não devolveu os commits por semana")}
     if len(closed) >= TREND_WEEKS * 2:
         recent = sum(closed[-TREND_WEEKS:])
@@ -933,7 +933,7 @@ def _headline_of(
     cards.append(card)
 
     medians = [float(m["median"]) for m in reversed(merged) if not m["partial"] and m["median"] is not None]
-    card = {"question": t("Responde a quem contribui?"), "target": "merge", "value": "—",
+    card = {"question": t("Responde a quem contribui?"), "target": "merge", "value": numbers.missing(),
             "detail": t("sem pull request mesclado nos meses medidos")}
     if medians:
         card |= {
@@ -943,7 +943,7 @@ def _headline_of(
         }
     cards.append(card)
 
-    card = {"question": t("Depende de uma pessoa só?"), "target": "pessoas", "value": "—",
+    card = {"question": t("Depende de uma pessoa só?"), "target": "pessoas", "value": numbers.missing(),
             "detail": t("o GitHub não devolveu os contribuidores")}
     if maturity.top_contributor_share is not None:
         share = maturity.top_contributor_share * 100
@@ -955,7 +955,7 @@ def _headline_of(
         }
     cards.append(card)
 
-    card = {"question": t("Segue práticas de segurança?"), "target": "governanca", "value": "—",
+    card = {"question": t("Segue práticas de segurança?"), "target": "governanca", "value": numbers.missing(),
             "detail": t("o OpenSSF ainda não examinou este repositório")}
     score = scorecard.score if scorecard is not None else None
     if score is not None:
@@ -1073,7 +1073,7 @@ def _stars_per_month(
 
 def _compare_text(key: str, value: float | None) -> str:
     if value is None:
-        return "—"
+        return numbers.missing()
     return numbers.decimal(value, 1) if key in _DECIMAL_ROWS else numbers.number(int(round(value)))
 
 
@@ -1123,8 +1123,8 @@ def comparison(
             rows.append(
                 {
                     "label": t(label),
-                    "a": "—" if a is None else numbers.decimal(a, 1),
-                    "b": "—" if b is None else numbers.decimal(b, 1),
+                    "a": numbers.missing() if a is None else numbers.decimal(a, 1),
+                    "b": numbers.missing() if b is None else numbers.decimal(b, 1),
                     "ratio": "",
                     "leader": "",
                     "direction": direction,

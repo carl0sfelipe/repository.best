@@ -248,14 +248,14 @@ def render_answer(
     share_url = base_url + "/search?q=" + quote(query, safe="") if base_url else ""
     if share_url:
         if result.verdict == "GAP":
-            text = t("Procurei “{query}” no repository.best e o catálogo open source não cobre essa busca — a demanda está aberta.", query=query)
+            text = t("Procurei “{query}” no repository.best e o catálogo open source não cobre essa busca. A demanda está aberta.", query=query)
             links = (
                 f'<p class="small"><a href="/unanswered">{t("Ver o mural completo")}</a> · '
                 f'<a href="/embed">{t("Embutir o mural no seu site")}</a> · '
                 f'<a href="/unanswered.xml">{t("Assinar por RSS")}</a></p>')
             lead = t("Os pedidos sem resposta ficam no mural público. Quem vê pode construir.")
         else:
-            text = t("No repository.best: “{query}” — {lower}.", query=query, lower=title.lower())
+            text = t("No repository.best: “{query}”: {lower}.", query=query, lower=title.lower())
             links, lead = "", t("O link mostra a mesma resposta para qualquer pessoa.")
         sections.append(
             f'<section><h2>{t("Leve esta busca com você")}</h2><div class="note"><p>{lead}</p>'

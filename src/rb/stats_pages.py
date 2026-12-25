@@ -106,7 +106,7 @@ def _step(row: Mapping[str, Any]) -> str:
 
 def render_stats(seen: Mapping[str, Any]) -> str:
     sums, before, days = seen["sums"], seen["before"], seen["days"]
-    answers = {"match": t("existe"), "fusion": t("fusão"), "gap": t("não existe"), "": "—"}
+    answers = {"match": t("existe"), "fusion": t("fusão"), "gap": t("não existe"), "": ""}
 
     def change(key: str) -> str:
         """Against the same stretch of time, just before."""
@@ -125,7 +125,7 @@ def render_stats(seen: Mapping[str, Any]) -> str:
     bars = "".join(f'<div title="{slot["label"]}: {slot["people"]}">{slot["people"] or ""}<i style="height:{slot["people"] / top * 85:.1f}%"></i></div>'
                    for slot in seen["line"])
     first, second, third = seen["funnel"]
-    share = lambda part: f"{part / first * 100:.0f}%" if first else "—"
+    share = lambda part: f"{part / first * 100:.0f}%" if first else "0%"
     funnel = "".join(f'<div><i style="width:{part / first * 100 if first else 0:.1f}%"></i><span>{label}</span><span>{number(part)} · {share(part)}</span></div>'
                      for label, part in ((t("Entraram"), first), (t("Buscaram, abriram ou compararam um projeto"), second),
                                          (t("Foram ao GitHub ou copiaram o plano"), third)))

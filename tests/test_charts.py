@@ -51,7 +51,7 @@ def test_a_month_without_a_median_is_a_gap_and_not_a_zero():
         [{"name": "m", "points": [("2026-08", 1.0), ("2026-09", None), ("2026-10", 2.0)]}],
         label="m", period="month",
     )
-    assert _data(chart)["rows"][1][2] == ["—"]
+    assert _data(chart)["rows"][1][2] == ["n/d"]
     assert chart.count('class="line s1"') == 2
 
 

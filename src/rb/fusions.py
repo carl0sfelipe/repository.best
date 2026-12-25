@@ -76,7 +76,7 @@ def fusion_cards(fusions: Sequence[Mapping[str, Any]]) -> str:
         )
         proof = str(fusion.get("proof") or "")
         link = (
-            f' · <a href="{_escape(proof)}" rel="nofollow noopener ugc">{t("ver a prova")}</a>'
+            f' <a class="small" href="{_escape(proof)}" rel="nofollow noopener ugc">{t("ver a prova")}</a>'
             if proof.startswith("https://")
             else ""
         )
@@ -84,7 +84,6 @@ def fusion_cards(fusions: Sequence[Mapping[str, Any]]) -> str:
         cards.append(
             f'<div class="card"><h3>{_escape(words(fusion, "intent"))}</h3>'
             + (f'<p>{_escape(words(fusion, "makes"))}</p>' if fusion.get("makes") else "")
-            + f'<p>{pair}</p><details class="brief"><summary>{t("Como juntar")}</summary><p>{_escape(words(fusion, "how"))}</p></details>'
-            f'<p class="small muted">{_escape(t(status))}{link}</p></div>'
+            + f'<p>{pair}</p><p class="meta"><span class="badge{" badge--ok" if fusion["status"] == "working" else ""}">{_escape(t(status))}</span>{link}</p><details class="brief"><summary>{t("Como juntar")}</summary><p>{_escape(words(fusion, "how"))}</p></details></div>'
         )
     return f'<div class="grid-2">{"".join(cards)}</div>' if cards else ""
