@@ -1,0 +1,5 @@
+{
+  "repo": "nextcloud/all-in-one",
+  "category": "files-backup",
+  "replaces": "Google Drive"
+}

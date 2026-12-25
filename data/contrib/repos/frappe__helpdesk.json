@@ -1,0 +1,5 @@
+{
+  "repo": "frappe/helpdesk",
+  "category": "support",
+  "replaces": "Zendesk"
+}

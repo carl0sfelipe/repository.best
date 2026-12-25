@@ -1,0 +1,5 @@
+{
+  "repo": "typesense/typesense",
+  "category": "databases",
+  "replaces": "Algolia"
+}

@@ -1,0 +1,5 @@
+{
+  "repo": "jumpserver/jumpserver",
+  "category": "security",
+  "replaces": "CyberArk"
+}

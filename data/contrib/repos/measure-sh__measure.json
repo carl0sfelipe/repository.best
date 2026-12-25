@@ -1,0 +1,5 @@
+{
+  "repo": "measure-sh/measure",
+  "category": "observability",
+  "replaces": "Firebase Crashlytics"
+}

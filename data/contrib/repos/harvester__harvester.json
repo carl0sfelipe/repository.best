@@ -1,0 +1,5 @@
+{
+  "repo": "harvester/harvester",
+  "category": "infra",
+  "replaces": "VMware vSphere"
+}

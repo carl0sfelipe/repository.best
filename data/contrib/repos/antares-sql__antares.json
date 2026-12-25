@@ -1,0 +1,5 @@
+{
+  "repo": "antares-sql/antares",
+  "category": "databases",
+  "replaces": "TablePlus"
+}

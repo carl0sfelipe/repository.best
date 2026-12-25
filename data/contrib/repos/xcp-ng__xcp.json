@@ -1,0 +1,5 @@
+{
+  "repo": "xcp-ng/xcp",
+  "category": "infra",
+  "replaces": "VMware vSphere"
+}

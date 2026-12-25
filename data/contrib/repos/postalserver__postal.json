@@ -1,0 +1,5 @@
+{
+  "repo": "postalserver/postal",
+  "category": "mailing",
+  "replaces": "Mailgun"
+}

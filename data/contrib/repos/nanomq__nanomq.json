@@ -1,0 +1,5 @@
+{
+  "repo": "nanomq/nanomq",
+  "category": "infra",
+  "replaces": "AWS IoT Core"
+}

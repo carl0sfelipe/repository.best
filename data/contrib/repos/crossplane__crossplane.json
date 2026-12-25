@@ -1,0 +1,5 @@
+{
+  "repo": "crossplane/crossplane",
+  "category": "infra",
+  "replaces": "Terraform"
+}

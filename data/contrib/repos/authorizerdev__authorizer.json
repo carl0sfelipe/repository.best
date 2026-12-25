@@ -1,0 +1,5 @@
+{
+  "repo": "authorizerdev/authorizer",
+  "category": "auth",
+  "replaces": "Auth0"
+}

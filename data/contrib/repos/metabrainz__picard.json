@@ -1,0 +1,5 @@
+{
+  "repo": "metabrainz/picard",
+  "category": "audio-music",
+  "replaces": "Mp3tag"
+}

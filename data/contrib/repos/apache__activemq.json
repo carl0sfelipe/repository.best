@@ -1,0 +1,5 @@
+{
+  "repo": "apache/activemq",
+  "category": "infra",
+  "replaces": "Amazon SQS"
+}

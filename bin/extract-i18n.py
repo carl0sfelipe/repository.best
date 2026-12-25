@@ -48,6 +48,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from rb import i18n  # noqa: E402
+from rb import agents as G  # noqa: E402
 from rb import fusions as F  # noqa: E402
 from rb import answers as A  # noqa: E402
 from rb import templates as T  # noqa: E402
@@ -101,6 +102,24 @@ DATA_STRINGS = {
 # fake repository and words the two languages share. Each one is listed by
 # hand, so a new untranslated phrase is still a leak.
 SAME_IN_BOTH = {
+    "GitHub",
+    "API",
+    "claude mcp add --scope user --transport http repository-best http://x/mcp",
+    "codex mcp add repository-best --url http://x/mcp",
+    '{\n  "mcpServers": {\n    "repository-best": {\n      "url": "http://x/mcp"\n    }\n  }\n}',
+    '[mcp_servers.repository-best]\nurl = "http://x/mcp"',
+    "Claude Code",
+    "claude mcp list",
+    "codex mcp list",
+    "starter kit",
+    "Codex",
+    "Cursor",
+    "search_repositories(query, limit)",
+    "get_repository_health(repo)",
+    "compare_repositories(repos)",
+    "list_fusions(query)",
+    "list_unanswered(limit)",
+    "suggest_repository(repository)",
     "repository.best",
     "Widget",
     "llms.txt",
@@ -237,9 +256,10 @@ def render_pages(language: str, with_panel: bool = False) -> dict[str, str]:
         "search_gap": A.render_search("crm", searches["gap"], "http://x"),
         "search_near": A.render_search("crm", searches["near"], "http://x"),
         "repo": T.render_repo(dict(FAKE_REPO), None, None, "http://x"),
-        "compare_start": T.render_compare_start("acme/widget", "acme/other", ["acme/widget", "acme/other"], "http://x"),
-        "compare": T.render_compare(dict(FAKE_REPO), dict(FAKE_REPO), [], {}, {}, "http://x", ["acme/widget", "acme/other"]),
+        "compare_start": T.render_compare_start("acme/widget", "acme/other", ["acme/other"], "http://x"),
+        "compare": T.render_compare(dict(FAKE_REPO), dict(FAKE_REPO), [], {}, {}, "http://x"),
         "wall": T.render_wall([dict(FAKE_WALL_ENTRY)], "http://x"),
+        "agents": G.render_agents("http://x"),
         "embed_page": T.render_embed_page("http://x"),
         "embed_widget": T.render_embed_widget([dict(FAKE_WALL_ENTRY)], "http://x"),
         "fusions": F.render_fusions(F.load_fusions()[:0], "http://x"),

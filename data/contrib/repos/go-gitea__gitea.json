@@ -1,0 +1,5 @@
+{
+  "repo": "go-gitea/gitea",
+  "category": "dev-tools",
+  "replaces": "GitHub"
+}

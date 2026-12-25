@@ -1,0 +1,5 @@
+{
+  "repo": "apereo/cas",
+  "category": "auth",
+  "replaces": "Okta"
+}

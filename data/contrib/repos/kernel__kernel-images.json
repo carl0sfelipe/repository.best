@@ -1,0 +1,5 @@
+{
+  "repo": "kernel/kernel-images",
+  "category": "scraping",
+  "replaces": "Browserbase"
+}

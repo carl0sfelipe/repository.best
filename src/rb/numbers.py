@@ -5,7 +5,7 @@ English they read `66,200` and `Nov 17, 2026`. The exact value stays available i
 of the element, for whoever wants the raw figure.
 """
 
-from .i18n import is_english
+from .i18n import is_english, t
 
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 MONTHS_PT = ("jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez")
@@ -132,3 +132,8 @@ def month_name(value: object) -> str:
     if is_english() or not english:
         return english
     return MONTHS_PT[MONTHS.index(english)]
+
+
+def missing() -> str:
+    """What a table says when there is no number: never a zero."""
+    return t("n/d")

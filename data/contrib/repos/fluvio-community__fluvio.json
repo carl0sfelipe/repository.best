@@ -1,0 +1,5 @@
+{
+  "repo": "fluvio-community/fluvio",
+  "category": "data",
+  "replaces": "Amazon Kinesis"
+}

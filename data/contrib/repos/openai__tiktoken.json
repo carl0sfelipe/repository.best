@@ -1,0 +1,5 @@
+{
+  "repo": "openai/tiktoken",
+  "category": "llm-kit",
+  "kind": "piece"
+}

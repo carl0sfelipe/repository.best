@@ -1,0 +1,5 @@
+{
+  "repo": "home-assistant/core",
+  "category": "smart-home",
+  "replaces": "Google Home"
+}

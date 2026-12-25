@@ -1,0 +1,5 @@
+{
+  "repo": "Tonejs/Tone.js",
+  "category": "audio-music",
+  "replaces": "FMOD"
+}

@@ -1,0 +1,5 @@
+{
+  "repo": "gpg/gnupg",
+  "category": "security",
+  "replaces": "PGP"
+}

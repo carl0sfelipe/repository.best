@@ -1,0 +1,5 @@
+{
+  "repo": "zitadel/zitadel",
+  "category": "auth",
+  "replaces": "Okta"
+}

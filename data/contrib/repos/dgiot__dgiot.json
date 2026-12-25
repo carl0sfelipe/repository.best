@@ -1,0 +1,5 @@
+{
+  "repo": "dgiot/dgiot",
+  "category": "smart-home",
+  "replaces": "AWS IoT"
+}

@@ -1,5 +1,5 @@
 {
   "repo": "OHF-Voice/piper1-gpl",
-  "category": "ai-models",
-  "replaces": "ElevenLabs"
+  "category": "speech-kit",
+  "kind": "piece"
 }

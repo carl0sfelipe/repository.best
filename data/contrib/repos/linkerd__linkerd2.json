@@ -1,0 +1,5 @@
+{
+  "repo": "linkerd/linkerd2",
+  "category": "infra",
+  "replaces": "AWS App Mesh"
+}

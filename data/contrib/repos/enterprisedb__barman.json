@@ -1,0 +1,5 @@
+{
+  "repo": "EnterpriseDB/barman",
+  "category": "files-backup",
+  "replaces": "AWS Backup"
+}

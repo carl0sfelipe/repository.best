@@ -1,0 +1,5 @@
+{
+  "repo": "thomaspoignant/go-feature-flag",
+  "category": "apps",
+  "replaces": "LaunchDarkly"
+}

@@ -1,0 +1,519 @@
+{
+ "id": "everyday-queries-v1",
+ "note": "What people type, in Portuguese and in English, written by hand on 2026-12-24 for the catalog of 1177 projects. `products` are the replaced products of a right first answer. A GAP is something no project of the catalog does.",
+ "rows": [
+  {
+   "q": "organizar receitas",
+   "expect": "MATCH",
+   "products": [
+    "Paprika",
+    "AnyList"
+   ]
+  },
+  {
+   "q": "organizar minhas fotos",
+   "expect": "MATCH",
+   "products": [
+    "Google Photos",
+    "Adobe Lightroom",
+    "Adobe Bridge"
+   ]
+  },
+  {
+   "q": "controlar gastos da casa",
+   "expect": "MATCH",
+   "products": [
+    "YNAB",
+    "Splitwise"
+   ]
+  },
+  {
+   "q": "baixar videos do youtube",
+   "expect": "MATCH",
+   "products": [
+    "4K Video Downloader"
+   ]
+  },
+  {
+   "q": "gerenciador de senhas",
+   "expect": "MATCH",
+   "products": [
+    "1Password"
+   ]
+  },
+  {
+   "q": "editar pdf",
+   "expect": "MATCH",
+   "products": [
+    "Adobe Acrobat"
+   ]
+  },
+  {
+   "q": "gravar tela do computador",
+   "expect": "MATCH",
+   "products": [
+    "Loom",
+    "Camtasia",
+    "Snagit",
+    "Screen Studio"
+   ]
+  },
+  {
+   "q": "app de notas",
+   "expect": "MATCH",
+   "products": [
+    "Notion",
+    "Evernote",
+    "Obsidian"
+   ]
+  },
+  {
+   "q": "bloquear anuncios",
+   "expect": "MATCH",
+   "products": [
+    "AdBlock",
+    "AdGuard",
+    "AdGuard DNS"
+   ]
+  },
+  {
+   "q": "assistir filmes no meu servidor",
+   "expect": "MATCH",
+   "products": [
+    "Plex"
+   ]
+  },
+  {
+   "q": "dividir contas com amigos",
+   "expect": "MATCH",
+   "products": [
+    "Splitwise"
+   ]
+  },
+  {
+   "q": "treino de academia",
+   "expect": "MATCH",
+   "products": [
+    "Strong",
+    "Hevy"
+   ]
+  },
+  {
+   "q": "contar calorias",
+   "expect": "MATCH",
+   "products": [
+    "MyFitnessPal"
+   ]
+  },
+  {
+   "q": "ler livros digitais",
+   "expect": "MATCH",
+   "products": [
+    "Kindle",
+    "Apple Books"
+   ]
+  },
+  {
+   "q": "limpar meu mac",
+   "expect": "MATCH",
+   "products": [
+    "CleanMyMac"
+   ]
+  },
+  {
+   "q": "servidor de email proprio",
+   "expect": "MATCH",
+   "products": [
+    "Google Workspace",
+    "Microsoft Exchange",
+    "Gmail"
+   ]
+  },
+  {
+   "q": "acessar computador de longe",
+   "expect": "MATCH",
+   "products": [
+    "TeamViewer"
+   ]
+  },
+  {
+   "q": "planejar viagem",
+   "expect": "MATCH",
+   "products": [
+    "Wanderlog"
+   ]
+  },
+  {
+   "q": "transcrever reuniao",
+   "expect": "MATCH",
+   "products": [
+    "Otter.ai"
+   ]
+  },
+  {
+   "q": "criar formulario",
+   "expect": "MATCH",
+   "products": [
+    "Typeform",
+    "SurveyMonkey"
+   ]
+  },
+  {
+   "q": "vpn propria",
+   "expect": "MATCH",
+   "products": [
+    "Tailscale",
+    "NordVPN"
+   ]
+  },
+  {
+   "q": "backup do banco de dados",
+   "expect": "MATCH",
+   "products": [
+    "AWS Backup"
+   ]
+  },
+  {
+   "q": "encurtar links",
+   "expect": "MATCH",
+   "products": [
+    "Bitly"
+   ]
+  },
+  {
+   "q": "arvore genealogica",
+   "expect": "MATCH",
+   "products": [
+    "Ancestry"
+   ]
+  },
+  {
+   "q": "fazer nota fiscal invoice",
+   "expect": "MATCH",
+   "products": [
+    "FreshBooks",
+    "QuickBooks",
+    "NetSuite"
+   ]
+  },
+  {
+   "q": "track my workouts",
+   "expect": "MATCH",
+   "products": [
+    "Strong",
+    "Hevy",
+    "Strava"
+   ]
+  },
+  {
+   "q": "recipe manager",
+   "expect": "MATCH",
+   "products": [
+    "Paprika",
+    "AnyList"
+   ]
+  },
+  {
+   "q": "split bills with friends",
+   "expect": "MATCH",
+   "products": [
+    "Splitwise"
+   ]
+  },
+  {
+   "q": "edit photos raw",
+   "expect": "MATCH",
+   "products": [
+    "Adobe Lightroom"
+   ]
+  },
+  {
+   "q": "database client",
+   "expect": "MATCH",
+   "products": [
+    "TablePlus"
+   ]
+  },
+  {
+   "q": "rss reader",
+   "expect": "MATCH",
+   "products": [
+    "Feedly"
+   ]
+  },
+  {
+   "q": "music streaming server",
+   "expect": "MATCH",
+   "products": [
+    "Spotify",
+    "Plex"
+   ]
+  },
+  {
+   "q": "help desk tickets",
+   "expect": "MATCH",
+   "products": [
+    "Zendesk",
+    "ServiceNow",
+    "Intercom"
+   ]
+  },
+  {
+   "q": "crm for sales",
+   "expect": "MATCH",
+   "products": [
+    "Salesforce"
+   ]
+  },
+  {
+   "q": "feature flags",
+   "expect": "MATCH",
+   "products": [
+    "LaunchDarkly"
+   ]
+  },
+  {
+   "q": "uptime monitoring",
+   "expect": "MATCH",
+   "products": [
+    "UptimeRobot",
+    "Datadog"
+   ]
+  },
+  {
+   "q": "online store",
+   "expect": "MATCH",
+   "products": [
+    "Shopify"
+   ]
+  },
+  {
+   "q": "3d printing slicer",
+   "expect": "MATCH",
+   "products": [
+    "Simplify3D"
+   ]
+  },
+  {
+   "q": "weather app",
+   "expect": "MATCH",
+   "products": [
+    "AccuWeather"
+   ]
+  },
+  {
+   "q": "video editor",
+   "expect": "MATCH",
+   "products": [
+    "Adobe Premiere",
+    "CapCut"
+   ]
+  },
+  {
+   "q": "translate documents offline",
+   "expect": "MATCH",
+   "products": [
+    "Google Translate"
+   ]
+  },
+  {
+   "q": "calendar scheduling",
+   "expect": "MATCH",
+   "products": [
+    "Calendly",
+    "Google Calendar"
+   ]
+  },
+  {
+   "q": "time tracking for freelancers",
+   "expect": "MATCH",
+   "products": [
+    "Toggl",
+    "RescueTime",
+    "WakaTime"
+   ]
+  },
+  {
+   "q": "remove duplicate files",
+   "expect": "MATCH",
+   "products": [
+    "Duplicate Cleaner",
+    "Duplicate File Finder",
+    "CCleaner"
+   ]
+  },
+  {
+   "q": "clipboard manager",
+   "expect": "MATCH",
+   "products": [
+    "Paste"
+   ]
+  },
+  {
+   "q": "learn a language",
+   "expect": "MATCH",
+   "products": [
+    "LingQ",
+    "Quizlet",
+    "Immersive Translate"
+   ]
+  },
+  {
+   "q": "send large files",
+   "expect": "MATCH",
+   "products": [
+    "WeTransfer",
+    "AirDrop"
+   ]
+  },
+  {
+   "q": "mind map",
+   "expect": "MATCH",
+   "products": [
+    "XMind"
+   ]
+  },
+  {
+   "q": "cad drawing",
+   "expect": "MATCH",
+   "products": [
+    "AutoCAD",
+    "Fusion 360"
+   ]
+  },
+  {
+   "q": "book meetings",
+   "expect": "MATCH",
+   "products": [
+    "Calendly"
+   ]
+  },
+  {
+   "q": "controlar drone por voz",
+   "expect": "GAP"
+  },
+  {
+   "q": "consertar relogios antigos",
+   "expect": "GAP"
+  },
+  {
+   "q": "anuncios holograficos",
+   "expect": "GAP"
+  },
+  {
+   "q": "help me learn piano",
+   "expect": "GAP"
+  },
+  {
+   "q": "control my greenhouse irrigation",
+   "expect": "GAP"
+  },
+  {
+   "q": "open source payroll software with country tax rules",
+   "expect": "GAP"
+  },
+  {
+   "q": "duolingo alternative",
+   "expect": "GAP"
+  },
+  {
+   "q": "netflix alternative",
+   "expect": "GAP"
+  },
+  {
+   "q": "uber alternative",
+   "expect": "GAP"
+  },
+  {
+   "q": "tinder alternative",
+   "expect": "GAP"
+  },
+  {
+   "q": "encontrar passeador de cachorro",
+   "expect": "GAP"
+  },
+  {
+   "q": "afinar violao pelo celular",
+   "expect": "GAP"
+  },
+  {
+   "q": "previsao de ondas para surf",
+   "expect": "GAP"
+  },
+  {
+   "q": "declarar imposto de renda",
+   "expect": "GAP"
+  },
+  {
+   "q": "dating app",
+   "expect": "GAP"
+  },
+  {
+   "q": "ride sharing app",
+   "expect": "GAP"
+  },
+  {
+   "q": "braille printer driver",
+   "expect": "GAP"
+  },
+  {
+   "q": "manage a dental clinic",
+   "expect": "GAP"
+  },
+  {
+   "q": "sell concert vinyl collection",
+   "expect": "GAP"
+  },
+  {
+   "q": "farm tractor autopilot",
+   "expect": "GAP"
+  },
+  {
+   "q": "translate sign language",
+   "expect": "GAP"
+  },
+  {
+   "q": "choir rehearsal planner",
+   "expect": "GAP"
+  },
+  {
+   "q": "beekeeping logbook",
+   "expect": "GAP"
+  },
+  {
+   "q": "controle de ponto por digital",
+   "expect": "GAP"
+  },
+  {
+   "q": "church tithe management",
+   "expect": "GAP"
+  },
+  {"q": "consertar minha geladeira", "expect": "GAP"},
+  {"q": "chaveiro 24 horas perto de mim", "expect": "GAP"},
+  {"q": "comprar passagem aérea barata", "expect": "GAP"},
+  {"q": "trocar a bateria do carro", "expect": "GAP"},
+  {"q": "entregar comida em casa", "expect": "GAP"},
+  {"q": "alugar apartamento na praia", "expect": "GAP"},
+  {"q": "fazer a unha em casa", "expect": "GAP"},
+  {"q": "adotar um cachorro", "expect": "GAP"},
+  {"q": "tirar mancha de sofá", "expect": "GAP"},
+  {"q": "renovar a carteira de motorista", "expect": "GAP"},
+  {"q": "aprender a nadar", "expect": "GAP"},
+  {"q": "receber encomenda dos correios", "expect": "GAP"},
+  {"q": "plantar tomate na varanda", "expect": "GAP"},
+  {"q": "fix my washing machine", "expect": "GAP"},
+  {"q": "find a plumber near me", "expect": "GAP"},
+  {"q": "book a cheap flight", "expect": "GAP"},
+  {"q": "rent a beach house", "expect": "GAP"},
+  {"q": "order food delivery", "expect": "GAP"},
+  {"q": "change a car tire", "expect": "GAP"},
+  {"q": "renew my passport", "expect": "GAP"},
+  {"q": "adopt a cat", "expect": "GAP"},
+  {"q": "remove a coffee stain", "expect": "GAP"},
+  {"q": "learn to swim", "expect": "GAP"},
+  {"q": "get a haircut today", "expect": "GAP"},
+  {"q": "hire a wedding photographer", "expect": "GAP"},
+  {"q": "buy running shoes", "expect": "GAP"},
+  {"q": "grow tomatoes on a balcony", "expect": "GAP"}
+ ]
+}

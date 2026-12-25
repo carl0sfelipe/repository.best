@@ -1,0 +1,5 @@
+{
+  "repo": "microsoft/winget-cli",
+  "category": "desktop",
+  "replaces": "Microsoft Store"
+}

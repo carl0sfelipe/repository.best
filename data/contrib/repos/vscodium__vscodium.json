@@ -1,0 +1,5 @@
+{
+  "repo": "VSCodium/vscodium",
+  "category": "dev-tools",
+  "replaces": "Visual Studio Code"
+}

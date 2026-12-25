@@ -1,0 +1,5 @@
+{
+  "repo": "apache/ozone",
+  "category": "files-backup",
+  "replaces": "Amazon S3"
+}

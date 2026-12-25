@@ -1,0 +1,5 @@
+{
+  "repo": "bytebeamio/rumqtt",
+  "category": "smart-home",
+  "replaces": "HiveMQ"
+}

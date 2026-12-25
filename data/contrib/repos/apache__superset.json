@@ -1,0 +1,5 @@
+{
+  "repo": "apache/superset",
+  "category": "analytics",
+  "replaces": "Tableau"
+}

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Fetch real GitHub metadata for the seed list.
 
-Every field written here comes from the GitHub REST API response — nothing is
-typed by hand. The fetch records the moment it ran so a later reader can tell
+Every field written here comes from the GitHub API response — nothing is
+typed by hand. Projects are asked in groups, by the search, because one request for
+each does not fit in the 5,000 an hour GitHub gives. The fetch records the moment it ran so a later reader can tell
 how old a number is.
 
 Usage:
@@ -10,15 +11,18 @@ Usage:
 
 Exit: 0 = every seed repo resolved, 1 = at least one failed (the partial file
 is still written, so the failure is visible instead of silently shrinking the
-catalog).
+catalog), 2 = GitHub refused for its limit of requests (nothing is written).
 """
 from __future__ import annotations
 
 import json
 import os
 import sys
+import time
 import urllib.error
+import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -40,57 +44,48 @@ CURATED_FIELDS = (
 )
 STATUSES = {"ativo", "arquivado", "inativo"}
 
-API = "https://api.github.com/repos/{repo}"
-FIELDS = (
-    "full_name",
-    "stargazers_count",
-    "forks_count",
-    "open_issues_count",
-    "license",
-    "pushed_at",
-    "created_at",
-    "description",
-    "html_url",
-    "archived",
-    "topics",
-    "default_branch",
-)
 
 
-def fetch(repo: str, token: str) -> tuple[dict | None, str]:
-    """Return (payload, error). Exactly one of the two is meaningful."""
-    req = urllib.request.Request(
-        API.format(repo=repo),
-        headers={
-            "Authorization": f"Bearer {token}",
-            "Accept": "application/vnd.github+json",
-            "User-Agent": "repository-best-seed",
-        },
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            raw = resp.read()
-    except urllib.error.HTTPError as exc:
-        body = exc.read().decode("utf-8", "replace")
+GROUP = 100
+
+
+def ask(url: str, token: str) -> tuple[dict, str]:
+    """(answer, error) of one request; the limits of a minute are waited for."""
+    request = urllib.request.Request(url, headers={
+        "Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json", "User-Agent": "repository-best-seed"})
+    problem = ""
+    for turn in range(4):
         try:
-            msg = json.loads(body).get("message", body)
-        except json.JSONDecodeError:
-            msg = body[:200]
-        return None, f"HTTP {exc.code}: {msg}"
-    except urllib.error.URLError as exc:
-        return None, f"network: {exc.reason}"
+            with urllib.request.urlopen(request, timeout=60) as reply:
+                return json.loads(reply.read()), ""
+        except urllib.error.HTTPError as error:
+            problem = f"HTTP {error.code}: {error.read().decode('utf-8', 'replace')[:200]}"
+            if error.code not in (403, 429, 500, 502, 503):
+                break
+            wait = float(error.headers.get("x-ratelimit-reset") or 0) - time.time()
+            if wait > 70:  # the limit of the hour: do not wait for it here
+                break
+            time.sleep(max(wait, 2 ** turn))
+        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as error:
+            problem = f"network: {error}"
+            time.sleep(2 ** turn)
+    return {}, problem
 
-    try:
-        payload = json.loads(raw)
-    except json.JSONDecodeError as exc:
-        return None, f"invalid JSON: {exc}"
 
-    # A redirect or an error body can still decode as JSON. Treat anything
-    # without a full_name as a failure — that is the exact shape that made a
-    # 404 look like a row of data.
-    if "full_name" not in payload:
-        return None, f"unexpected payload: {payload.get('message', raw[:120])}"
-    return payload, ""
+def fetch_group(repos: list[str], token: str) -> dict[str, tuple[dict | None, str]]:
+    """(payload, error) for each project of the group; exactly one of the two."""
+    query = urllib.parse.quote(" ".join(f"repo:{repo}" for repo in repos) + " fork:true")
+    body, _ = ask(f"https://api.github.com/search/repositories?per_page=100&q={query}", token)
+    found = {str(item["full_name"]).lower(): item for item in body.get("items") or []}
+    answers: dict[str, tuple[dict | None, str]] = {}
+    for repo in repos:
+        if repo.lower() in found:
+            answers[repo] = (found[repo.lower()], "")
+            continue
+        # The search does not follow a project that changed its name.
+        payload, error = ask(f"https://api.github.com/repos/{repo}", token)
+        answers[repo] = (payload, "") if "full_name" in payload else (None, error or "unexpected answer")
+    return answers
 
 
 def wanted(seed: Path, contrib: Path | None) -> tuple[list[tuple[str, str, str]], list[tuple[str, str]]]:
@@ -112,7 +107,7 @@ def wanted(seed: Path, contrib: Path | None) -> tuple[list[tuple[str, str, str]]
         rows.append((parts[0], parts[1], parts[2]))
     for path in sorted(contrib.glob("*.json")) if contrib else ():
         data = json.loads(path.read_text(encoding="utf-8"))
-        rows.append((data["category"], data["repo"], data["replaces"]))
+        rows.append((data["category"], data["repo"], data.get("replaces", "")))
     return rows, failures
 
 
@@ -168,6 +163,7 @@ def github_row(category: str, saas: str, payload: dict) -> dict:
         "archived": bool(payload.get("archived", False)),
         "topics": payload.get("topics") or [],
         "default_branch": payload.get("default_branch") or "main",
+        "language": payload.get("language") or "",
     }
 
 
@@ -221,8 +217,16 @@ def main(seed: Path | None = None, out: Path | None = None, extras: Path | None 
     # community belong to the seed of the directory.
     requested, failures = wanted(seed_path, None if seed else CONTRIB)
 
-    for category, repo, saas in requested:
-        payload, error = fetch(repo, token)
+    # Few at a time: GitHub refuses a crowd. The order of the list stays.
+    names = [repo for _, repo, _ in requested]
+    with ThreadPoolExecutor(3) as pool:
+        groups = pool.map(lambda at: fetch_group(names[at:at + GROUP], token), range(0, len(names), GROUP))
+        known = {repo: answer for group in groups for repo, answer in group.items()}
+    answers = [known[repo] for repo in names]
+    if any("rate limit" in error.lower() for _, error in answers):
+        print("GitHub refused for its limit of requests: the catalog was left as it was", file=sys.stderr)
+        return 2
+    for (category, repo, saas), (payload, error) in zip(requested, answers):
         if payload is None:
             failures.append((repo, error))
             print(f"FAIL {repo}: {error}", file=sys.stderr)

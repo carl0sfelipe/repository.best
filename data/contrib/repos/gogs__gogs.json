@@ -1,0 +1,5 @@
+{
+  "repo": "gogs/gogs",
+  "category": "dev-tools",
+  "replaces": "GitHub"
+}

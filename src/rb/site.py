@@ -19,26 +19,34 @@ the site does not pull the whole application in.
 from datetime import datetime, timezone
 from email.utils import format_datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Callable, Sequence
+from typing import TYPE_CHECKING, Any, Callable, Iterable, Sequence
 from urllib.parse import parse_qsl, quote, urlencode
 
-from . import i18n
+from . import i18n, listings
 from .answers import render_answer, render_search
 from .builds import builds_for
 from .sponsor_pages import register_sponsor
-from .fusions import load_fusions, render_fusions
+from .stats_pages import register_stats
+from .suggest_pages import register_suggestions
+from .agents import render_agents
+from .fusions import fusion_cards, fusions_with, load_fusions, render_fusions
 from .i18n import t
 from .templates import (
+    compare_path,
+    og_compare_url,
     _repo_path,
     render_compare_start,
     render_embed_page,
     render_embed_widget,
     render_compare,
+    render_compare_many,
     render_error,
     render_home,
     render_repo,
+    MARK,
     render_wall,
 )
+from .wall import is_public, language_of
 
 if TYPE_CHECKING:  # pragma: no cover - imported for the type checkers only.
     from fastapi import FastAPI
@@ -60,10 +68,13 @@ REFERENCE_VRAM_GIB = 24.0
 CANDIDATE_LIMIT = 10
 
 # How many entries the wall preview of the home page shows.
-WALL_PREVIEW_SIZE = 5
+WALL_PREVIEW_SIZE = 6
 
 # How many entries the public wall page shows.
 WALL_PAGE_SIZE = 50
+
+# How many entries are read before the ones that cannot be shown are taken out.
+WALL_READ_SIZE = 400
 
 # How many entries the embeddable widget shows.
 WIDGET_SIZE = 6
@@ -77,12 +88,13 @@ def resolve_language(request: Any) -> str:
     """The language of the reader: the query, then the cookie, then the header."""
     asked = request.query_params.get("lang")
     if asked is not None:
-        return asked if asked in i18n.LANGUAGES else i18n.DEFAULT_LANGUAGE
+        return asked if asked in i18n.LANGUAGES else i18n.visitor_language()
     kept = request.cookies.get(i18n.COOKIE_NAME)
     if kept in i18n.LANGUAGES:
         return kept
     first = request.headers.get("accept-language", "").split(",")[0].strip().lower()
-    return "en" if first.split(";")[0].split("-")[0] == "en" else i18n.DEFAULT_LANGUAGE
+    spoken = first.split(";")[0].split("-")[0]
+    return spoken if spoken in i18n.LANGUAGES else i18n.visitor_language()
 
 
 def language_switch_url(request: Any, language: str) -> str:
@@ -174,6 +186,7 @@ def _wall_entries(entries: Sequence[Any]) -> list[dict[str, Any]]:
             "id": entry.id,
             "query": entry.query,
             "occurrences": entry.occurrences,
+            "votes": entry.votes,
             "first_seen": entry.first_seen,
             "last_seen": entry.last_seen,
         }
@@ -185,6 +198,29 @@ def visitor_of(request: Any) -> str:
     """Who is asking. Cloudflare writes the address of the visitor; the app
     itself only listens on this machine."""
     return request.headers.get("cf-connecting-ip") or (request.client.host if request.client else "")
+
+
+HOME_FUSIONS = 6
+
+
+def _fusions_of(full_name: str) -> str:
+    """The section of a project with the fusions it is part of."""
+    cards = fusion_cards(fusions_with(full_name, load_fusions())[:HOME_FUSIONS])
+    return f'<section><h2>{t("Fusões com este projeto")}</h2>{cards}</section>' if cards else ""
+
+
+# The project of the example of /agents. The numbers are read when the page is.
+EXAMPLE = "remotion-dev/remotion"
+EXAMPLE_KEYS = ("repo", "stars", "license", "language", "status", "commits_last_4_weeks", "commits_per_year", "contributors",
+                "top_contributor_share_pct", "pr_backlog_days", "pr_merge_median_hours", "measured_at")
+
+
+def _example() -> dict[str, Any]:
+    """A real answer of get_repository_health, with the main numbers."""
+    from .mcp_server import health_of
+
+    health = health_of(EXAMPLE)
+    return {key: health[key] for key in EXAMPLE_KEYS if key in health}
 
 
 def _by_name(catalog: Any) -> dict[str, dict[str, Any]]:
@@ -208,10 +244,11 @@ def _maturity_panel(full_name: str) -> dict[str, Any] | None:
     None when the repository was not collected yet: the page then shows
     no panel, rather than a panel of zeros.
     """
-    from . import maturity
+    from . import maturity, xray
 
     store = maturity.MaturityStore()
-    record = store.get(full_name)
+    repo = _find_repo(full_name)
+    record = xray.record_of(store, repo) if repo else store.get(full_name)
     if record is None:
         return None
     return maturity.view_model(
@@ -224,7 +261,12 @@ def _maturity_panel(full_name: str) -> dict[str, Any] | None:
 
 
 def _maturity_summaries(result: Any) -> dict[str, dict[str, Any]]:
-    """The short maturity of each candidate of a search.
+    """The short maturity of each candidate of a search."""
+    return _summaries(getattr(one, "full_name", "") for one in getattr(result, "candidates", ()) or ())
+
+
+def _summaries(names: Iterable[Any]) -> dict[str, dict[str, Any]]:
+    """The short maturity of each repository of a list.
 
     The candidates are compared side by side on the page, and the
     question that follows a match is which one is alive. The summary
@@ -235,8 +277,7 @@ def _maturity_summaries(result: Any) -> dict[str, dict[str, Any]]:
 
     store = maturity.MaturityStore()
     summaries: dict[str, dict[str, Any]] = {}
-    for candidate in getattr(result, "candidates", ()) or ():
-        full_name = str(getattr(candidate, "full_name", "") or "")
+    for full_name in map(str, names):
         if not full_name:
             continue
         summary = maturity.summary_of(store, full_name)
@@ -253,6 +294,8 @@ def register_site(app: "FastAPI") -> bool:
       GET /             the home page: search box, categories, wall preview
       GET /search?q=    the three-mode verdict with the ranked candidates
       GET /repos/{owner}/{name}   one repository, with the bestmodel widget
+      GET /suggest      where anybody suggests a repository
+      GET /review       where the owner decides, when an admin key is set
       GET /unanswered   the public wall of uncovered searches
       GET /fusions      the fusions the community proposed
       GET /embed        how to embed the wall on another site
@@ -262,12 +305,16 @@ def register_site(app: "FastAPI") -> bool:
       GET /llms.txt     the agent-facing contract of the directory
     """
     from fastapi import HTTPException, Request
-    from fastapi.responses import HTMLResponse, PlainTextResponse, Response
+    from fastapi.exception_handlers import http_exception_handler
+    from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
+    from starlette.exceptions import HTTPException as StarletteHTTPException
 
-    from .mcp_server import get_assistant, get_wall, load_catalog, load_thresholds
+    from .mcp_server import get_assistant, get_suggestions, get_wall, load_catalog, load_thresholds
 
     assistant = get_assistant()
     from .assist import clean_turns, resolve
+    from .intent import incomplete
+    from .mcp_server import note_gap, still_open
 
 
     def origin_of(request: Request) -> str:
@@ -284,19 +331,91 @@ def register_site(app: "FastAPI") -> bool:
         return resolve(assistant, load_catalog(), clean_turns([query]), load_thresholds(), language,
                        CANDIDATE_LIMIT, may_ask=False)[0]
 
+    def demands() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+        """The wall that people see: the requests that can be shown and that
+        are still open, in the language of the reader and in the other one."""
+        entries = [
+            entry for entry in _wall_entries(get_wall().list_all(limit=WALL_READ_SIZE))
+            if is_public(entry["query"]) and still_open(entry["query"])
+        ][:WALL_PAGE_SIZE]
+        language = "en" if i18n.is_english() else "pt"
+        mine = [entry for entry in entries if language_of(entry["query"]) == language]
+        return mine, [entry for entry in entries if entry not in mine]
+
+    def preview(size: int) -> list[dict[str, Any]]:
+        """The first requests, and the other language only to fill the space."""
+        mine, others = demands()
+        return (mine + others)[:size]
+
+    register_suggestions(app, get_suggestions(), render_page, use_language, visitor_of)
+    register_stats(app, render_page, visitor_of)
     sponsored = register_sponsor(app, find, render_page, use_language)
 
-    @app.get("/", response_class=HTMLResponse)
+    @app.get("/", response_class=HTMLResponse, include_in_schema=False)
     def home(request: Request) -> HTMLResponse:
         """The home page: the search box, the categories, the wall preview."""
-        preview = _wall_entries(get_wall().list_all(limit=WALL_PREVIEW_SIZE))
+        catalog = load_catalog()
+        categories = _categories(catalog.finished)
         return render_page(
             request,
             lambda: render_home(
-                _categories(load_catalog()), preview, origin_of(request),
-                assistant.popular() if assistant else (), assistant is not None))
+                categories, preview(WALL_PREVIEW_SIZE), origin_of(request),
+                assistant.popular() if assistant else (), assistant is not None and assistant.ready(),
+                listings.product_cards(catalog, listings.FEATURED),
+                listings.category_cards(catalog, categories),
+                {"projects": len(catalog.finished.repos), "products": len(listings.products(catalog)),
+                 "pieces": len(catalog.pieces.repos), "date": catalog.fetched_at},
+                fusion_cards(load_fusions()[:HOME_FUSIONS]),
+                listings.category_cards(catalog, _categories(catalog.pieces)[:12]) if catalog.pieces.repos else ""))
 
-    @app.get("/search", response_class=HTMLResponse)
+    @app.get("/alternatives", response_class=HTMLResponse, include_in_schema=False)
+    def alternatives_page(request: Request) -> HTMLResponse:
+        """Every product the catalog can replace."""
+        catalog = load_catalog()
+        return render_page(
+            request, lambda: listings.render_index(catalog, _categories(catalog.finished), origin_of(request)))
+
+    @app.get("/pieces", response_class=HTMLResponse, include_in_schema=False)
+    def pieces_page(request: Request) -> HTMLResponse:
+        """What products are made of, by area."""
+        catalog = load_catalog()
+        return render_page(
+            request, lambda: listings.render_pieces(catalog, _categories(catalog.pieces), origin_of(request)))
+
+    @app.get("/alternatives/{slug}", response_class=HTMLResponse, include_in_schema=False)
+    def product_page(request: Request, slug: str) -> HTMLResponse:
+        """Who replaces one product."""
+        entry = listings.products(load_catalog()).get(slug)
+        if entry is None:
+            raise HTTPException(status_code=404)
+        name, repos = entry
+        return render_page(request, lambda: listings.render_product(
+            slug, name, repos, _summaries(repo["full_name"] for repo in repos), origin_of(request)))
+
+    @app.get("/categories/{slug}", response_class=HTMLResponse, include_in_schema=False)
+    def category_page(request: Request, slug: str) -> HTMLResponse:
+        """The projects of one category."""
+        if slug == "devtools":  # it was a second name of the same category
+            return RedirectResponse("/categories/dev-tools", status_code=301)
+        repos = listings.in_category(load_catalog(), slug)
+        if not repos:
+            raise HTTPException(status_code=404)
+        return render_page(request, lambda: listings.render_category(
+            slug, repos, _summaries(repo["full_name"] for repo in repos), origin_of(request)))
+
+    @app.exception_handler(StarletteHTTPException)
+    async def not_found(request: Request, error: StarletteHTTPException) -> Response:
+        """A person gets a page, a program gets JSON."""
+        path = request.url.path
+        if error.status_code != 404 or path.startswith(("/api/", "/mcp")) or "text/html" not in request.headers.get("accept", ""):
+            return await http_exception_handler(request, error)
+        return render_page(
+            request,
+            lambda: render_error(
+                t("Página não encontrada"), t("Este endereço não existe. Procure o que você precisa aqui:")),
+            status_code=404)
+
+    @app.get("/search", response_class=HTMLResponse, include_in_schema=False)
     def search_page(request: Request, q: str | None = None) -> HTMLResponse:
         """The three-mode verdict of one query, with the ranked candidates.
 
@@ -319,16 +438,17 @@ def register_site(app: "FastAPI") -> bool:
             assistant, catalog, [query], load_thresholds(), use_language(request), CANDIDATE_LIMIT, may_ask=False)
         # The model is asked by the script of the page, so a crawler costs
         # nothing, and the wall waits for its verdict.
-        pending = assistant is not None and source == "unsure"
-        if result.verdict == "GAP" and not pending and request.query_params.get("from") != "wall":
-            get_wall().record(query)
+        talk = assistant is not None and assistant.ready()
+        pending = talk and source == "unsure"
+        if incomplete(result) and not pending and request.query_params.get("from") != "wall":
+            note_gap(query, result)
         return render_page(
             request,
             lambda: render_search(
                 query, result, origin_of(request), _maturity_summaries(result), advice,
-                assistant is not None, _by_name(catalog), builds_for(query), pending, sponsored))
+                talk, _by_name(catalog), builds_for(query), pending, sponsored))
 
-    @app.post("/api/assist")
+    @app.post("/api/assist", include_in_schema=False)
     def assist_endpoint(request: Request, body: dict[str, Any]) -> dict[str, Any]:
         """The model's reading of a request, drawn as the region of the page.
 
@@ -344,15 +464,15 @@ def register_site(app: "FastAPI") -> bool:
         result, advice, _ = resolve(
             assistant, catalog, turns, load_thresholds(), use_language(request), CANDIDATE_LIMIT, visitor_of(request))
         asked = len(turns) == 1 and not body.get("wall") and (advice is None or advice.size != "none")
-        if asked and result.verdict == "GAP":
-            get_wall().record(query)
+        if asked and incomplete(result):
+            note_gap(query, result)
         if advice is None:
             return {"html": None}
         return {"html": render_answer(
             query, result, origin_of(request), _maturity_summaries(result), advice,
             True, _by_name(catalog), builds_for(query), sponsored)}
 
-    @app.get("/repos/{owner}/{name}", response_class=HTMLResponse)
+    @app.get("/repos/{owner}/{name}", response_class=HTMLResponse, include_in_schema=False)
     def repository_page(
         request: Request,
         owner: str,
@@ -408,32 +528,47 @@ def register_site(app: "FastAPI") -> bool:
                     for option in entry["intents"]
                 },
             }
-        return render_page(request, lambda: render_repo(repo, panel, widget, origin_of(request)))
+        return render_page(request, lambda: render_repo(
+            repo, panel, widget, origin_of(request), listings.related(load_catalog(), repo),
+            "/alternatives/" + listings.slug_of(str(repo["saas_replaced"])) if repo.get("saas_replaced") else "",
+            _fusions_of(full_name)))
 
-    @app.get("/compare", response_class=HTMLResponse)
+    @app.get("/compare", response_class=HTMLResponse, include_in_schema=False)
     def compare_page(
-        request: Request, a: str | None = None, b: str | None = None
+        request: Request, a: str | None = None, b: str | None = None,
+        c: str | None = None, d: str | None = None, e: str | None = None,
     ) -> HTMLResponse:
-        """Two repositories side by side: the numbers and the curves.
+        """Two to five repositories side by side: the numbers and the curves.
 
         A candidate list says which repository answers the search. This
         page answers the question that comes after: which one of the two
         is the safer bet.
         """
-        from . import maturity
+        from . import maturity, xray
 
-        catalog = [str(repo.get("full_name") or "") for repo in load_catalog().repos]
-        first = _find_repo(a or "")
-        second = _find_repo(b or "")
+        catalog = load_catalog()
+        first, second = xray.find(catalog, a or ""), xray.find(catalog, b or "")
         if first is None or second is None:
             # A comparison without two repositories is a question, not an
             # error: the page asks which two.
             return render_page(
                 request,
-                lambda: render_compare_start(a or "", b or "", catalog, origin_of(request)))
+                lambda: render_compare_start(
+                    a or "", b or "", [name.strip()[:140] for name, found in ((a or "", first), (b or "", second)) if name.strip() and not found],
+                    origin_of(request)))
         store = maturity.MaturityStore()
-        record_a = store.get(str(first.get("full_name")))
-        record_b = store.get(str(second.get("full_name")))
+        # A name nobody knows is left out, and a name said twice counts once.
+        chosen = {str(repo["full_name"]): repo for repo in [first, second, *(xray.find(catalog, name) for name in (c, d, e) if name)] if repo}
+        records = {name: xray.record_of(store, repo) for name, repo in chosen.items()}
+        chosen = {name: repo for name, repo in chosen.items() if records[name] or repo in (first, second)}
+        if len(chosen) > 2 and all(records[name] for name in chosen):
+            weeks = {name: store.star_weeks(name) for name in chosen}
+            return render_page(request, lambda: render_compare_many(
+                list(chosen.values()),
+                maturity.comparison_of([(records[name], weeks[name], store.get_scorecard(name)) for name in chosen]),
+                list(weeks.values()), origin_of(request)))
+        record_a = xray.record_of(store, first)
+        record_b = xray.record_of(store, second)
         if record_a is None or record_b is None:
             missing = [
                 name
@@ -453,6 +588,8 @@ def register_site(app: "FastAPI") -> bool:
                         names=", ".join(missing),
                     ),
                     origin_of(request),
+                    origin_of(request) + compare_path([str(first["full_name"]), str(second["full_name"])]),
+                    og_compare_url(origin_of(request), [str(first["full_name"]), str(second["full_name"])]),
                 ))
         return render_page(
             request,
@@ -478,32 +615,54 @@ def register_site(app: "FastAPI") -> bool:
                     store.star_weeks(str(second["full_name"])),
                 ),
                 origin_of(request),
-                catalog,
             ))
 
-    @app.get("/unanswered", response_class=HTMLResponse)
+    @app.get("/unanswered", response_class=HTMLResponse, include_in_schema=False)
     def unanswered(request: Request) -> HTMLResponse:
         """The public wall of searches the catalog did not cover."""
-        entries = _wall_entries(get_wall().list_all(limit=WALL_PAGE_SIZE))
-        return render_page(request, lambda: render_wall(entries, origin_of(request)))
+        def page() -> str:
+            mine, others = demands()
+            return render_wall(mine, origin_of(request), others)
 
-    @app.get("/fusions", response_class=HTMLResponse)
+        return render_page(request, page)
+
+    @app.post("/unanswered/{demand}/upvote", include_in_schema=False)
+    def upvote(request: Request, demand: int) -> Response:
+        """Somebody needs the same thing. One vote for each address."""
+        if request.headers.get("sec-fetch-site", "same-origin") != "same-origin":
+            raise HTTPException(status_code=403, detail="vote on the page of the wall")
+        entry = get_wall().get(demand)
+        if entry is None or not is_public(entry.query):
+            raise HTTPException(status_code=404)
+        entry = get_wall().upvote(demand, visitor_of(request))
+        if "application/json" in request.headers.get("accept", ""):
+            return JSONResponse({"id": demand, "votes": entry.votes})
+        return RedirectResponse("/unanswered", status_code=303)
+
+    @app.get("/fusions", response_class=HTMLResponse, include_in_schema=False)
     def fusions_page(request: Request) -> HTMLResponse:
         """The fusions the community proposed."""
         return render_page(request, lambda: render_fusions(load_fusions(), origin_of(request)))
 
-    @app.get("/embed", response_class=HTMLResponse)
+    @app.get("/agents", response_class=HTMLResponse, include_in_schema=False)
+    def agents_page(request: Request) -> HTMLResponse:
+        """How a coding agent connects, and what it can ask."""
+        return render_page(request, lambda: render_agents(origin_of(request), _example()))
+
+    @app.get("/embed", response_class=HTMLResponse, include_in_schema=False)
     def embed_page(request: Request) -> HTMLResponse:
         """The page that explains how to embed the wall on another site."""
         return render_page(request, lambda: render_embed_page(origin_of(request)))
 
-    @app.get("/embed/mural", response_class=HTMLResponse)
+    @app.get("/embed/mural", response_class=HTMLResponse, include_in_schema=False)
     def embed_widget(request: Request) -> HTMLResponse:
         """The wall as a standalone widget, to be embedded in another site."""
-        entries = _wall_entries(get_wall().list_all(limit=WIDGET_SIZE))
-        return render_page(request, lambda: render_embed_widget(entries, origin_of(request)))
+        page = render_page(request, lambda: render_embed_widget(preview(WIDGET_SIZE), origin_of(request)))
+        # Said out loud: any site may show this page, and only this one.
+        page.headers["Content-Security-Policy"] = "frame-ancestors *"
+        return page
 
-    @app.get("/unanswered.xml")
+    @app.get("/unanswered.xml", include_in_schema=False)
     def unanswered_feed(request: Request) -> Response:
         """The RSS of the wall: the demands, newest first.
 
@@ -513,21 +672,22 @@ def register_site(app: "FastAPI") -> bool:
         """
         use_language(request)
         origin = origin_of(request)
-        entries = get_wall().list_all(limit=WALL_PAGE_SIZE)
+        mine, others = demands()
+        entries = sorted(mine + others, key=lambda entry: entry["last_seen"], reverse=True)
         items = []
         newest = ""
         for entry in entries:
-            query = str(entry.query or "")
+            query = str(entry["query"])
             link = f"{origin}/search?q={quote(query, safe='')}"
-            published = _rfc822(entry.last_seen)
+            published = _rfc822(entry["last_seen"])
             if published and not newest:
                 newest = published
             items.append(
                 "<item>"
                 f"<title>{_xml_escape(query)}</title>"
                 f"<link>{_xml_escape(link)}</link>"
-                f"<guid isPermaLink=\"false\">{_xml_escape(str(entry.id))}</guid>"
-                f"<description>{_xml_escape(t('Demanda registrada {count} vez(es).', count=entry.occurrences))}</description>"
+                f"<guid isPermaLink=\"false\">{_xml_escape(str(entry["id"]))}</guid>"
+                f"<description>{_xml_escape(t('Demanda registrada {count} vez(es).', count=entry["occurrences"]))}</description>"
                 f"<pubDate>{_xml_escape(published)}</pubDate>"
                 "</item>"
             )
@@ -541,9 +701,42 @@ def register_site(app: "FastAPI") -> bool:
             + "".join(items)
             + "</channel></rss>"
         )
-        return Response(content=feed, media_type="application/rss+xml")
+        return Response(content=feed, media_type="application/rss+xml; charset=utf-8")
 
-    @app.get("/og.png")
+    def picture(request: Request, repos: list[dict[str, Any]]) -> Response:
+        """The card of these projects, in the language of the link."""
+        from . import maturity, og
+
+        use_language(request)
+        store = maturity.MaturityStore()
+        paces = [str((maturity.summary_of(store, str(repo["full_name"])) or {}).get("commits_per_year") or "") for repo in repos]
+        card = og.repo_card(repos[0], paces[0]) if len(repos) == 1 else og.compare_card(repos, paces)
+        return Response(content=card, media_type="image/png", headers={"Cache-Control": "public, max-age=21600"})
+
+    @app.get("/og/repo/{owner}/{name}.png", include_in_schema=False)
+    def repo_picture(request: Request, owner: str, name: str) -> Response:
+        """The picture of a shared project."""
+        from . import xray
+
+        repo = xray.find(load_catalog(), f"{owner}/{name}")
+        if repo is None:
+            raise HTTPException(status_code=404)
+        return picture(request, [repo])
+
+    @app.get("/og/compare.png", include_in_schema=False)
+    def compare_picture(
+        request: Request, a: str = "", b: str = "", c: str = "", d: str = "", e: str = "",
+    ) -> Response:
+        """The picture of a shared comparison. A name nobody knows is left out."""
+        from . import xray
+
+        found = [xray.find(load_catalog(), name) for name in (a, b, c, d, e) if name]
+        repos = list({str(repo["full_name"]): repo for repo in found if repo}.values())
+        if len(repos) < 2:
+            raise HTTPException(status_code=404)
+        return picture(request, repos)
+
+    @app.get("/og.png", include_in_schema=False)
     def social_card(lang: str | None = None) -> Response:
         """The image of the social preview of the directory.
 
@@ -557,13 +750,58 @@ def register_site(app: "FastAPI") -> bool:
             return Response(content=b"", media_type="image/png", status_code=404)
         return Response(content=card.read_bytes(), media_type="image/png")
 
-    @app.get("/llms.txt", response_class=PlainTextResponse)
+    @app.get("/favicon.svg", include_in_schema=False)
+    def favicon_svg() -> Response:
+        """The mark of the directory."""
+        svg = MARK.replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" ', 1)
+        return Response(content=svg, media_type="image/svg+xml", headers={"Cache-Control": "public, max-age=86400"})
+
+    @app.get("/favicon.png", include_in_schema=False)
+    @app.get("/favicon.ico", include_in_schema=False)
+    def favicon_png() -> Response:
+        """The same mark, for the readers that do not draw SVG."""
+        return Response(content=(REPOSITORY_ROOT / "static" / "favicon.png").read_bytes(), media_type="image/png",
+                        headers={"Cache-Control": "public, max-age=86400"})
+
+    @app.get("/robots.txt", response_class=PlainTextResponse, include_in_schema=False)
+    def robots_txt(request: Request) -> PlainTextResponse:
+        """What a crawler may read. The dev copy is not indexed."""
+        if (request.url.hostname or "").startswith("dev."):
+            return PlainTextResponse("User-agent: *\nDisallow: /\n")
+        return PlainTextResponse(
+            # The card of a shared search is drawn from the page itself.
+            "User-agent: Twitterbot\nDisallow: /api/\n\n"
+            "User-agent: *\nDisallow: /api/\nDisallow: /search\n"
+            f"Sitemap: {origin_of(request)}/sitemap.xml\n"
+        )
+
+    @app.get("/sitemap.xml", include_in_schema=False)
+    def sitemap_xml(request: Request) -> Response:
+        """The pages of the directory: the fixed ones and one for each repository."""
+        catalog = load_catalog()
+        paths = ["/", "/agents", "/fusions", "/pieces", "/alternatives", "/compare", "/unanswered", "/suggest", "/embed"]
+        paths += [f"/alternatives/{slug}" for slug in listings.products(catalog)]
+        paths += [f"/categories/{slug}" for slug, _ in _categories(catalog)]
+        paths += [f"/repos/{repo['full_name']}" for repo in catalog.repos]
+        urls = "".join(
+            f"<url><loc>{_xml_escape(origin_of(request) + quote(path))}</loc></url>" for path in paths
+        )
+        return Response(
+            content='<?xml version="1.0" encoding="UTF-8"?>'
+            f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>',
+            media_type="application/xml",
+        )
+
+    @app.get("/llms.txt", response_class=PlainTextResponse, include_in_schema=False)
     def llms_txt() -> PlainTextResponse:
         """The contract of the directory, for an agent that reads text."""
-        if not LLMS_TXT_PATH.is_file():
+        path = LLMS_TXT_PATH
+        if i18n.visitor_language() == "en":
+            path = path.with_name("llms.en.txt")
+        if not path.is_file():
             return PlainTextResponse("llms.txt is missing\n", status_code=404)
         return PlainTextResponse(
-            LLMS_TXT_PATH.read_text(encoding="utf-8"), media_type="text/plain"
+            path.read_text(encoding="utf-8"), media_type="text/plain"
         )
 
     return sponsored

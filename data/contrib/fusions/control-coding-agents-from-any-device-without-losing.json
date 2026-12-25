@@ -1,0 +1,11 @@
+{
+  "intent": "control coding agents from any device without losing their memory",
+  "repos": [
+    "pingdotgg/t3code",
+    "akitaonrails/ai-memory"
+  ],
+  "how": "Install the ai-memory hooks and MCP server in Claude Code and Codex with ai-memory install-hooks and ai-memory install-mcp. T3 Code drives those same installations, with their login and plugins, so the threads started in it should read and write the same shared memory. Not run yet: check that the hooks fire inside a T3 Code thread.",
+  "status": "idea",
+  "intent_pt": "controlar agentes de código de qualquer aparelho sem perder a memória deles",
+  "how_pt": "Instale os hooks e o servidor MCP do ai-memory no Claude Code e no Codex, com ai-memory install-hooks e ai-memory install-mcp. O T3 Code usa essas mesmas instalações, com login e plugins, então as conversas abertas nele devem ler e gravar a mesma memória. Ainda não foi testado: confira se os hooks disparam dentro de uma conversa do T3 Code."
+}

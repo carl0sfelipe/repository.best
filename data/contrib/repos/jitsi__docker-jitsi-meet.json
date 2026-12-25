@@ -1,0 +1,5 @@
+{
+  "repo": "jitsi/docker-jitsi-meet",
+  "category": "messaging",
+  "replaces": "Zoom"
+}

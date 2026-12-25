@@ -1,0 +1,5 @@
+{
+  "repo": "dbeaver/cloudbeaver",
+  "category": "databases",
+  "replaces": "TablePlus"
+}

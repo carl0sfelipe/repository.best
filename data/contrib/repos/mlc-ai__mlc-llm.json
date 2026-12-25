@@ -1,0 +1,5 @@
+{
+  "repo": "mlc-ai/mlc-llm",
+  "category": "ai-inference",
+  "replaces": "OpenAI"
+}

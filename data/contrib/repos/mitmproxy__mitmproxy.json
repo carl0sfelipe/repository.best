@@ -1,0 +1,5 @@
+{
+  "repo": "mitmproxy/mitmproxy",
+  "category": "security",
+  "replaces": "Charles Proxy"
+}

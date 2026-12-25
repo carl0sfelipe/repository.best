@@ -1,0 +1,5 @@
+{
+  "repo": "rustfs/rustfs",
+  "category": "files-backup",
+  "replaces": "Amazon S3"
+}

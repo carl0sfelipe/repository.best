@@ -1,0 +1,5 @@
+{
+  "repo": "logto-io/logto",
+  "category": "auth",
+  "replaces": "Auth0"
+}

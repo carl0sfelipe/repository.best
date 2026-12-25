@@ -121,7 +121,7 @@ def test_search_returns_no_candidate_when_nothing_matches(catalog: Catalog, thre
     0.000.
     """
     match_threshold, fusion_threshold = thresholds
-    result = search_intents(catalog, "zzz xylophone unicorn 99", match_threshold, fusion_threshold)
+    result = search_intents(catalog, "zzz xylophone wyvern 99", match_threshold, fusion_threshold)
 
     assert result.verdict == "GAP"
     assert result.candidates == ()
@@ -155,7 +155,7 @@ def test_search_is_deterministic(catalog: Catalog, thresholds: tuple[float, floa
 
 def test_labeled_queries_are_present() -> None:
     payload = json.loads(LABELED_PATH.read_text(encoding="utf-8"))
-    assert len(payload["rows"]) == 82
+    assert len(payload["rows"]) == 106
 
 
 BOOKMARKS = {
@@ -245,7 +245,8 @@ def test_new_category_labels_follow_the_language() -> None:
         assert category_label("gamedev-3d") == "Game dev e 3D"
         assert category_label("infra") == "Infraestrutura"
         assert category_label("audio-music") == "Áudio e produção musical"
-        assert category_label("observability") == "observability"
+        assert category_label("observability") == "Monitoramento"
+        assert category_label("a-new-one") == "a-new-one"
         set_language("en")
         assert category_label("ai-inference") == "AI inference"
         assert category_label("infra") == "Infrastructure"

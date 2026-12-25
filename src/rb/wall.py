@@ -19,12 +19,14 @@ containment rule catches a demand named briefly ("datadog logs") against
 the same demand named in full ("alternative to datadog for logs").
 """
 
+import hashlib
 import os
 import re
 import sqlite3
 import threading
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from functools import lru_cache
 from pathlib import Path
 
 from .search import STOPWORDS, fold
@@ -60,6 +62,22 @@ CREATE TABLE IF NOT EXISTS unanswered (
 """
 
 
+# Who voted is a short piece of a hash: enough to know the same person again
+# on the same request, and too short to find the address it came from.
+_VOTES = """
+CREATE TABLE IF NOT EXISTS vote (
+    demand INTEGER NOT NULL,
+    voter TEXT NOT NULL,
+    at TEXT NOT NULL,
+    PRIMARY KEY (demand, voter))
+"""
+VOTER_LENGTH = 5
+
+_SELECT = (
+    "SELECT id, query, occurrences, first_seen, last_seen, "
+    "(SELECT COUNT(*) FROM vote WHERE demand = unanswered.id) AS votes FROM unanswered ")
+
+
 @dataclass(frozen=True)
 class UnansweredQuery:
     """One recorded search that the catalog did not cover."""
@@ -68,6 +86,7 @@ class UnansweredQuery:
     occurrences: int
     first_seen: str
     last_seen: str
+    votes: int = 0
 
 
 def normalize(query: str) -> frozenset[str]:
@@ -118,6 +137,49 @@ def similarity(left: frozenset[str], right: frozenset[str]) -> float:
     return overlap / len(union)
 
 
+# The wall is on the home page, and anyone can write on it by searching. An
+# address, a phone number or a page of text is not a request for software.
+_NOT_PUBLIC_RE = re.compile(r"https?:|www\.|@|\b[\w-]+\.(?:com|net|org|io|ru|cn|xyz|top)\b|\d{6,}|[<>{}\[\]\\|]", re.I)
+MAX_PUBLIC_LENGTH = 120
+
+_PORTUGUESE = frozenset(
+    "de da do das dos para com que uma um em ao aos por sem meu minha meus minhas gerador criar fazer "
+    "alternativa alternativas anuncios vendas financas quero preciso mandar controlar".split()
+)
+
+
+# What the owner took off the page, one request on each line. The database
+# keeps it: this file is a decision about the page, and it can be undone.
+HIDDEN_PATH = Path(__file__).resolve().parents[2] / "data" / "wall-hidden.txt"
+
+
+@lru_cache(maxsize=1)
+def hidden() -> frozenset[str]:
+    """The requests that are not shown."""
+    if not HIDDEN_PATH.is_file():
+        return frozenset()
+    lines = HIDDEN_PATH.read_text(encoding="utf-8").splitlines()
+    return frozenset(fold(line.strip()) for line in lines if line.strip() and not line.startswith("#"))
+
+
+def is_public(query: str) -> bool:
+    """True when a request can be shown to everybody. One word alone does not
+    say what somebody needs."""
+    text = str(query).strip()
+    return (
+        len(text) <= MAX_PUBLIC_LENGTH and len(text.split()) > 1
+        and not _NOT_PUBLIC_RE.search(text) and fold(text) not in hidden()
+    )
+
+
+def language_of(query: str) -> str:
+    """"pt" when the request looks Portuguese, "en" when it does not."""
+    text = str(query)
+    if any(ord(char) > 127 and char.isalpha() for char in text):
+        return "pt"
+    return "pt" if _PORTUGUESE & set(_TOKEN_RE.findall(fold(text))) else "en"
+
+
 def same_demand(left: str, right: str) -> bool:
     """True when two queries ask for the same thing."""
     return similarity(distinctive(left), distinctive(right)) >= SIMILARITY_THRESHOLD
@@ -157,6 +219,7 @@ class AnswerWall:
         self._connection.row_factory = sqlite3.Row
         with self._lock:
             self._connection.execute(_SCHEMA)
+            self._connection.execute(_VOTES)
             self._connection.commit()
 
     def _connect(self) -> sqlite3.Connection:
@@ -214,9 +277,7 @@ class AnswerWall:
         """The wall, most demanded first."""
         with self._lock:
             rows = self._connect().execute(
-                "SELECT id, query, occurrences, first_seen, last_seen "
-                "FROM unanswered ORDER BY occurrences DESC, last_seen DESC, id ASC "
-                "LIMIT ?",
+                _SELECT + "ORDER BY occurrences + votes DESC, last_seen DESC, id ASC LIMIT ?",
                 (int(limit),),
             ).fetchall()
         return [
@@ -226,9 +287,27 @@ class AnswerWall:
                 occurrences=int(row["occurrences"]),
                 first_seen=str(row["first_seen"]),
                 last_seen=str(row["last_seen"]),
+                votes=int(row["votes"]),
             )
             for row in rows
         ]
+
+    def get(self, demand: int) -> UnansweredQuery | None:
+        """One request of the wall."""
+        with self._lock:
+            return self._get(demand)
+
+    def upvote(self, demand: int, visitor: str) -> UnansweredQuery | None:
+        """Count somebody who needs the same thing, once for each address."""
+        voter = hashlib.sha256(f"{demand} {visitor}".encode()).hexdigest()[:VOTER_LENGTH]
+        with self._lock:
+            if self._get(demand) is None:
+                return None
+            connection = self._connect()
+            connection.execute("INSERT OR IGNORE INTO vote (demand, voter, at) VALUES (?, ?, ?)",
+                               (demand, voter, datetime.now(timezone.utc).date().isoformat()))
+            connection.commit()
+            return self._get(demand)
 
     def close(self) -> None:
         """Close the database."""
@@ -237,16 +316,18 @@ class AnswerWall:
                 self._connection.close()
                 self._connection = None
 
-    def _get(self, row_id: int) -> UnansweredQuery:
+    def _get(self, row_id: int) -> UnansweredQuery | None:
         row = self._connect().execute(
-            "SELECT id, query, occurrences, first_seen, last_seen "
-            "FROM unanswered WHERE id = ?",
+            _SELECT + "WHERE id = ?",
             (row_id,),
         ).fetchone()
+        if row is None:
+            return None
         return UnansweredQuery(
             id=int(row["id"]),
             query=str(row["query"]),
             occurrences=int(row["occurrences"]),
             first_seen=str(row["first_seen"]),
             last_seen=str(row["last_seen"]),
+            votes=int(row["votes"]),
         )

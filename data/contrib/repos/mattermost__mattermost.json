@@ -1,0 +1,5 @@
+{
+  "repo": "mattermost/mattermost",
+  "category": "team-chat",
+  "replaces": "Slack"
+}

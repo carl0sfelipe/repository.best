@@ -1,0 +1,5 @@
+{
+  "repo": "woodpecker-ci/woodpecker",
+  "category": "infra",
+  "replaces": "GitHub Actions"
+}

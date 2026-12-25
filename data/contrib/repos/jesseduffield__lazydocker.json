@@ -1,0 +1,5 @@
+{
+  "repo": "jesseduffield/lazydocker",
+  "category": "paas",
+  "replaces": "Docker Desktop"
+}

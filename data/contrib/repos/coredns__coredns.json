@@ -1,0 +1,5 @@
+{
+  "repo": "coredns/coredns",
+  "category": "networking",
+  "replaces": "Amazon Route 53"
+}

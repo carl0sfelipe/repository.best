@@ -1,0 +1,5 @@
+{
+  "repo": "ungoogled-software/ungoogled-chromium",
+  "category": "browsers",
+  "replaces": "Google Chrome"
+}

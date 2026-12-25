@@ -1,0 +1,5 @@
+{
+  "repo": "django/channels",
+  "category": "realtime-kit",
+  "kind": "piece"
+}

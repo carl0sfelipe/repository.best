@@ -1,0 +1,5 @@
+{
+  "repo": "run-llama/liteparse",
+  "category": "capture",
+  "replaces": "Amazon Textract"
+}

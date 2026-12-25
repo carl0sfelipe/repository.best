@@ -1,0 +1,5 @@
+{
+  "repo": "StarRocks/starrocks",
+  "category": "databases",
+  "replaces": "Snowflake"
+}

@@ -1,0 +1,5 @@
+{
+  "repo": "OpenNebula/one",
+  "category": "infra",
+  "replaces": "VMware vSphere"
+}

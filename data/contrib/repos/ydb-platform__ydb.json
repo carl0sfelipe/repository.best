@@ -1,0 +1,5 @@
+{
+  "repo": "ydb-platform/ydb",
+  "category": "databases",
+  "replaces": "Google Cloud Spanner"
+}

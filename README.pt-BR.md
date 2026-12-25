@@ -2,7 +2,9 @@
 
 [English](README.md) · Quer ajudar? Veja [CONTRIBUTING.md](CONTRIBUTING.md): um repositório ou uma fusão nova é um arquivo pequeno, e dá para propor por formulário, sem usar git.
 
-Diretório de alternativas open source a SaaS comercial, com busca por
+Diretório de projetos open source para usar e para fundir: produtos prontos,
+que substituem software comercial, e peças maduras (bibliotecas, modelos,
+motores e SDKs) para criar produtos novos. A busca é por
 **intenção** que devolve um veredito de três modos:
 
 | Veredito | Significado |

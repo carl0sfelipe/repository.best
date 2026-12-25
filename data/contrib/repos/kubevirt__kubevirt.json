@@ -1,0 +1,5 @@
+{
+  "repo": "kubevirt/kubevirt",
+  "category": "infra",
+  "replaces": "VMware vSphere"
+}

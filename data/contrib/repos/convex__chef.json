@@ -1,5 +1,5 @@
 {
   "repo": "convex/chef",
-  "category": "agents",
-  "replaces": "Bolt"
+  "category": "apps",
+  "replaces": "Lovable"
 }

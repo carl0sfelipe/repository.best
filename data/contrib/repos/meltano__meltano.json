@@ -1,0 +1,5 @@
+{
+  "repo": "meltano/meltano",
+  "category": "data",
+  "replaces": "Fivetran"
+}

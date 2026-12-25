@@ -1,0 +1,5 @@
+{
+  "repo": "neondatabase/neon",
+  "category": "databases",
+  "replaces": "Amazon Aurora"
+}

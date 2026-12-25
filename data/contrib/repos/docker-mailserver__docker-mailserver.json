@@ -1,0 +1,5 @@
+{
+  "repo": "docker-mailserver/docker-mailserver",
+  "category": "mailing",
+  "replaces": "Google Workspace"
+}

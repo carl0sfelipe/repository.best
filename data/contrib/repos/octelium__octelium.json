@@ -1,5 +1,5 @@
 {
   "repo": "octelium/octelium",
-  "category": "infra",
-  "replaces": "ngrok"
+  "category": "networking",
+  "replaces": "Tailscale"
 }

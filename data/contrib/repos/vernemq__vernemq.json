@@ -1,0 +1,5 @@
+{
+  "repo": "vernemq/vernemq",
+  "category": "infra",
+  "replaces": "AWS IoT Core"
+}

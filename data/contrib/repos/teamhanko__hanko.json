@@ -1,0 +1,5 @@
+{
+  "repo": "teamhanko/hanko",
+  "category": "auth",
+  "replaces": "Auth0"
+}

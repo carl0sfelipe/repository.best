@@ -1,5 +1,5 @@
 {
   "repo": "elliothux/open-compute",
-  "category": "infra",
+  "category": "paas",
   "replaces": "Cloudflare Workers"
 }

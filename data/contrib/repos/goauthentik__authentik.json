@@ -1,0 +1,5 @@
+{
+  "repo": "goauthentik/authentik",
+  "category": "auth",
+  "replaces": "Okta"
+}

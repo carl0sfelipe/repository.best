@@ -1,0 +1,5 @@
+{
+  "repo": "wireapp/wire-server",
+  "category": "team-chat",
+  "replaces": "Slack"
+}

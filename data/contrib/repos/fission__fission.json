@@ -1,0 +1,5 @@
+{
+  "repo": "fission/fission",
+  "category": "paas",
+  "replaces": "AWS Lambda"
+}

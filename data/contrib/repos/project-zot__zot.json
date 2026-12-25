@@ -1,0 +1,5 @@
+{
+  "repo": "project-zot/zot",
+  "category": "infra",
+  "replaces": "Amazon ECR"
+}

@@ -24,7 +24,11 @@ class Candidate:
     data_catalogacao: str = ""
     status_ativo: str = ""
     descricao_curta: str = ""
+    summary_pt: str = ""
+    summary_en: str = ""
     post_url: str = ""
+    job: str = ""
+    language: str = ""
 
 
 @dataclass(frozen=True)
@@ -39,6 +43,9 @@ class SearchResult:
     threshold_used: float
     # The parts of the request (`rb.intent.Part`), when it was understood.
     parts: tuple = ()
+    # What the answer can be built with. A piece never makes a MATCH: a
+    # library that recognizes speech is not an application that does it.
+    pieces: tuple[Candidate, ...] = ()
 
 
 def _matched(candidate: Candidate) -> set[str]:
@@ -90,6 +97,12 @@ def strongest_pair(
     """The complementary pair that answers best, and its score."""
     best_pair: tuple[Candidate, Candidate] | None = None
     best_pair_score = 0.0
+    # Of those that cover the same terms only the best can be in the pair, and
+    # `matched` comes best first: a large catalog has few different covers.
+    covers: dict[frozenset[str], Candidate] = {}
+    for candidate in matched:
+        covers.setdefault(frozenset(_matched(candidate)), candidate)
+    matched = list(covers.values())
     for i in range(len(matched)):
         for j in range(i + 1, len(matched)):
             first, second = matched[i], matched[j]

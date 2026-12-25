@@ -1,0 +1,5 @@
+{
+  "repo": "microsoft/vscode",
+  "category": "dev-tools",
+  "replaces": "Cursor"
+}

@@ -1,0 +1,5 @@
+{
+  "repo": "odoo/odoo",
+  "category": "business",
+  "replaces": "NetSuite"
+}

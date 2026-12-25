@@ -121,7 +121,7 @@ calibration = json.loads(pathlib.Path("data/eval/calibration.json").read_text())
 catalog = Catalog.load(pathlib.Path("data/seed/repos.json"))
 result = search_intents(
     catalog,
-    "zzz xylophone unicorn 99",
+    "zzz xylophone wyvern 99",
     calibration["match_threshold"],
     calibration["fusion_threshold"],
 )
@@ -145,11 +145,12 @@ PYGAP
 import json, sys, pathlib
 sys.path.insert(0, "src")
 from rb.catalog import Catalog
-from rb.search import search_intents
+from rb.intent import answer
 
 calibration = json.loads(pathlib.Path("data/eval/calibration.json").read_text())
 catalog = Catalog.load(pathlib.Path("data/seed/repos.json"))
-result = search_intents(
+# The answer of the site, the API and the MCP server.
+result = answer(
     catalog,
     "record a demo of my app and track who watched the analytics",
     calibration["match_threshold"],
@@ -259,7 +260,7 @@ except Exception as exc:
     sys.exit(1)
 from rb.api import create_app
 with TestClient(create_app()) as client:
-    r = client.get("/search", params={"q": "zzz xylophone unicorn 99"})
+    r = client.get("/search", params={"q": "zzz xylophone wyvern 99"})
     if r.status_code != 200:
         print(f"FAIL: /search returned {r.status_code}", file=sys.stderr)
         sys.exit(1)
@@ -270,7 +271,7 @@ with TestClient(create_app()) as client:
     # O outro GAP: a busca não é coberta, mas há vizinhos. A página tem de
     # dizer que nenhum deles cobre — senão "Não existe" em cima de "Candidatos
     # ranqueados" se lê como se a lista fosse a resposta.
-    near = client.get("/search", params={"q": "controlar o estoque da minha padaria"})
+    near = client.get("/search", params={"q": "controlar meu aquário"})
     if near.status_code != 200:
         print(f"FAIL: /search returned {near.status_code}", file=sys.stderr)
         sys.exit(1)

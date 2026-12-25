@@ -1,0 +1,5 @@
+{
+  "repo": "exceptionless/Exceptionless",
+  "category": "observability",
+  "replaces": "Sentry"
+}

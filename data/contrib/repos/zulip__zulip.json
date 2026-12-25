@@ -1,0 +1,5 @@
+{
+  "repo": "zulip/zulip",
+  "category": "team-chat",
+  "replaces": "Slack"
+}

@@ -1,0 +1,5 @@
+{
+  "repo": "apache/nifi",
+  "category": "data",
+  "replaces": "Fivetran"
+}

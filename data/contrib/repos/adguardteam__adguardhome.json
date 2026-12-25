@@ -1,0 +1,5 @@
+{
+  "repo": "AdguardTeam/AdGuardHome",
+  "category": "networking",
+  "replaces": "AdGuard DNS"
+}

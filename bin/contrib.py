@@ -33,10 +33,10 @@ BUILDS = ROOT / "data" / "contrib" / "builds"
 REPO_RE = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/[A-Za-z0-9._-]{1,100}")
 CATEGORY_RE = re.compile(r"[a-z][a-z0-9-]{1,23}")
 SLUG_RE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
-REPO_KEYS = {"repo", "category", "replaces"}
+REPO_KEYS = {"repo", "category"}
 FUSION_KEYS = {"intent", "repos", "how", "status"}
 BUILD_KEYS = {"intent", "repo"}
-STATUSES = ("idea", "working")
+STATUSES = ("idea", "working", "starter-kit")
 
 
 class Problem(ValueError):
@@ -82,17 +82,25 @@ def repo_name(value: object) -> str:
 
 def check_repo(data: object) -> dict:
     """Check one repository proposal."""
-    data = keys(data, REPO_KEYS)
+    data = keys(data, REPO_KEYS, {"replaces", "kind"})
     repo_name(data["repo"])
     if not CATEGORY_RE.fullmatch(str(data["category"])):
         raise Problem('"category" must be a short lowercase word, such as "docs"')
-    text(data, "replaces", 2, 60)
+    # A piece is what products are made of: it replaces nothing by itself.
+    if "kind" in data:
+        if data["kind"] != "piece" or "replaces" in data:
+            raise Problem('"kind" is "piece", and a piece has no "replaces"')
+    else:
+        text(data, "replaces", 2, 60)
     return data
 
 
 def check_fusion(data: object) -> dict:
     """Check one fusion proposal."""
-    data = keys(data, FUSION_KEYS, {"proof"})
+    data = keys(data, FUSION_KEYS, {"proof", "kit", "intent_pt", "how_pt", "makes", "makes_pt"})
+    for key, low, high in (("intent_pt", 10, 140), ("how_pt", 40, 600), ("makes", 10, 200), ("makes_pt", 10, 200)):
+        if key in data:
+            text(data, key, low, high)
     text(data, "intent", 10, 140)
     text(data, "how", 40, 600)
     pair = data["repos"]
@@ -104,8 +112,12 @@ def check_fusion(data: object) -> dict:
         raise Problem(f'"status" must be one of {STATUSES}')
     if "proof" in data and not text(data, "proof", 12, 300).startswith("https://"):
         raise Problem('"proof" must be an https:// link')
-    if data["status"] == "working" and "proof" not in data:
-        raise Problem('a "working" fusion needs a "proof" link (demo, repository or write-up)')
+    if "kit" in data and not text(data, "kit", 12, 300).startswith("https://"):
+        raise Problem('"kit" must be an https:// link')
+    if data["status"] != "idea" and "proof" not in data:
+        raise Problem(f'a "{data["status"]}" fusion needs a "proof" link (demo, repository or write-up)')
+    if (data["status"] == "starter-kit") != ("kit" in data):
+        raise Problem('a "starter-kit" fusion, and only it, has a "kit" link to the template')
     return data
 
 
@@ -186,6 +198,18 @@ def validate() -> tuple[list[str], list[dict], list[dict], list[dict]]:
     return problems, repos, fusions, builds
 
 
+def read_from_github() -> set[str]:
+    """The projects of the catalog that GitHub already confirmed: public, alive and with a licence.
+
+    bin/fetch-seed-metadata.py reads all of them, 100 per request. Asking again one
+    by one takes more than the time and the quota of a CI run."""
+    path = SEED.with_name("repos.json")
+    if not path.exists():
+        return set()
+    rows = json.loads(path.read_text(encoding="utf-8"))["repos"]
+    return {row["full_name"].lower() for row in rows if not row["archived"] and row["license_spdx"]}
+
+
 def check_online(repo: str) -> str | None:
     """Ask GitHub about one repository. Returns the problem, or None."""
     headers = {"Accept": "application/vnd.github+json", "User-Agent": "repository-best-contrib"}
@@ -219,18 +243,21 @@ def write(path: Path, data: dict) -> Path:
 
 
 def add_repo(repo: str, category: str, replaces: str) -> Path:
-    """Create the file of a repository proposal."""
-    data = check_repo({"repo": repo, "category": category, "replaces": replaces})
+    """Create the file of a repository proposal. One that replaces nothing is
+    a piece."""
+    data = check_repo({"repo": repo, "category": category, **({"replaces": replaces} if replaces else {"kind": "piece"})})
     if repo.lower() in {row[1].lower() for row in seed_rows()}:
         raise Problem(f"{repo} is already in the catalog")
     return write(REPOS / repo_file(repo), data)
 
 
-def add_fusion(intent: str, repos: list[str], how: str, status: str, proof: str) -> Path:
+def add_fusion(intent: str, repos: list[str], how: str, status: str, proof: str, kit: str = "") -> Path:
     """Create the file of a fusion proposal."""
     data = {"intent": intent, "repos": repos, "how": how, "status": status}
     if proof:
         data["proof"] = proof
+    if kit:
+        data["kit"] = kit
     check_fusion(data)
     if not slug(intent):
         raise Problem('"intent" needs at least one plain letter or number')
@@ -275,13 +302,16 @@ def main(argv: list[str] | None = None) -> int:
     one = commands.add_parser("add-repo", help="propose a repository")
     one.add_argument("repo", help="owner/name on GitHub")
     one.add_argument("--category", required=True, help=", ".join(sorted({row[0] for row in seed_rows()})))
-    one.add_argument("--replaces", required=True, help="the commercial product it replaces")
+    what = one.add_mutually_exclusive_group(required=True)
+    what.add_argument("--replaces", default="", help="the commercial product it replaces")
+    what.add_argument("--piece", action="store_true", help="a library, model, engine or SDK to build with")
     two = commands.add_parser("add-fusion", help="propose a fusion of two repositories")
     two.add_argument("--intent", required=True, help="what somebody would search for")
     two.add_argument("--repos", required=True, nargs=2, metavar="OWNER/NAME")
     two.add_argument("--how", required=True, help="how the two connect")
     two.add_argument("--status", choices=STATUSES, default="idea")
-    two.add_argument("--proof", default="", help="https link, required when the status is working")
+    two.add_argument("--proof", default="", help="https link, required when the status is not idea")
+    two.add_argument("--kit", default="", help="https link of the template, for a starter-kit")
     four = commands.add_parser("add-build", help="announce that you are building something that is missing")
     four.add_argument("repo", help="owner/name on GitHub")
     four.add_argument("--intent", required=True, help="the request it answers")
@@ -293,7 +323,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "add-repo":
             add_repo(args.repo, args.category, args.replaces)
         elif args.command == "add-fusion":
-            add_fusion(args.intent, args.repos, args.how, args.status, args.proof)
+            add_fusion(args.intent, args.repos, args.how, args.status, args.proof, args.kit)
         elif args.command == "add-build":
             add_build(args.intent, args.repo)
         elif args.command == "from-issue":
@@ -303,7 +333,10 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     problems, repos, fusions, builds = validate()
     if getattr(args, "online", False):
+        known = read_from_github()
         for data in repos + builds:
+            if data["repo"].lower() in known:
+                continue
             problem = check_online(data["repo"])
             if problem:
                 problems.append(f"{data['repo']} {problem}")

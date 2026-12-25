@@ -5,5 +5,7 @@
     "n8n-io/n8n"
   ],
   "how": "Run both with Docker. In n8n, an HTTP Request node calls the REST API of your self-hosted Firecrawl, and the next nodes filter the returned markdown and send it to a database, a sheet or a chat.",
-  "status": "idea"
+  "status": "idea",
+  "intent_pt": "coletar dados de sites e automatizar o que acontece com eles",
+  "how_pt": "Rode os dois com Docker. No n8n, um nó HTTP Request chama a API do seu Firecrawl, e os nós seguintes filtram o markdown e mandam o resultado para um banco, uma planilha ou um chat."
 }

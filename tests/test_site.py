@@ -122,7 +122,7 @@ def test_the_home_page_lists_the_categories(client):
     assert "Modelos de IA" in response.text
     assert "Game dev e 3D" in response.text
     assert "Infraestrutura" in response.text
-    assert 'href="/search?q=ai-inference"' in response.text
+    assert 'href="/categories/ai-inference"' in response.text
 
 
 def test_a_bookmark_repository_shows_where_it_came_from(client):
@@ -185,7 +185,7 @@ def test_the_gap_page_says_that_the_near_candidates_do_not_cover(client):
     Sem essa frase, "Não existe" em cima de "Candidatos ranqueados" se lê
     como se a lista fosse a resposta da busca.
     """
-    response = client.get("/search", params={"q": "controlar o estoque da minha padaria"})
+    response = client.get("/search", params={"q": "controlar meu aquário"})
 
     assert response.status_code == 200
     assert "Não existe" in response.text

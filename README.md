@@ -1,6 +1,6 @@
 # repository.best
 
-**Search for what you need, not for a project name.** repository.best is a directory of open source alternatives to commercial software. Every search gets one of three answers:
+**Search for what you need, not for a project name.** repository.best is a directory of open source projects to use and to join: finished projects that replace commercial software, and mature pieces (libraries, models, engines, SDKs) to build new products with. Every search gets one of three answers:
 
 | Answer | What it means |
 |---|---|
@@ -8,7 +8,7 @@
 | `FUSION` | No single project does it, but two of them together do. |
 | `GAP` | Nothing here covers it yet, so the search goes on a public wall of missing things. |
 
-Try it: **[dev.repository.best](https://dev.repository.best/?lang=en)** · [Português](README.pt-BR.md)
+Try it: **[repository.best](https://repository.best/?lang=en)** · [Português](README.pt-BR.md)
 
 ## Help in two minutes
 
@@ -26,9 +26,9 @@ You never need a token, an invitation or write access. The forms and the pull re
 python3 bin/contrib.py add-repo owner/name --category docs --replaces Notion
 ```
 
-**What is a fusion?** Two projects that solve a problem together. For example, [Firecrawl](https://github.com/firecrawl/firecrawl) reads websites and [n8n](https://github.com/n8n-io/n8n) automates what happens next. You describe how they connect; it appears at [/fusions](https://dev.repository.best/fusions) after the next deploy.
+**What is a fusion?** Two projects that solve a problem together. For example, [Firecrawl](https://github.com/firecrawl/firecrawl) reads websites and [n8n](https://github.com/n8n-io/n8n) automates what happens next. You describe how they connect; it appears at [/fusions](https://repository.best/fusions) after the next deploy.
 
-**Need ideas?** The [wall of unanswered searches](https://dev.repository.best/unanswered) lists what people looked for and did not find.
+**Need ideas?** The [wall of unanswered searches](https://repository.best/unanswered) lists what people looked for and did not find.
 
 ## How a request is answered
 
@@ -59,6 +59,8 @@ The context is stacked in `data/factory` so that most of the input is billed at 
 Each build also leaves a draft for the [llms.surf](https://llms.surf) library of specs:
 `PYTHONPATH=src python -m rb.sponsor specs DIR`.
 
+The offers of the pages are addresses of yours: `RB_CONTACT_URL` (a page, a calendar or a contact for private work; `https://llms.surf` when it is not set, and `off` hides it) and the affiliate links `RB_DEPLOY_HETZNER_URL`, `RB_DEPLOY_RAILWAY_URL` and `RB_DEPLOY_DIGITALOCEAN_URL`, which only show when they are set.
+
 ## Run it on your machine
 
 You need [uv](https://docs.astral.sh/uv/). No database to set up, no keys.
@@ -88,7 +90,7 @@ Open <http://localhost:8080>.
 
 - **The numbers come from GitHub.** Stars, licences and dates are fetched from its API, never typed by hand.
 - **The search is simple and repeatable.** It compares the words of your question with the words of each project. It does not use an AI model, so it can miss synonyms.
-- **The limits between the three answers are measured.** They are tuned on 40 labelled searches; [calibration.json](data/eval/calibration.json) shows how many the current setting gets right. Those are the same searches used for tuning, so expect less on new ones.
+- **The limits between the three answers are measured.** They are tuned on 95 labelled searches; [calibration.json](data/eval/calibration.json) shows how many the current setting gets right. Those are the same searches used for tuning, so expect less on new ones.
 
 ```
 data/contrib/   your suggestions: one small file each

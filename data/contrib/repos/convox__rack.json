@@ -1,0 +1,5 @@
+{
+  "repo": "convox/rack",
+  "category": "paas",
+  "replaces": "Heroku"
+}

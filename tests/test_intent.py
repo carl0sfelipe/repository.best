@@ -63,7 +63,7 @@ def test_a_request_with_a_missing_part_says_which_one():
 def test_the_needs_only_name_projects_of_the_catalog():
     known = {repo["full_name"] for repo in load_catalog().repos}
     for need in needs():
-        assert set(need["repos"]) <= known, need["key"]
+        assert {name for one in need.get("parts") or [need] for name in one["repos"]} <= known, need["key"]
         assert need["pt"] and need["en"] and need["github"]
 
 
@@ -258,9 +258,9 @@ def test_without_a_key_there_is_no_conversation(tmp_path, monkeypatch):
     from rb.api import create_app
 
     with TestClient(create_app()) as client:
-        page = client.get("/search", params={"q": "controlar o estoque da minha padaria"}).text
+        page = client.get("/search", params={"q": "controlar meu aquário"}).text
         assert " data-pending>" not in page and 'id="start"' in page and "Só para mim" in page
-        client.get("/search", params={"q": "controlar o estoque da minha padaria", "from": "wall"})
+        client.get("/search", params={"q": "controlar meu aquário", "from": "wall"})
         assert client.get("/api/unanswered").json()[0]["occurrences"] == 1
 
 

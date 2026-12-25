@@ -1,0 +1,5 @@
+{
+  "repo": "VirtualBox/virtualbox",
+  "category": "infra",
+  "replaces": "VMware Workstation"
+}

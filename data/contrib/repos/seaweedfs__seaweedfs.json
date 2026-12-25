@@ -1,0 +1,5 @@
+{
+  "repo": "seaweedfs/seaweedfs",
+  "category": "files-backup",
+  "replaces": "Amazon S3"
+}

@@ -1,0 +1,5 @@
+{
+  "repo": "podman-desktop/podman-desktop",
+  "category": "paas",
+  "replaces": "Docker Desktop"
+}

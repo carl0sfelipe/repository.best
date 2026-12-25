@@ -1,0 +1,5 @@
+{
+  "repo": "rmqtt/rmqtt",
+  "category": "infra",
+  "replaces": "HiveMQ"
+}

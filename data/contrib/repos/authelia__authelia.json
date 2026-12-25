@@ -1,0 +1,5 @@
+{
+  "repo": "authelia/authelia",
+  "category": "auth",
+  "replaces": "Okta"
+}

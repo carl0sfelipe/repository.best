@@ -1,0 +1,5 @@
+{
+  "repo": "duckdb/duckdb",
+  "category": "databases",
+  "replaces": "Amazon Redshift"
+}

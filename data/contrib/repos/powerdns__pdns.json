@@ -1,0 +1,5 @@
+{
+  "repo": "PowerDNS/pdns",
+  "category": "networking",
+  "replaces": "Amazon Route 53"
+}

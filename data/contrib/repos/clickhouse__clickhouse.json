@@ -1,0 +1,5 @@
+{
+  "repo": "ClickHouse/ClickHouse",
+  "category": "databases",
+  "replaces": "Snowflake"
+}

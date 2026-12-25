@@ -1,0 +1,5 @@
+{
+  "repo": "signalapp/Signal-iOS",
+  "category": "messaging",
+  "replaces": "WhatsApp"
+}

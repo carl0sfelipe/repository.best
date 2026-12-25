@@ -1,0 +1,5 @@
+{
+  "repo": "Yubico/yubioath-flutter",
+  "category": "passwords",
+  "replaces": "Google Authenticator"
+}

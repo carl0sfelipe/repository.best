@@ -1,0 +1,5 @@
+{
+  "repo": "ntop/n2n",
+  "category": "networking",
+  "replaces": "Tailscale"
+}

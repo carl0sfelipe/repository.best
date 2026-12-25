@@ -1,0 +1,5 @@
+{
+  "repo": "screwdriver-cd/screwdriver",
+  "category": "infra",
+  "replaces": "CircleCI"
+}

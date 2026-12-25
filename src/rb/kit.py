@@ -44,7 +44,7 @@ def _pieces(parts: Sequence[Part], repos: Mapping[str, Mapping[str, Any]]) -> li
 
 def brief(
     mode: str, query: str, parts: Sequence[Part], repos: Mapping[str, Mapping[str, Any]],
-    steps: Sequence[str] = (), done: Sequence[str] = (),
+    steps: Sequence[str] = (), done: Sequence[str] = (), pieces: Sequence[str] = (),
 ) -> str:
     """The prompt of one mode: "use", "hack" or "project"."""
     if mode == "project":
@@ -58,6 +58,9 @@ def brief(
         lines += [t("Passos sugeridos:"), *(f"{n}. {step}" for n, step in enumerate(steps, 1)), ""]
     if done:
         lines += [t("Está pronto quando:"), *(f"- {check}" for check in done), ""]
+    if pieces and mode != "use":
+        lines += [t("Peças maduras que podem ajudar. Confira se servem antes de usar:"),
+                  *(f"- {name} (https://github.com/{name})" for name in pieces), ""]
     lines.append(t("Regras:"))
     if mode == "project":
         lines += [
@@ -75,6 +78,23 @@ def brief(
             t("- No fim, explique em três linhas como eu uso de novo."),
         ]
     lines.append(t("- Nunca peça minhas senhas na conversa nem coloque chaves no código: diga onde eu devo guardá-las."))
+    return "\n".join(lines)
+
+
+def fusion_brief(intent: str, repos: Sequence[str], how: str, status: str, template: str = "") -> str:
+    """The prompt that joins the two projects of a fusion."""
+    lines = [t("Quero juntar dois projetos de código aberto para isto: “{intent}”.", intent=intent), "",
+             t("Os projetos:"), *(f"- {name} (https://github.com/{name})" for name in repos), "",
+             t("Como eles se ligam:"), how, ""]
+    if template:
+        lines += [t("Comece por este modelo: {url}", url=template), ""]
+    if status == "idea":
+        lines += [t("Ninguém testou esta união ainda. Confira no README de cada projeto antes de instalar e me avise se algo não bater."), ""]
+    lines += [t("Regras:"),
+              t("- Antes de instalar, diga o que vai instalar e se algo custa dinheiro."),
+              t("- Confira a licença dos dois projetos para o uso que eu quero."),
+              t("- Comece pelo menor teste que prova que funciona e me mostre o resultado."),
+              t("- Nunca peça minhas senhas na conversa nem coloque chaves no código: diga onde eu devo guardá-las.")]
     return "\n".join(lines)
 
 

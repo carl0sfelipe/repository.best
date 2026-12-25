@@ -17,11 +17,18 @@ the one the directory already has.
 from __future__ import annotations
 
 import html
+import json
+import os
+import re
+import unicodedata
+from functools import lru_cache
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, Mapping, Sequence
 from urllib.parse import quote
 
-from . import bestmodel, charts, model_widget, numbers
-from .i18n import category_label, is_english, language_urls, t
+from . import bestmodel, charts, model_widget, numbers, visits
+from .numbers import number
+from .i18n import category_label, is_english, language_urls, t, visitor_language
 
 if TYPE_CHECKING:  # pragma: no cover - imported for the type checkers only.
     from .verdict import SearchResult
@@ -40,6 +47,9 @@ STYLE = """
   --line: #e4e7ec;
   --accent: #4c6ef5;
   --series-2: #e8590c;
+  --series-3: #0b8a6a;
+  --series-4: #b5179e;
+  --series-5: #8a6d00;
   --accent-ink: #ffffff;
   --accent-soft: #eef1ff;
   --ok: #0ca678;
@@ -65,6 +75,9 @@ STYLE = """
     --line: #262c37;
     --accent: #748ffc;
     --series-2: #f0883e;
+    --series-3: #2fc79c;
+    --series-4: #f06ad8;
+    --series-5: #d9b43a;
     --accent-ink: #0d0f14;
     --accent-soft: #1c2333;
     --ok: #38d9a9;
@@ -138,11 +151,7 @@ header.top {
 }
 .brand { display: inline-flex; align-items: center; gap: .55rem; font-weight: 700; color: var(--ink); }
 .brand:hover { text-decoration: none; }
-.brand .dot {
-  width: 1.6rem; height: 1.6rem; border-radius: 9px;
-  background: linear-gradient(140deg, var(--accent), #7048e8);
-  box-shadow: var(--shadow-sm);
-}
+.brand svg { width: 1.7rem; height: 1.7rem; display: block; }
 .brand span { font-size: 1.02rem; letter-spacing: -0.01em; }
 nav.top-nav { margin-left: auto; display: flex; align-items: center; gap: .35rem; flex-wrap: wrap; }
 nav.top-nav a {
@@ -152,7 +161,7 @@ nav.top-nav a {
 nav.top-nav a:hover { color: var(--ink); background: var(--surface); text-decoration: none; }
 
 /* ── blocks ─────────────────────────────────────────────────────────────── */
-main { padding: 2.5rem 0 4rem; }
+main { padding: 2.5rem 0 1rem; }
 section { margin: 0 0 2.75rem; }
 .lead { color: var(--muted); font-size: 1.03rem; max-width: 46rem; }
 .muted { color: var(--muted); }
@@ -163,6 +172,7 @@ section { margin: 0 0 2.75rem; }
   box-shadow: var(--shadow-sm);
 }
 .card + .card { margin-top: .75rem; }
+.grid > .card, .grid-2 > .card, .grid-3 > .card { margin-top: 0; }
 .grid { display: grid; gap: .85rem; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
 .grid-2 { display: grid; gap: .85rem; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); }
 .grid-3 { display: grid; gap: .85rem; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); }
@@ -179,13 +189,13 @@ section { margin: 0 0 2.75rem; }
 .search:focus-within { border-color: var(--accent); }
 .search input {
   flex: 1; min-width: 0; padding: .8rem 1rem; font-size: 1rem;
-  border: 0; background: transparent; color: var(--ink); font-family: inherit;
+  border: 0; background: transparent; color: var(--ink); font-family: inherit; text-overflow: ellipsis;
 }
 .search input:focus { outline: none; }
 .search input::placeholder { color: var(--faint); }
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: .4rem;
-  padding: .62rem 1.05rem; font-size: .95rem; font-weight: 600; font-family: inherit;
+  padding: .62rem 1.05rem; font-size: .95rem; font-weight: 600; font-family: inherit; line-height: 1.4;
   border-radius: var(--radius-sm); border: 1px solid transparent; cursor: pointer;
   background: var(--accent); color: var(--accent-ink); text-decoration: none;
   transition: transform .08s ease, filter .12s ease;
@@ -217,6 +227,7 @@ section { margin: 0 0 2.75rem; }
 .verdict p { margin: 0; color: var(--muted); }
 .verdict--match { border-left: 4px solid var(--ok); }
 .verdict--match .seal { background: var(--ok-soft); color: var(--ok); }
+.badge--piece { background: var(--accent-soft); color: var(--accent); }
 .verdict--fusion { border-left: 4px solid var(--warn); }
 .verdict--fusion .seal { background: var(--warn-soft); color: var(--warn); }
 .verdict--gap { border-left: 4px solid var(--accent); }
@@ -275,7 +286,11 @@ form + p.small, .do + p.small { margin-top: .8rem; }
 .stages .is-done::after { content: " ✓"; }
 textarea { width: 100%; padding: .7rem .8rem; margin: .4rem 0; font: inherit; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 10px; }
 .linklike { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
-.do { margin: 0; padding-left: 1.2rem; display: grid; gap: .8rem; }
+.do { list-style: none; counter-reset: do; margin: 0; padding: 0; display: grid; gap: .8rem; }
+.do li { counter-increment: do; display: grid; grid-template-columns: 1.4rem minmax(0, 1fr); align-items: center; }
+.do li::before { content: counter(do) "."; color: var(--muted); font-variant-numeric: tabular-nums; }
+.do li > * { grid-column: 2; justify-self: start; }
+.do li > .brief { justify-self: stretch; }
 .brief { margin-top: .6rem; }
 .brief summary { cursor: pointer; color: var(--muted); font-size: .88rem; }
 .brief pre {
@@ -296,10 +311,6 @@ textarea { width: 100%; padding: .7rem .8rem; margin: .4rem 0; font: inherit; co
 .cand > div:nth-child(2) { flex: 1; min-width: 0; }
 .cand .name { font-weight: 650; color: var(--ink); }
 .cand .meta { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .45rem; align-items: center; }
-.score { flex: 0 0 8.5rem; display: flex; align-items: center; gap: .45rem; }
-.score .bar { flex: 1; height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
-.score .bar i { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
-.score .num { font-variant-numeric: tabular-nums; font-size: .82rem; color: var(--muted); }
 .badge {
   display: inline-block; padding: .12rem .55rem; border-radius: 999px;
   border: 1px solid var(--line); font-size: .76rem; font-weight: 600;
@@ -318,7 +329,6 @@ textarea { width: 100%; padding: .7rem .8rem; margin: .4rem 0; font: inherit; co
 .badge--ok { color: var(--ok); background: var(--ok-soft); border-color: transparent; }
 .badge--warn { color: var(--warn); background: var(--warn-soft); border-color: transparent; }
 .badge--danger { color: var(--danger); background: var(--danger-soft); border-color: transparent; }
-.chips { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .5rem; }
 .chip {
   font-size: .74rem; color: var(--muted); background: var(--surface-2);
   border: 1px dashed var(--line); border-radius: 7px; padding: .06rem .4rem;
@@ -353,6 +363,46 @@ textarea { width: 100%; padding: .7rem .8rem; margin: .4rem 0; font: inherit; co
   font-variant-numeric: tabular-nums; font-weight: 700; color: var(--accent);
   background: var(--accent-soft); border-radius: 999px; padding: .1rem .6rem; font-size: .8rem;
 }
+
+.demands { display: grid; gap: .55rem; }
+.demands .card { margin: 0; padding: .85rem 1.1rem; }
+.demand > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.demand .count { white-space: nowrap; }
+.demands + h2 { margin: 2rem 0 .8rem; }
+
+/* ── lists of projects ──────────────────────────────────────────────────── */
+.stats { margin: 1.1rem 0 0; color: var(--muted); font-size: .9rem; }
+.stats b { color: var(--ink); }
+.crumbs { margin: 0 0 .6rem; font-size: .88rem; color: var(--muted); }
+.pick-card { display: grid; gap: .15rem; align-content: start; color: var(--ink); padding: .95rem 1.1rem; }
+.pick-card:hover { text-decoration: none; border-color: var(--accent); }
+.pick-card .n { color: var(--muted); font-weight: 500; font-size: .85rem; }
+.pick-card .small { overflow-wrap: anywhere; line-height: 1.45; }
+.pick-card .names { display: grid; gap: .15rem; }
+.index { list-style: none; margin: .8rem 0 0; padding: 0; columns: 4 9.5rem; column-gap: 1.2rem; }
+.index li { break-inside: avoid; padding: .22rem 0; }
+.section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: .8rem; }
+.section-head h2 { margin: 0; }
+.section-head a { white-space: nowrap; font-size: .92rem; }
+.cand .about { margin: .2rem 0 0; color: var(--muted); font-size: .93rem; line-height: 1.5; overflow-wrap: anywhere; }
+.actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.1rem; }
+.connects { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); margin-bottom: .8rem; }
+.connects .card { margin: 0; }
+.connect { display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; }
+.connect h3, .connect p { margin: 0; }
+.connect pre { width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; font-size: .8rem; }
+.connect pre.lines { white-space: pre; overflow-wrap: normal; overflow-x: auto; }
+.connect { min-width: 0; }
+.vote { margin: 0; }
+.vote .n { color: var(--accent); }
+.vote .n:empty { display: none; }
+.hire { margin: .9rem 0 0; }
+.recipe { margin-top: .9rem; padding-top: .8rem; border-top: 1px solid var(--line); }
+.recipe h4 { margin: 0 0 .5rem; font-size: .95rem; }
+.connect .btn { margin-top: auto; }
+.pillar h3 { margin: 0 0 .35rem; } .pillar p { margin: 0; }
+.tools { margin: 0; display: grid; gap: .2rem; } .tools dd { margin: 0 0 .7rem; color: var(--muted); }
+.verdict p + p { margin-top: .45rem; }
 
 /* ── table (the model widget) ───────────────────────────────────────────── */
 .table-wrap { overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); }
@@ -404,7 +454,9 @@ dl.meta dd { margin: 0; overflow-wrap: anywhere; }
 /* ── footer + toast ─────────────────────────────────────────────────────── */
 footer.bottom { border-top: 1px solid var(--line); margin-top: 2rem; }
 footer.bottom .shell { padding-top: 1.5rem; padding-bottom: 2.5rem; display: flex; flex-wrap: wrap; gap: .6rem 1.5rem; align-items: center; }
-footer.bottom p { margin: 0; color: var(--muted); font-size: .88rem; }
+footer.bottom nav { display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; font-size: .88rem; }
+footer.bottom nav a { color: var(--muted); }
+footer.bottom p { margin: 0; flex: 1 1 100%; color: var(--muted); font-size: .88rem; }
 .toast {
   position: fixed; right: 1rem; bottom: 1rem; z-index: 30;
   background: var(--ink); color: var(--bg); padding: .6rem 1rem;
@@ -513,9 +565,13 @@ pre {
 .tc-x [data-edge="start"] { transform: none; margin-left: -.2rem; } .tc-x [data-edge="end"] { transform: translateX(-85%); }
 path.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 path.s1 { stroke: var(--accent); } path.s2 { stroke: var(--series-2); }
+path.s3 { stroke: var(--series-3); } path.s4 { stroke: var(--series-4); } path.s5 { stroke: var(--series-5); }
 path.area { fill: var(--accent); opacity: .1; }
 .tc-dot { position: absolute; width: 10px; height: 10px; margin: 0 0 -5px -5px; border-radius: 50%; border: 2px solid var(--surface); background: var(--accent); }
 .tc-dot.s2, .tc-legend .s2 { background: var(--series-2); }
+.tc-dot.s3, .tc-legend .s3, .tc-tip i.s3 { background: var(--series-3); }
+.tc-dot.s4, .tc-legend .s4, .tc-tip i.s4 { background: var(--series-4); }
+.tc-dot.s5, .tc-legend .s5, .tc-tip i.s5 { background: var(--series-5); }
 .tc-bars { position: absolute; inset: 0; display: flex; gap: 2px; align-items: flex-end; } .tc-bars--dense { gap: 1px; }
 .tc-bars s { flex: 1 1 0; height: 100%; display: flex; align-items: flex-end; justify-content: center; text-decoration: none; }
 .tc-bars u { width: 100%; max-width: 24px; min-height: 1px; border-radius: 3px 3px 0 0; background: var(--accent); }
@@ -579,14 +635,15 @@ path.area { fill: var(--accent); opacity: .1; }
 .compare-bar .btn[disabled] { opacity: .45; cursor: not-allowed; }
 .compare-picker { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin-top: .9rem; }
 .compare-picker label { font-size: .82rem; font-weight: 600; color: var(--muted); }
-.compare-picker select, .compare-form select {
+.compare-picker input:not([type=hidden]), .compare-form input {
   font-family: inherit; font-size: .88rem; padding: .42rem .6rem;
   border: 1px solid var(--line); border-radius: var(--radius-sm);
   background: var(--surface); color: var(--ink); max-width: 100%;
 }
 .compare-form { display: grid; gap: .55rem; justify-items: start; max-width: 34rem; margin-top: 1.2rem; }
 .compare-form label { font-size: .82rem; font-weight: 600; color: var(--muted); }
-.compare-form select { width: 100%; }
+.compare-form input { width: 100%; padding: .65rem .7rem; }
+.compare-picker input:not([type=hidden]) { width: 18rem; }
 .compare-head { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); margin-top: 1.4rem; }
 .compare-head .compare-card { margin-top: 0; }
 .compare-card h3 { margin: 0 0 .35rem; font-size: 1rem; word-break: break-word; }
@@ -599,6 +656,8 @@ path.area { fill: var(--accent); opacity: .1; }
 .compare-table th[scope="row"] { text-transform: none; letter-spacing: 0; font-size: .9rem; }
 .compare-table thead th { font-size: .82rem; text-transform: none; letter-spacing: 0; color: var(--muted); }
 .compare-table thead th + th { text-align: right; }
+.compare-many { min-width: 46rem; } .compare-many thead th { overflow-wrap: anywhere; vertical-align: bottom; }
+.compare-many th:first-child { position: sticky; left: 0; background: var(--surface); }
 .widget-section { margin-top: 2.2rem; }
 /* A parte de IA local é uma seção como outra: a pergunta é forte, mas a
    página não grita. O vermelho dizia "cuidado"; o que a seção diz é
@@ -666,13 +725,24 @@ path.area { fill: var(--accent); opacity: .1; }
   header.top .shell { flex-direction: column; align-items: stretch; gap: .2rem; padding-top: .55rem; padding-bottom: .35rem; }
   nav.top-nav { margin: 0 -.4rem; flex-wrap: nowrap; overflow-x: auto; gap: 0; scrollbar-width: none; }
   nav.top-nav { justify-content: space-between; }
-  nav.top-nav a { white-space: nowrap; font-size: .82rem; padding-left: .4rem; padding-right: .4rem; }
-  .search { flex-direction: column; }
-  .search .btn { width: 100%; }
-  .score { min-width: 5rem; }
+  nav.top-nav a { white-space: nowrap; font-size: .8rem; padding-left: .3rem; padding-right: .3rem; }
+  nav.top-nav a.wide { display: none; }
+  .search input { padding: .7rem .6rem; text-overflow: ellipsis; }
+  .search .btn { padding-left: .85rem; padding-right: .85rem; }
+  .demand { flex-wrap: wrap; gap: .5rem .8rem; }
+  .demand > div { flex: 1 1 100%; }
+  .demand { justify-content: flex-start; }
+  .demand .count { order: 1; }
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+  .pick-card { padding: .8rem .85rem; }
+  .steps { gap: .6rem; }
+  .compare-table .ratio, .compare-table:not(.compare-many) thead th:last-child { display: none; }
+  .compare-many { min-width: 34rem; table-layout: fixed; } .compare-many th:first-child { width: 8.2rem; }
+  .compare-many th[scope="row"] { font-size: .8rem; }
+  .compare-table th, .compare-table td { padding: .6rem .55rem; overflow-wrap: anywhere; }
   dl.meta { grid-template-columns: 1fr; gap: .1rem; }
   dl.meta dt { margin-top: .5rem; }
-  .cand { flex-direction: column; gap: .6rem; }
+  .cand { gap: .7rem; padding: .85rem .9rem; }
 }
 """
 
@@ -689,11 +759,38 @@ SCRIPT = """
     window.clearTimeout(el._t);
     el._t = window.setTimeout(function () { el.classList.remove('show'); }, 1800);
   }
+  // The names of the projects, for the fields of the comparison.
+  var typing;
+  document.addEventListener('input', function (event) {
+    var field = event.target;
+    if (!field.matches('[data-names]') || field.value.trim().length < 2) { return; }
+    clearTimeout(typing);
+    typing = setTimeout(function () {
+      var said = field.value;
+      fetch('/api/repos?limit=12&q=' + encodeURIComponent(said.trim())).then(function (reply) {
+        return reply.ok ? reply.json() : [];
+      }).then(function (found) {
+        if (field.value !== said) { return; }
+        field.list.replaceChildren.apply(field.list, found.map(function (one) {
+          var option = document.createElement('option');
+          option.value = one.full_name;
+          return option;
+        }));
+      }).catch(function () {});
+    }, 150);
+  });
   document.addEventListener('click', function (event) {
     var button = event.target.closest('[data-copy]');
     if (!button) { return; }
     var value = button.getAttribute('data-copy');
-    var done = function () { toast(button.getAttribute('data-toast') || 'Copiado'); };
+    var done = function () {
+      toast(button.getAttribute('data-toast') || (english ? 'Copied' : 'Copiado'));
+      // The button says it too. A second click only starts the time again.
+      if (!button._label) { button._label = button.textContent; button.style.minWidth = button.offsetWidth + 'px'; }
+      button.textContent = english ? 'Copied!' : 'Copiado!';
+      window.clearTimeout(button._t);
+      button._t = window.setTimeout(function () { button.textContent = button._label; button._label = ''; button.style.minWidth = ''; }, 2000);
+    };
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(value).then(done, function () {});
       return;
@@ -705,6 +802,40 @@ SCRIPT = """
     try { document.execCommand('copy'); done(); } catch (err) {}
     document.body.removeChild(area);
   });
+  // One vote for each request. The server is who counts; this only remembers
+  // the button that was pressed here.
+  function voted(form) {
+    var button = form.querySelector('button');
+    button.disabled = true;
+    button.title = button.getAttribute('data-voted');
+  }
+  function kept() { try { return JSON.parse(localStorage.getItem('rb-votes') || '[]'); } catch (err) { return []; } }
+  document.querySelectorAll('[data-vote]').forEach(function (form) {
+    if (kept().indexOf(form.getAttribute('data-vote')) >= 0) { voted(form); }
+  });
+  document.addEventListener('submit', function (event) {
+    var form = event.target.closest('[data-vote]');
+    if (!form) { return; }
+    event.preventDefault();
+    fetch(form.action, {method: 'POST', headers: {'Accept': 'application/json'}}).then(function (reply) {
+      if (!reply.ok) { throw new Error('vote'); }
+      return reply.json();
+    }).then(function (data) {
+      form.querySelector('[data-votes]').textContent = '+' + data.votes;
+      voted(form);
+      toast(form.querySelector('button').title);
+      try { localStorage.setItem('rb-votes', JSON.stringify(kept().concat(form.getAttribute('data-vote')).slice(-200))); } catch (err) {}
+    }).catch(function () { toast(english ? 'The vote was not counted. Try again.' : 'O voto não entrou. Tente de novo.'); });
+  });
+
+  // The preview of the widget is as tall as the widget.
+  document.querySelectorAll('.embed-preview iframe').forEach(function (frame) {
+    function fit() { try { frame.style.height = frame.contentDocument.body.scrollHeight + 'px'; } catch (err) {} }
+    frame.addEventListener('load', fit);
+    window.addEventListener('resize', fit);
+    fit();
+  });
+
   document.addEventListener('keydown', function (event) {
     if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) { return; }
     var input = document.querySelector('.search input');
@@ -725,16 +856,19 @@ SCRIPT = """
     var go = document.querySelector('[data-compare-go]');
     if (!go || !event.target.matches('[data-compare]')) { return; }
     var two = marked();
-    go.disabled = two.length !== 2;
+    go.disabled = two.length < 2 || two.length > 5;
     go.textContent = two.length === 2
       ? (english ? 'Compare ' : 'Comparar ') + two[0] + (english ? ' with ' : ' com ') + two[1]
+      : two.length > 5 ? (english ? 'Mark up to 5' : 'Marque até 5')
+      : two.length > 2 ? (english ? 'Compare these ' + two.length : 'Comparar estes ' + two.length)
       : (english ? 'Compare the marked ones' : 'Comparar os marcados');
   });
   document.addEventListener('click', function (event) {
     var two = marked();
-    if (event.target.closest('[data-compare-go]') && two.length === 2) {
-      window.location.href = '/compare?a=' + encodeURIComponent(two[0]) +
-        '&b=' + encodeURIComponent(two[1]);
+    if (event.target.closest('[data-compare-go]') && two.length >= 2 && two.length <= 5) {
+      window.location.href = '/compare?' + two.map(function (name, at) {
+        return 'abcde'.charAt(at) + '=' + encodeURIComponent(name);
+      }).join('&');
     }
   });
 
@@ -1014,9 +1148,6 @@ def _date(value: object) -> str:
     return numbers.date(value)
 
 
-_STATUS = {"ativo", "arquivado", "inativo"}
-
-
 def _field(item: Any, key: str) -> str:
     """One optional field of a repository or of a scored candidate."""
     if isinstance(item, Mapping):
@@ -1028,11 +1159,14 @@ def _license_text(spdx: object) -> str:
     """The license in words. NOASSERTION is GitHub saying it did not recognize it."""
     if not spdx:
         return t("sem licença declarada")
-    return t("licença não identificada") if spdx == "NOASSERTION" else str(spdx)
+    return t("licença fora do padrão") if spdx == "NOASSERTION" else str(spdx)
 
 
 def _catalog_badges(item: Any) -> str:
     """The discreet provenance of a repository catalogued from a bookmark.
+
+    It says where the project came from and nothing about its health: that is
+    measured on GitHub, and only one badge of the card says it.
 
     Empty when the repository has none of these fields, so the cards of
     the original catalog stay as they were.
@@ -1041,12 +1175,6 @@ def _catalog_badges(item: Any) -> str:
     if _field(item, "origem") == "bookmark-x":
         parts.append(
             f'<span class="badge badge--origin">{_escape(t("Bookmark X"))}</span>'
-        )
-    status = _field(item, "status_ativo")
-    if status in _STATUS:
-        parts.append(
-            f'<span class="badge badge--state" data-state="{_escape(status)}">'
-            f"{_escape(t(status))}</span>"
         )
     when = _field(item, "data_catalogacao")
     if when:
@@ -1080,6 +1208,66 @@ def og_image_url(base_url: str) -> str:
     return base_url.rstrip("/") + "/og.png" + ("?lang=en" if is_english() else "")
 
 
+def og_repo_url(base_url: str, full_name: str) -> str:
+    """The picture of one project."""
+    return f'{base_url.rstrip("/")}/og/repo/{quote(full_name)}.png?lang={"en" if is_english() else "pt"}' if base_url else ""
+
+
+def og_compare_url(base_url: str, names: Sequence[str]) -> str:
+    """The picture of a comparison."""
+    path = compare_path(names).partition("?")[2]
+    return f'{base_url.rstrip("/")}/og/compare.png?{path}&lang={"en" if is_english() else "pt"}' if base_url else ""
+
+
+# The mark of the directory: two circles that overlap, the sign of a fusion.
+MARK = (
+    '<svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="m" x1="0" y1="0" x2="1" y2="1">'
+    '<stop stop-color="#4c6ef5"/><stop offset="1" stop-color="#7048e8"/></linearGradient></defs>'
+    '<rect width="32" height="32" rx="9" fill="url(#m)"/>'
+    '<g fill="none" stroke="#fff" stroke-width="2.6"><circle cx="12.6" cy="16" r="5.6"/><circle cx="19.4" cy="16" r="5.6"/></g></svg>'
+)
+
+GITHUB_URL = "https://github.com/carl0sfelipe/repository.best"
+
+_SHORTCODE_RE = re.compile(r":[a-z0-9_+-]+:")
+_DASH_RE = re.compile(r"\s*\u2014\s*|\s+\u2013\s+")
+# Letters and signs stay; pictures and what only changes a picture go.
+_KEPT_SIGNS = "©®™°"
+
+
+def plain_text(words: object) -> str:
+    """The words of a project without the pictures, the emoji codes and the
+    long dashes people put in a description on GitHub."""
+    text = _DASH_RE.sub(", ", _SHORTCODE_RE.sub(" ", str(words or "")))
+    text = "".join(
+        char for char in text
+        if char in _KEPT_SIGNS or not (
+            unicodedata.category(char) in ("So", "Sk", "Cf", "Co", "Cs") and ord(char) > 127 or "\ufe00" <= char <= "\ufe0f"))
+    return " ".join(text.split()).lstrip(",.;: ")
+
+
+def json_ld(data: Mapping[str, Any]) -> str:
+    """Structured data for the search engines, safe inside a script."""
+    text = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
+    return f'<script type="application/ld+json">{text}</script>'
+
+
+def _about(item: Any, limit: int = 170) -> str:
+    """What the project is, in one line and in the language of the reader
+    when the catalog has it. The emoji codes of GitHub are not text."""
+    words = _field(item, "summary_en") or _field(item, "description")
+    if not is_english():
+        words = _field(item, "summary_pt") or _field(item, "descricao_curta") or words
+    words = plain_text(words)
+    if len(words) <= limit:
+        return words
+    # A whole sentence reads better than a longer one cut in the middle.
+    sentence = max(words[:limit].rfind(end) for end in (". ", "! ", "? "))
+    if sentence >= limit // 3:
+        return words[: sentence + 1]
+    return words[:limit].rsplit(" ", 1)[0].rstrip(" ,.;:") + "…"
+
+
 def _language_links() -> tuple[str, str]:
     """The link of the other language, and the alternates of the head.
 
@@ -1094,6 +1282,11 @@ def _language_links() -> tuple[str, str]:
         f'<link rel="alternate" hreflang="{"pt-BR" if key == "pt" else key}" href="{_escape(url)}">'
         for key, url in links.items()
     )
+    current = "en" if is_english() else "pt"
+    address = links[current].replace("://www.", "://", 1)
+    if current == visitor_language():
+        address = address.removesuffix(f"lang={current}").rstrip("?&")
+    alternates += f'<link rel="canonical" href="{_escape(address)}">'
     switch = f'<a href="{_escape(links[other])}" hreflang="{code}" lang="{code}">{label}</a>'
     return switch, alternates
 
@@ -1119,7 +1312,7 @@ def _share_links(url: str, text: str) -> str:
     return (
         f'<div class="share"><span class="label">{t("Compartilhar")}'
         '</span><button class="btn btn--ghost btn--sm" type="button" data-copy="'
-        f'{_escape(url)}" data-toast="Link copiado">{t("Copiar link")}'
+        f'{_escape(url)}" data-toast="{t("Link copiado")}">{t("Copiar link")}'
         '</button><a class="btn btn--ghost btn--sm" target="_blank" rel="noopener" href="https://x.com/intent/post?text='
         f'{quoted_text}&amp;url={quoted_url}'
         '">X</a><a class="btn btn--ghost btn--sm" target="_blank" rel="noopener" href="https://www.linkedin.com/sharing/share-offsite/?url='
@@ -1140,6 +1333,8 @@ def _layout(
 ) -> str:
     """The page frame: the title, the navigation and the body."""
     switch, alternates = _language_links()
+    counting = visits.enabled()
+    counted = f'<p class="small muted">{t("Contamos as visitas sem cookies e sem guardar o seu IP.")}</p>' if counting else ""
     social = ""
     if og_url:
         social = (
@@ -1150,7 +1345,9 @@ def _layout(
             f'<meta name="twitter:card" content="summary_large_image" />'
         )
         if og_image:
-            social += f'<meta property="og:image" content="{_escape(og_image)}" />'
+            social += (
+                f'<meta property="og:image" content="{_escape(og_image)}" />'
+                f'<meta name="twitter:image" content="{_escape(og_image)}" />')
     description_html = (
         f'<meta name="description" content="{_escape(description)}" />' if description else ""
     )
@@ -1163,6 +1360,8 @@ def _layout(
 {description_html}
 {social}
 {alternates}
+<link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="icon" href="/favicon.png" type="image/png" sizes="96x96"><link rel="apple-touch-icon" href="/favicon.png">
+<meta name="theme-color" content="#f3f4f6" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#0d0f14" media="(prefers-color-scheme: dark)">
 <link rel="alternate" type="application/rss+xml" title="{t("Mural de buscas sem resposta")}" href="/unanswered.xml">
 <style>{STYLE}</style>
 </head>
@@ -1170,13 +1369,15 @@ def _layout(
 <a class="skip" href="#conteudo">{t("Pular para o conteúdo")}</a>
 <header class="top">
 <div class="shell">
-<a class="brand" href="/"><span class="dot"></span><span>repository.best</span></a>
+<a class="brand" href="/">{MARK}<span>repository.best</span></a>
 <nav class="top-nav">
-<a href="/">{t("Início")}</a>
-<a href="/unanswered">{t("Mural")}</a>
-<a href="/embed">Widget</a>
+<a href="/agents">{t("Agentes")}</a>
 <a href="/fusions">{t("Fusões")}</a>
-<a href="/llms.txt">llms.txt</a>
+<a href="/pieces">{t("Peças")}</a>
+<a href="/alternatives">{t("Alternativas")}</a>
+<a href="/compare">{t("Comparar")}</a>
+<a href="/unanswered">{t("Mural")}</a>
+<a class="wide" href="{GITHUB_URL}">GitHub</a>
 {switch}
 </nav>
 </div>
@@ -1188,13 +1389,21 @@ def _layout(
 </main>
 <footer class="bottom">
 <div class="shell">
-<p>{t("repository.best — diretório de alternativas open source, com veredito de três modos.")}</p>
-<a class="btn btn--ghost btn--sm" href="/unanswered.xml">{t("RSS do mural")}</a>
-<a class="btn btn--ghost btn--sm" href="/embed">{t("Widget para o seu site")}</a>
+<p>{t("repository.best: projetos open source para usar e para fundir, com veredito de três modos.")}</p>
+<nav aria-label="{t("Rodapé")}">
+<a href="/suggest">{t("Sugerir um projeto")}</a>
+<a href="/embed">{t("Widget para o seu site")}</a>
+<a href="/unanswered.xml">{t("RSS do mural")}</a>
+<a href="/agents">{t("Para agentes de código")}</a>
+<a href="{GITHUB_URL}">GitHub</a>
+<a href="/docs">API</a>
+<a href="/llms.txt">llms.txt</a>
+<a href="https://llms.surf" rel="noopener">{t("Feito com a fábrica de software llms.surf")}</a>
+</nav>{counted}
 </div>
 </footer>
 <div class="toast" role="status" aria-live="polite"></div>
-<script>{SCRIPT}</script>
+<script>{SCRIPT}{visits.SCRIPT if counting else ""}</script>
 </body>
 </html>
 """
@@ -1236,143 +1445,213 @@ def render_home(
     base_url: str = "",
     popular: Sequence[str] = (),
     model: bool = False,
+    products: str = "",
+    category_cards: str = "",
+    facts: Mapping[str, Any] | None = None,
+    fusions: str = "",
+    piece_cards: str = "",
 ) -> str:
-    """The home page: the search box, the categories and the wall preview."""
-    category_cards = []
-    for name, count in categories:
-        category_cards.append(
-            '<a class="card" style="display:block" href="/search?q=%s"><h3 style="margin:0 0 .15rem">%s</h3><p class="muted small" style="margin:0">'
-            f'{t("%s repositórios")}</p></a>'
-            % (_escape(name), _escape(category_label(name)), _escape(count))
-        )
+    """The home page: the search box, what can be replaced, the categories,
+    the door for agents and the wall."""
+    from .agents import home_section
 
     # What people really ask takes the place of our own examples.
     examples = "".join(
         f'<a href="/search?q={quote(query, safe="")}">{_escape(query)}</a>'
         for query in [*popular, *map(t, EXAMPLE_QUERIES)][:6]
     )
+    stats = ""
+    if facts:
+        stats = '<p class="stats">' + t(
+            "<b>{projects}</b> projetos prontos, no lugar de <b>{products}</b> produtos pagos, e <b>{pieces}</b> peças para construir. Números lidos do GitHub em {date}.",
+            projects=_escape(number(facts["projects"])), products=_escape(number(facts["products"])), pieces=_escape(number(facts["pieces"])), date=_escape(_date(facts["date"])),
+        ) + "</p>"
+    if not category_cards:
+        category_cards = '<div class="grid">' + "".join(
+            f'<a class="card pick-card" href="/categories/{_escape(name)}"><strong>{_escape(category_label(name))}'
+            f'&nbsp;<span class="n">{_escape(count)}</span></strong></a>' for name, count in categories) + "</div>"
+    replace = f"""
+<section>
+<div class="section-head"><h2>{t("O que você quer deixar de pagar?")}</h2><a href="/alternatives">{t("Ver todos os produtos")}</a></div>
+{products}
+</section>
+""" if products else ""
+    join = f"""
+<section>
+<div class="section-head"><h2>{t("Fusões para começar")}</h2><a href="/fusions">{t("Ver todas as fusões")}</a></div>
+{fusions}
+</section>
+""" if fusions else ""
+    build = f"""
+<section>
+<div class="section-head"><h2>{t("Peças para construir")}</h2><a href="/pieces">{t("Ver todas as peças")}</a></div>
+{piece_cards}
+</section>
+""" if piece_cards else ""
 
     body = f"""
 <section class="hero">
-<h1>{t("O open source que substitui o seu SaaS.")}</h1>
-<p class="lead">
-{t("O diretório responde por")} <strong>{t("intenção")}</strong>{t(", não por nome de produto: você diz o que quer fazer, e ele diz se já existe uma alternativa open source, se existem duas que juntas dão conta, ou se não existe — e nesse caso registra a demanda.")}
-</p>
-<h2 class="ask-title">{t("O que você quer fazer?")}</h2>
+<h1>{t("O raio-X dos projetos open source para o seu agente consultar antes de escolher.")}</h1>
+<p class="lead">{t("Seu agente só conhece o que leu até o corte do treino. Aqui ele confere, com números do GitHub, quem mantém o projeto, quanto a fila espera e o que ganhou força nas últimas semanas. E você pode buscar, comparar e compartilhar.")}</p>
 {_search_form()}
 <div class="examples">{examples}</div>
+{stats}
 {f'<p class="small muted">{t("Quando o catálogo não sabe responder, a IA do llms.surf lê o seu pedido, usando um provedor externo.")}</p>' if model else ""}
 </section>
-
+{home_section(base_url) if base_url else ""}
+{join}
+{build}
+{replace}
 <section>
-<h2>{t("Como o diretório fecha o ciclo")}</h2>
-<p class="lead">
-{t("A demanda que não tem resposta não morre na busca: ela vira página pública, e é isso que traz gente de volta.")}
-</p>
-<div class="steps">
-<div class="step">
-<h3>{t("Você procura")}</h3>
-<p>{t("Uma busca por intenção, em português ou inglês, com o veredito de três modos.")}</p>
-</div>
-<div class="step">
-<h3>{t("A lacuna vira parede")}</h3>
-<p>{t("Se o catálogo não cobre, a demanda entra no Mural de Buscas sem Resposta, com data e contagem.")}</p>
-</div>
-<div class="step">
-<h3>{t("Alguém vê a demanda")}</h3>
-<p>{t("Você compartilha, embute o mural no seu site ou assina o RSS. A demanda viaja.")}</p>
-</div>
-<div class="step">
-<h3>{t("Alguém constrói")}</h3>
-<p>{t("Quem pediu já sai com o plano pronto: uma gambiarra só para si ou um projeto novo para todo mundo.")}</p>
-</div>
-</div>
+<div class="section-head"><h2>{t("Categorias")}</h2></div>
+{category_cards}
 </section>
-
 <section>
-<h2>{t("Categorias")}</h2>
-<p class="lead muted">{t("O que o catálogo já cobre, e quanto de cada coisa.")}</p>
-<div class="grid">{"".join(category_cards)}</div>
-</section>
-
-<section>
-<h2>{t("Mural de buscas sem resposta")}</h2>
-<p class="lead muted">
-{t("As buscas que o catálogo não cobriu. Cada linha é uma demanda registrada — e a forma mais rápida de criar um produto novo.")}
-</p>
+<div class="section-head"><h2>{t("Pedidos que ninguém atendeu ainda")}</h2><a href="/unanswered">{t("Ver o mural inteiro")}</a></div>
+<p class="lead">{t("Quando o catálogo não tem resposta, o pedido vai para um mural público. É uma lista do que falta construir.")}</p>
 <div class="card">{_wall_items(wall_preview)}</div>
-<p style="margin-top:1rem">
-{_share_links(base_url + "/unanswered", t("repository.best — o Mural de Buscas sem Resposta"), ) if base_url else ""}
-</p>
-<p>
-<a class="btn" href="/unanswered">{t("Ver o mural inteiro")}</a>
-<a class="btn btn--ghost" href="/embed">{t("Embutir o mural no meu site")}</a>
-</p>
 </section>
 """
+    data = {
+        "@context": "https://schema.org", "@type": "WebSite", "name": "repository.best", "url": base_url,
+        "potentialAction": {
+            "@type": "SearchAction", "target": base_url + "/search?q={search_term_string}",
+            "query-input": "required name=search_term_string"},
+    }
     return _layout(
-        t("repository.best — alternativas open source a produtos SaaS"),
-        body,
+        t("repository.best: o raio-X de projetos open source para agentes de código"),
+        body + (json_ld(data) if base_url else ""),
         description=(
-            t("Diretório de alternativas open source a produtos SaaS, com busca por intenção e veredito de três modos: existe, fusão ou não existe.")
+            t("Saúde, ritmo e licença de projetos open source, medidos no GitHub, para o seu agente de código consultar por MCP antes de escolher. E uma página limpa para você comparar.")
         ),
         og_url=base_url or "",
         og_image=og_image_url(base_url),
     )
 
 
-def _candidate_card(candidate: Any, summary: Mapping[str, Any] | None = None) -> str:
-    """One ranked candidate as a card."""
-    license_spdx = getattr(candidate, "license_spdx", None)
-    license_text = _license_text(license_spdx)
-    matched = getattr(candidate, "matched_terms", ()) or ()
-    score = float(getattr(candidate, "score", 0.0) or 0.0)
-    percent = max(0.0, min(100.0, round(score * 100)))
-    chips = "".join(f'<span class="chip">{_escape(term)}</span>' for term in matched)
-    maturity_html = ""
+def _setting(name: str) -> str:
+    """An address the owner set, or nothing. Only a web address is one."""
+    url = os.environ.get(name, "").strip()
+    return url if url.startswith("https://") else ""
+
+
+def hire_url() -> str:
+    """Where to ask for a private implementation: a page, a calendar or a
+    contact the owner set, and llms.surf when nothing was set. A value that is
+    not an address ("off") takes the offers away."""
+    return _setting("RB_CONTACT_URL") if os.environ.get("RB_CONTACT_URL", "").strip() else "https://llms.surf"
+
+
+def hire_note(question: str = "") -> str:
+    """The discreet offer of the pages where something has to be built."""
+    url = hire_url()
+    if not url:
+        return ""
+    return (f'<p class="small muted hire">{question or t("Quer isto funcionando na sua empresa?")} '
+            f'<a href="{_escape(url)}" rel="noopener" target="_blank">{t("Peça uma implementação privada via llms.surf")}</a></p>')
+
+
+HOSTS = (("Hetzner", "RB_DEPLOY_HETZNER_URL"), ("Railway", "RB_DEPLOY_RAILWAY_URL"), ("DigitalOcean", "RB_DEPLOY_DIGITALOCEAN_URL"))
+
+
+def deploy_note(repo: Mapping[str, Any]) -> str:
+    """Where to rent a server for a project that runs on one, when the owner
+    set the links. The page says that they pay us."""
+    hosted = "container" in (repo.get("joins") or ()) or any(
+        str(topic).replace("-", "") == "selfhosted" for topic in repo.get("topics") or ())
+    links = [f'<a href="{_escape(_setting(name))}" rel="sponsored noopener" target="_blank">{host}</a>'
+             for host, name in HOSTS if _setting(name)] if hosted else []
+    return f'<p class="small muted">{t("Rodar no seu servidor (links de afiliado):")} {" · ".join(links)}</p>' if links else ""
+
+
+# Products that are open source themselves. Who competes with one of them is
+# an alternative to its paid cloud, and does not free anybody of closed code.
+# By hand: "Conductor" and "Dash" are also the names of other products.
+OPEN_PRODUCTS = {
+    "Supermemory": "supermemoryai/supermemory", "Mem0": "mem0ai/mem0", "Supabase": "supabase/supabase",
+    "Firecrawl": "firecrawl/firecrawl", "Portainer": "portainer/portainer", "Excalidraw+": "excalidraw/excalidraw",
+}
+
+
+def replaces_text(product: str) -> str:
+    """What a project replaces, as the text of its badge."""
+    if product in OPEN_PRODUCTS:
+        return t("alternativa à nuvem do {product}", product=product)
+    return t("substitui {saas_replaced}", saas_replaced=product)
+
+
+# How another program uses a project: the slugs of `joins` in the notes.
+JOIN_LABELS = {
+    "python": "pacote Python", "javascript": "pacote JavaScript ou TypeScript", "native": "biblioteca em C, C++, Rust ou Go",
+    "jvm": "biblioteca em Java ou Kotlin", "swift": "biblioteca em Swift ou Objective-C", "dotnet": "biblioteca em .NET",
+    "php-ruby": "biblioteca em PHP, Ruby ou Elixir", "dart": "biblioteca em Dart", "http-api": "API HTTP", "cli": "linha de comando",
+    "webhook": "webhook", "plugin": "aceita plugins", "mcp": "MCP", "embed": "componente para página", "files": "arquivos em formato aberto",
+    "weights": "modelo treinado para baixar", "database": "conexão de banco ou fila", "container": "contêiner pronto",
+}
+
+
+@lru_cache(maxsize=1)
+def _terms() -> dict[str, str]:
+    """The words of takes and gives in Portuguese, from bin/translate-terms.py."""
+    path = Path(__file__).resolve().parents[2] / "data" / "i18n" / "terms-pt.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+
+
+def _joins(repo: Mapping[str, Any]) -> str:
+    """How the project connects to others: what a fusion is made of."""
+    rows = []
+    for title, key in ((t("Recebe"), "takes"), (t("Entrega"), "gives")):
+        words = [str(word) for word in repo.get(key) or ()]
+        if words:
+            # The vocabulary of the catalog is English. A word without a
+            # translation stays as it is.
+            shown = words if is_english() else [_terms().get(word, word) for word in words]
+            rows.append(f'<dt>{title}</dt><dd>{_escape(", ".join(shown))}</dd>')
+    ways = [t(JOIN_LABELS[slug]) for slug in repo.get("joins") or () if slug in JOIN_LABELS]
+    if ways:
+        rows.append(f'<dt>{t("Conecta por")}</dt><dd>{_escape(", ".join(ways))}</dd>')
+    return "".join(rows)
+
+
+def _language_badge(item: Any) -> str:
+    """The main language of the project, as GitHub counts it."""
+    language = _field(item, "language")
+    return f'<span class="badge badge--lang">{_escape(language)}</span>' if language else ""
+
+
+def _repo_row(item: Any, summary: Mapping[str, Any] | None = None, compare: bool = True) -> str:
+    """One project of a list: what it is, what it replaces, and is it alive."""
+    full_name = _field(item, "full_name")
+    stars = item.get("stars") if isinstance(item, Mapping) else getattr(item, "stars", 0)
+    license_spdx = item.get("license_spdx") if isinstance(item, Mapping) else getattr(item, "license_spdx", None)
+    badges = [_category_badge(_field(item, "category")), _catalog_badges(item)]
+    replaced = _field(item, "saas_replaced")
+    if replaced:
+        badges.append(f'<span class="badge">{_escape(replaces_text(replaced))}</span>')
+    else:
+        badges.append(f'<span class="badge badge--piece">{t("peça")}</span>')
+    badges.append(_language_badge(item))
+    badges.append(f'<span class="badge">{t("{stars} estrelas", stars=_escape(_thousands(stars or 0)))}</span>')
+    badges.append(f'<span class="badge">{_escape(_license_text(license_spdx))}</span>')
     if summary:
         state = str(summary.get("state") or "")
-        parts = []
         if state:
-            parts.append(
-                f'<span class="badge badge--state" data-state="{_escape(state)}">'
-                f"{_escape(t(state))}</span>"
-            )
+            badges.append(f'<span class="badge badge--state" data-state="{_escape(state)}">{_escape(t(state))}</span>')
         if summary.get("commits_per_year"):
-            parts.append(
-                '<span class="badge">'
-                f'{t("{commits_per_year} commits/ano", commits_per_year=_escape(summary["commits_per_year"]))}'
-                '</span>'
-            )
+            badges.append(f'<span class="badge">{t("{commits_per_year} commits/ano", commits_per_year=_escape(summary["commits_per_year"]))}</span>')
         if summary.get("contributors"):
-            parts.append(
-                '<span class="badge">'
-                f'{t("{contributors} contribuidores", contributors=_escape(summary["contributors"]))}'
-                '</span>'
-            )
-        if parts:
-            maturity_html = f'<div class="meta">{"".join(parts)}</div>'
-    full_name = str(getattr(candidate, "full_name", ""))
+            badges.append(f'<span class="badge">{t("{contributors} contribuidores", contributors=_escape(summary["contributors"]))}</span>')
+    about = _about(item)
+    # One project alone has nothing to be compared with.
+    check = (
+        f'<label class="compare-check" title="{t("marque para comparar")}">'
+        f'<input type="checkbox" data-compare="{_escape(full_name)}" aria-label="{t("Comparar {name}", name=_escape(full_name))}"></label>'
+    ) if compare else ""
     return (
-        f'<div class="cand"><label class="compare-check" title="{t("marque para comparar")}'
-        f'"><input type="checkbox" data-compare="{_escape(full_name)}'
-        f'"></label><div><a class="name" href="{_repo_path(full_name)}">{_escape(full_name)}'
-        '</a><div class="meta">'
-        f'{_category_badge(str(getattr(candidate, "category", "") or ""))}'
-        f'{_catalog_badges(candidate)}<span class="badge">{_escape(license_text)}'
-        '</span><span class="badge">'
-        f'{t("{stars} estrelas", stars=_escape(_thousands(getattr(candidate, "stars", 0))))}'
-        '</span></div>'
-        + (f'<div class="chips">{chips}</div>' if chips else "")
-        + maturity_html
-        + "</div>"
-        # The score counts words in common. A project chosen for what it
-        # does has no such words, and no number to show.
-        + (
-            f'<div class="score" title="score {_escape(round(score, 3))}">'
-            f'<span class="bar"><i style="width:{percent}%"></i></span>'
-            f'<span class="num">{_escape(round(score, 3))}</span></div>' if matched else "")
-        + "</div>"
+        f'<div class="cand">{check}'
+        f'<div><a class="name" href="{_repo_path(full_name)}">{_escape(full_name)}</a>'
+        + (f'<p class="about">{_escape(about)}</p>' if about else "")
+        + f'<div class="meta">{"".join(badges)}</div></div></div>'
     )
 
 
@@ -1389,7 +1668,7 @@ def _community_list(files: Sequence[Mapping[str, Any]]) -> str:
         present = bool(item.get("present"))
         items.append(
             f'<li class="{"yes" if present else "no"}">'
-            f'<span class="mark">{"✓" if present else "—"}</span>'
+            f'<span class="mark">{"✓" if present else "✕"}</span>'
             f'<span class="what">{_escape(item.get("label"))}</span></li>'
         )
     return f'<ul class="checklist">{"".join(items)}</ul>'
@@ -1484,7 +1763,7 @@ def _stars_tile(panel: Mapping[str, Any]) -> str:
     if len(points) < 2:
         body = (
             '<p class="muted small">'
-            f'{t("Estrelas agora: {stars}.", stars=_thousands(points[-1].get("stars") if points else 0))}</p>'
+            f'{t("Estrelas agora: {stars}.", stars=_thousands(panel.get("stars") or 0))}</p>'
         )
         return _tile("estrelas", title, "", body, note, wide=True)
     if not curve.get("measured"):
@@ -1761,7 +2040,7 @@ def _source_link(source: object) -> str:
     The source declares where each number came from as a path on its own
     site. That path becomes a link. When the source declared no place, the
     page says so, and when it declared something this module cannot turn
-    into an address, the text is shown as it came — the widget does not
+    into an address, the text is shown as it came, the widget does not
     invent a destination.
     """
     text = str(source or "").strip()
@@ -1805,7 +2084,7 @@ def _measure_cta(widget: Mapping[str, Any]) -> str:
         f'{t("O pool ainda não mediu esta máquina.")}</p><p class="measure-cta-body">'
         f'{t("A ausência de número aqui não é um veredito: é uma lacuna. A resposta existe, e a forma de ela aparecer é medindo.")}'
         f'</p><ul class="measure-cta-doors"><li><strong>{t("Meça e publique.")}</strong> '
-        f'{t("O probe do bestmodel detecta a máquina, roda o modelo e assina o que mediu — o número que entra no pool é o número que ele leu.")}'
+        f'{t("O probe do bestmodel detecta a máquina, roda o modelo e assina o que mediu: o número que entra no pool é o número que ele leu.")}'
         ' '
         + command
         + f' <a href="{_escape(bestmodel.CLI_URL)}'
@@ -2045,6 +2324,9 @@ def render_repo(
     panel: Mapping[str, Any] | None = None,
     widget: Mapping[str, Any] | None = None,
     base_url: str = "",
+    related: Sequence[Mapping[str, Any]] = (),
+    product_path: str = "",
+    fusions: str = "",
 ) -> str:
     """The repository page: the ficha, the widget where it makes sense, and
     the maturity panel.
@@ -2060,10 +2342,6 @@ def render_repo(
     license_spdx = repo.get("license_spdx")
     license_text = _license_text(license_spdx)
     html_url = repo.get("html_url") or ""
-    source_link = (
-        f'<a href="{_escape(html_url)}">{_escape(html_url)}</a>' if html_url else t("sem dado")
-    )
-
     share_url = base_url + _repo_path(full_name) if base_url else ""
     owner, _, name = full_name.partition("/")
     title_html = (
@@ -2076,11 +2354,8 @@ def render_repo(
     pushed_raw = str(repo.get("pushed_at") or "")
     pushed_text = _date(pushed_raw)
     if panel:
-        # The panel carries the collection of today; the catalog carries
-        # the one of the seed. The freshest number wins, and it is the
-        # one the page shows.
-        if panel.get("stars") is not None:
-            stars_text = _thousands(panel.get("stars"))
+        # The stars are the ones of the catalog, which keeps the newest
+        # reading: every page shows the same number.
         if panel.get("pushed_at"):
             pushed_raw = str(panel.get("pushed_at"))
             pushed_text = str(panel.get("pushed_label") or _date(pushed_raw))
@@ -2089,11 +2364,6 @@ def render_repo(
     if _field(repo, "origem") == "bookmark-x":
         extra_rows.append(
             f"<dt>{_escape(t('Origem'))}</dt><dd>{_escape(t('Bookmark X'))}</dd>"
-        )
-    status = _field(repo, "status_ativo")
-    if status in _STATUS:
-        extra_rows.append(
-            f"<dt>{_escape(t('Status'))}</dt><dd>{_escape(t(status))}</dd>"
         )
     catalogued = _field(repo, "data_catalogacao")
     if catalogued:
@@ -2114,16 +2384,34 @@ def render_repo(
             f"<dt>{_escape(t('Post no X'))}</dt>"
             f'<dd><a href="{_escape(post_url)}">{_escape(t("Post no X"))}</a></dd>'
         )
+    replaced = str(repo.get("saas_replaced") or "")
+    replaced_html = f'<a href="{_escape(product_path)}">{_escape(replaced)}</a>' if product_path else _escape(replaced)
+    category = str(repo.get("category") or "")
     ficha = (
-        f'<div class="card"><h3>{t("Ficha do repositório")}</h3><dl class="meta"><dt>'
-        f'{t("Categoria")}</dt><dd>{_escape(category_label(str(repo.get('category') or '')))}'
-        f'</dd><dt>{t("Substitui")}</dt><dd>{_escape(repo.get('saas_replaced') or '')}'
-        f'</dd><dt>{t("Estrelas")}</dt><dd>{_escape(stars_text)}</dd><dt>{t("Licença")}'
-        f'</dt><dd>{_escape(license_text)}</dd><dt>{t("Último push")}</dt><dd><span title="'
-        f'{_escape(pushed_raw)}">{_escape(pushed_text)}</span></dd><dt>{t("Tópicos")}</dt><dd>'
-        f'{_escape(topics_text) if topics_text else t("sem dado")}</dd><dt>{t("Código")}'
-        f'</dt><dd>{source_link}</dd>{''.join(extra_rows)}</dl></div>'
+        '<div class="card"><dl class="meta">'
+        + (f'<dt>{t("Alternativa a") if replaced in OPEN_PRODUCTS else t("Substitui")}</dt><dd>{replaced_html}</dd>' if replaced else f'<dt>{t("Tipo")}</dt><dd>{t("Peça para construir produtos")}</dd>')
+        + f'{_joins(repo)}'
+        f'<dt>{t("Categoria")}</dt><dd><a href="/categories/{_escape(category)}">{_escape(category_label(category))}</a></dd>'
+        f'<dt>{t("Último push")}</dt><dd><span title="{_escape(pushed_raw)}">{_escape(pushed_text)}</span></dd>'
+        f'<dt>{t("Tópicos")}</dt><dd>{_escape(topics_text) if topics_text else t("sem dado")}</dd>'
+        f'{"".join(extra_rows)}</dl></div>'
     )
+    topics = repo.get("topics") or ()
+    actions = (
+        (f'<a class="btn" href="{_escape(html_url)}" rel="noopener">{t("Abrir no GitHub")}</a>' if html_url else "")
+        + f'<a class="btn btn--ghost" href="/compare?a={_escape(quote(full_name, safe=""))}">{t("Comparar com outro")}</a>'
+    )
+    others = ""
+    if related:
+        others = (
+            f'<section><h2>{t("Outras opções")}</h2><div class="cand-list" style="margin-top:.8rem">'
+            + "".join(_repo_row(one, compare=len(related) > 1) for one in related)
+            + "</div>"
+            + (f'<div class="compare-bar"><span class="small muted">{t("Marque dois projetos para comparar os números deles lado a lado.")}</span>'
+               f'<button type="button" class="btn btn--ghost" data-compare-go disabled>{t("Comparar os marcados")}</button></div>'
+               if len(related) > 1 else "")
+            + "</section>"
+        )
 
     top = f"<section>{ficha}</section>"
 
@@ -2137,92 +2425,110 @@ def render_repo(
     body = f"""
 <section style="margin-bottom:1.5rem">
 {title_html}
-<p class="lead">{_escape(repo.get("description") or "")}</p>
+<p class="lead">{_escape(_about(repo, 400))}</p>
 <div class="meta" style="display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.75rem">
 {_category_badge(str(repo.get("category") or ""))}
 {_catalog_badges(repo)}
-<span class="badge">{t("substitui {saas_replaced}", saas_replaced=_escape(repo.get("saas_replaced") or ""))}</span>
+<span class="badge">{_escape(replaces_text(replaced)) if replaced else t("peça")}</span>
+{_language_badge(repo)}
 <span class="badge">{t("{stars_text} estrelas", stars_text=_escape(stars_text))}</span>
 <span class="badge">{_escape(license_text)}</span>
 </div>
+<div class="actions">{actions}</div>
+{deploy_note(repo)}{hire_note(t("Quer {project} rodando na sua empresa?", project=_escape(name or full_name)))}
 </section>
 
 {top}
 
+{fusions}
+
 {panel_html}
+
+{others}
 
 <section>
 <div class="note">
-{_share_links(share_url, t("{full_name} no repository.best — a alternativa open source que responde a esta busca.", full_name=full_name)) if share_url else ""}
-<p style="margin:.85rem 0 0" class="small">
-<a href="/compare?a={_escape(quote(full_name, safe=""))}">{t("Comparar este repositório com outro")}</a>
-</p>
+{_share_links(share_url, t("{full_name} no repository.best: a alternativa open source que responde a esta busca.", full_name=full_name) if replaced else t("{full_name} no repository.best: uma peça open source para construir algo novo.", full_name=full_name)) if share_url else ""}
 </div>
 </section>
 
 {widget_html}
 """
+    data = {
+        "@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": full_name,
+        "description": _about(repo, 400), "codeRepository": html_url, "url": share_url,
+        "dateModified": pushed_raw,
+    }
+    if license_spdx and license_spdx != "NOASSERTION":
+        data["license"] = f"https://spdx.org/licenses/{license_spdx}.html"
+    project = name or full_name
+    title = (t("{project}: alternativa open source ao {product}", project=project, product=replaced)
+             if replaced else full_name)
     return _layout(
-        f"{full_name} - repository.best",
-        body,
-        description=str(repo.get("description") or ""),
+        f"{title} - repository.best",
+        body + (json_ld(data) if base_url else ""),
+        description=(t("{project} substitui o {product}.", project=project, product=replaced) + " " if replaced and replaced not in OPEN_PRODUCTS else "") + _about(repo, 200),
         og_url=share_url,
-        og_image=og_image_url(base_url),
+        og_image=og_repo_url(base_url, full_name),
     )
 
 
-def _compare_picker(name_a: str, name_b: str = "", catalog: Sequence[str] = ()) -> str:
-    """The form that chooses the second repository of a comparison."""
-    options = []
-    for full_name in catalog:
-        if full_name == name_a:
-            continue
-        selected = " selected" if full_name == name_b else ""
-        options.append(
-            f'<option value="{_escape(full_name)}"{selected}>'
-            f"{_escape(full_name)}</option>"
-        )
+def _name_input(field: str, label: str, value: str = "") -> str:
+    """A field that finds a project by its letters. The script of the page asks
+    /api/repos and fills the list; without it, the name typed is enough."""
     return (
-        '<form class="compare-picker" action="/compare" method="get"><input type="hidden" name="a" value="'
-        f'{_escape(name_a)}"><label for="compare-b">{t("Comparar com")}'
-        '</label><select id="compare-b" name="b"><option value="">'
-        f'{t("escolha um repositório…")}</option>{"".join(options)}'
-        f'</select><button class="btn" type="submit">{t("Comparar")}</button></form>'
+        f'<label for="compare-{field}">{label}</label><input id="compare-{field}" name="{field}" value="{_escape(value)}" '
+        f'list="names-{field}" data-names placeholder="{t("dono/projeto")}" maxlength="140" autocapitalize="off" '
+        f'autocomplete="off" spellcheck="false" required><datalist id="names-{field}"></datalist>'
     )
+
+
+def _compare_picker(name_a: str, name_b: str = "") -> str:
+    """The form that chooses the second repository of a comparison."""
+    return (
+        f'<form class="compare-picker" action="/compare" method="get"><input type="hidden" name="a" value="{_escape(name_a)}">'
+        f'{_name_input("b", t("Comparar com"), name_b)}'
+        f'<button class="btn" type="submit">{t("Comparar")}</button></form>'
+    )
+
+
+def _license_cells(repos: Sequence[Mapping[str, Any]]) -> str:
+    """The license of each project: it is not a number, so nobody leads."""
+    return f'<tr><th scope="row">{t("Licença")}</th>' + "".join(
+        f'<td>{_escape(_license_text(repo.get("license_spdx")))}</td>' for repo in repos)
+
+
+def _language_cells(repos: Sequence[Mapping[str, Any]]) -> str:
+    """The main language of each project, which nobody leads either."""
+    return f'<tr><th scope="row">{t("Linguagem")}</th>' + "".join(
+        f'<td>{_escape(repo.get("language") or numbers.missing())}</td>' for repo in repos)
 
 
 def render_compare_start(
     name_a: str = "",
     name_b: str = "",
-    catalog: Sequence[str] = (),
+    unknown: Sequence[str] = (),
     base_url: str = "",
 ) -> str:
     """The page that asks which two repositories to compare.
 
     It is also what the address /compare shows: a comparison without two
-    repositories is a question, not an error.
+    repositories is a question, not an error. `unknown` are the names that
+    were asked for and the catalog does not have.
     """
-    options = []
-    for full_name in catalog:
-        options.append(f'<option value="{_escape(full_name)}">{_escape(full_name)}</option>')
-    options_html = "".join(options)
+    warning = "".join(
+        f'<p class="note" role="alert">{t("O catálogo não tem {name}.", name=_escape(name))} <a href="/suggest">{t("Sugerir um projeto")}</a></p>'
+        for name in unknown)
     body = f"""
 <section>
 <h1>{t("Comparar dois repositórios")}</h1>
 <p class="lead">
-{t("Escolha dois repositórios do catálogo. A comparação põe lado a lado os mesmos números do painel de maturidade — e as curvas, na mesma escala.")}
+{t("Escolha dois repositórios do catálogo. A comparação põe lado a lado os mesmos números do painel de maturidade, e as curvas, na mesma escala.")}
 </p>
+{warning}
 <form class="card compare-form" action="/compare" method="get">
-<label for="compare-a">{t("Primeiro repositório")}</label>
-<select id="compare-a" name="a">
-<option value="">{t("escolha…")}</option>
-{options_html}
-</select>
-<label for="compare-b">{t("Segundo repositório")}</label>
-<select id="compare-b" name="b">
-<option value="">{t("escolha…")}</option>
-{options_html}
-</select>
+{_name_input("a", t("Primeiro repositório"), name_a)}
+{_name_input("b", t("Segundo repositório"), name_b)}
 <button class="btn" type="submit">{t("Comparar")}</button>
 </form>
 </section>
@@ -2233,6 +2539,7 @@ def render_compare_start(
         description=(
             t("Comparação de maturidade entre dois repositórios open source: números de desenvolvimento e curvas lado a lado.")
         ),
+        og_url=(base_url.rstrip("/") + "/compare") if base_url else "",
         og_image=og_image_url(base_url),
     )
 
@@ -2244,7 +2551,6 @@ def render_compare(
     panel_a: Mapping[str, Any],
     panel_b: Mapping[str, Any],
     base_url: str = "",
-    catalog: Sequence[str] = (),
 ) -> str:
     """Two repositories side by side: the numbers and the curves.
 
@@ -2261,11 +2567,11 @@ def render_compare(
         return (
             f'<div class="card compare-card"><h3><a href="{_escape(_repo_path(full_name))}">'
             f'{_escape(full_name)}</a></h3><p class="small muted">'
-            f'{_escape(repo.get("description") or "")}'
+            f'{_escape(_about(repo))}'
             '</p><div class="meta" style="display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.6rem">'
             f'{_category_badge(str(repo.get("category") or ""), only_labeled=True)}'
-            f'{_catalog_badges(repo)}<span class="badge">'
-            f'{t("{stars} estrelas", stars=_thousands(panel.get("stars") or 0))}'
+            f'{_catalog_badges(repo)}{_language_badge(repo)}<span class="badge">'
+            f'{t("{stars} estrelas", stars=_thousands(repo.get("stars") or 0))}'
             f'</span><span class="state-pill" data-state="{_escape(state.get("label"))}">'
             f'{_escape(t(str(state.get("label") or "")))}</span></div></div>'
         )
@@ -2353,12 +2659,12 @@ def render_compare(
         f'{_escape("/compare?a=" + quote(name_b, safe="") + "&b=" + quote(name_a, safe=""))}">'
         f'{t("Trocar de lugar")}</a>'
     )
-    picker = _compare_picker(name_a, name_b, catalog)
+    picker = _compare_picker(name_a, name_b)
     body = f"""
 <section>
 <h1>{t("Comparar dois repositórios")}</h1>
 <p class="lead">
-{t("Os mesmos números dos painéis, lado a lado. A coluna em destaque é a que lidera cada linha — e, nas linhas de tempo, a que é melhor: uma fila curta e um merge rápido valem mais do que um número grande.")}
+{t("Os mesmos números dos painéis, lado a lado. A coluna em destaque é a que lidera cada linha, e, nas linhas de tempo, a que é melhor: uma fila curta e um merge rápido valem mais do que um número grande.")}
 </p>
 <div class="compare-head">
 {head_card(repo_a, panel_a)}
@@ -2366,6 +2672,7 @@ def render_compare(
 </div>
 <div class="compare-actions">{swap}</div>
 {picker}
+{_add_to_compare([name_a, name_b])}
 </section>
 
 <section>
@@ -2379,7 +2686,7 @@ def render_compare(
 <th scope="col">{_escape(name_b)}</th>
 <th scope="col">{t("Diferença")}</th>
 </tr></thead>
-<tbody>{"".join(table_rows)}</tbody>
+<tbody>{_license_cells([repo_a, repo_b])}<td class="ratio"></td></tr>{_language_cells([repo_a, repo_b])}<td class="ratio"></td></tr>{"".join(table_rows)}</tbody>
 </table>
 </div>
 <p class="panel-note">
@@ -2400,51 +2707,150 @@ def render_compare(
             t("Comparação de maturidade entre {name_a} e {name_b}: números de desenvolvimento e curvas lado a lado.", name_a=name_a, name_b=name_b)
         ),
         og_url=(base_url.rstrip("/") + "/compare?a=" + quote(name_a, safe="") + "&b=" + quote(name_b, safe="")) if base_url else "",
-        og_image=og_image_url(base_url),
+        og_image=og_compare_url(base_url, [name_a, name_b]),
     )
 
 
-def render_error(title: str, message: str, base_url: str = "") -> str:
+def compare_path(names: Sequence[str]) -> str:
+    """The address of the comparison of two to five projects."""
+    return "/compare?" + "&".join(f"{key}={quote(name, safe='')}" for key, name in zip("abcde", names))
+
+
+def _add_to_compare(names: Sequence[str]) -> str:
+    """The form that puts one more project in the comparison."""
+    if len(names) >= 5:
+        return ""
+    kept = "".join(f'<input type="hidden" name="{key}" value="{_escape(name)}">' for key, name in zip("abcde", names))
+    key = "abcde"[len(names)]
+    return (
+        f'<form class="compare-picker" action="/compare" method="get">{kept}{_name_input(key, t("Incluir mais um"))}'
+        f'<button class="btn btn--ghost" type="submit">{t("Incluir")}</button></form>'
+    )
+
+
+def render_compare_many(
+    repos: Sequence[Mapping[str, Any]],
+    rows: Sequence[Mapping[str, Any]],
+    weeks: Sequence[Sequence[tuple[str, int]]],
+    base_url: str = "",
+) -> str:
+    """Three to five projects in one table, with the stars of each week.
+
+    The same numbers and the same rule of the comparison of two. There is no
+    final grade: what matters more is a decision of the reader.
+    """
+    names = [str(repo.get("full_name") or "") for repo in repos]
+    heads = "".join(
+        f'<th scope="col"><a href="{_escape(_repo_path(name))}">{_escape(name.partition("/")[2])}</a>'
+        f'<div class="small muted">{_escape(name.partition("/")[0])}</div></th>' for name in names)
+    lines = "".join(
+        f'<tr><th scope="row">{_escape(row["label"])}</th>'
+        + "".join(f'<td class="{"lead" if at in row["leaders"] else ""}">{_escape(cell)}</td>' for at, cell in enumerate(row["cells"]))
+        + "</tr>" for row in rows)
+    what = "".join(
+        f'<li><a href="{_escape(_repo_path(name))}">{_escape(name)}</a>: {_escape(_about(repo))}</li>'
+        for name, repo in zip(names, repos))
+    # The week in progress is a piece of a week, and a project is not behind before it exists.
+    curves = [list(one)[:-1] for one in weeks]
+    chart = ""
+    if all(len(one) > 1 for one in curves):
+        first = max(one[0][0] for one in curves)
+        curves = [[point for point in one if point[0] >= first] for one in curves]
+        if all(len(one) > 1 for one in curves):
+            chart = _chart_set([{
+                "id": "estrelas", "chip": t("Estrelas por semana"), "title": t("Estrelas por semana"),
+                "caption": t("As estrelas de cada semana, na mesma escala, desde que todos existem."),
+                "svg": charts.time_chart([{"name": name, "points": points} for name, points in zip(names, curves)],
+                                         label=t("Estrelas por semana")),
+            }])
+            chart = f'<section><h2>{t("Curvas lado a lado")}</h2>{chart}</section>'
+    title = t("Comparar {count} projetos", count=len(names))
+    body = f"""
+<section>
+<h1>{title}</h1>
+<p class="lead">{t("Os mesmos números dos painéis, lado a lado. Em destaque, quem lidera cada linha. Não há nota final: o que pesa mais é escolha sua.")}</p>
+<ul>{what}</ul>
+{_add_to_compare(names)}
+</section>
+<section>
+<div class="card">
+<h2>{t("Número a número")}</h2>
+<div class="table-wrap">
+<table class="compare-table compare-many">
+<thead><tr><th scope="col">{t("Métrica")}</th>{heads}</tr></thead>
+<tbody>{_license_cells(repos)}</tr>{_language_cells(repos)}</tr>{lines}</tbody>
+</table>
+</div>
+<p class="panel-note">{t("n/d quer dizer que o número não existe ou não foi medido, por exemplo quando o projeto não recebe pull requests.")}</p>
+</div>
+</section>
+{chart}
+"""
+    return _layout(
+        f"{title} - repository.best", body,
+        description=t("Comparação de maturidade entre {names}.", names=", ".join(names)),
+        og_url=base_url.rstrip("/") + compare_path(names) if base_url else "",
+        og_image=og_compare_url(base_url, names),
+    )
+
+
+def render_error(title: str, message: str, base_url: str = "", og_url: str = "", og_image: str = "") -> str:
     """An error page, with the title and the reason of the failure."""
     body = f"""
 <section>
 <div class="card" style="text-align:center;padding:2.5rem 1.25rem">
 <h1 style="margin-bottom:.5rem">{_escape(title)}</h1>
 <p class="lead" style="margin:0 auto 1.5rem">{_escape(message)}</p>
-{_search_form()}
+<div style="display:grid;justify-items:stretch;max-width:44rem;margin:0 auto 1.2rem">{_search_form()}</div>
 <p style="margin:0"><a href="/">{t("Voltar para a página inicial")}</a></p>
 </div>
 </section>
 """
-    return _layout(f"{title} - repository.best", body, description=message)
+    return _layout(f"{title} - repository.best", body, description=message, og_url=og_url, og_image=og_image)
 
 
-def render_wall(entries: Sequence[Mapping[str, Any]], base_url: str = "") -> str:
-    """The public wall of searches the catalog did not cover."""
-    if entries:
-        cards = []
-        for entry in entries:
-            query = str(entry.get("query") or "")
-            link = base_url + "/search?q=" + quote(query, safe="") if base_url else ""
-            cards.append(
-                f'<div class="card demand"><div><a class="q" href="{_wall_path(query)}">'
-                f'{_escape(query)}</a><div class="when">'
-                f'{t("primeira vez {first_seen} · última vez {last_seen}", first_seen=_date(entry.get("first_seen")), last_seen=_date(entry.get("last_seen")))}'
-                '</div></div><span class="count">'
-                f'{t("{occurrences}× pedido", occurrences=_escape(entry.get("occurrences") or 0))}'
-                f'</span><a class="btn btn--ghost btn--sm" href="{_wall_path(query)}#start">{t("Começar")}</a></div>'
-            )
-        table = "".join(cards)
-    else:
-        table = f'<p class="muted">{t("Nenhuma busca sem resposta ainda.")}</p>'
+def _vote(entry: Mapping[str, Any]) -> str:
+    """The button of who needs the same thing. It is a form, so it works
+    without the script too."""
+    votes = int(entry.get("votes") or 0)
+    return (
+        f'<form class="vote" method="post" action="/unanswered/{int(entry.get("id") or 0)}/upvote" data-vote="{int(entry.get("id") or 0)}">'
+        f'<button class="btn btn--ghost btn--sm" type="submit" data-voted="{t("Voto contado")}">{t("Eu também preciso")}'
+        f'<span class="n" data-votes>{f"+{votes}" if votes else ""}</span></button></form>')
+
+
+def _demands(entries: Sequence[Mapping[str, Any]]) -> str:
+    """The demands, one on each line, the most repeated first."""
+    rows = []
+    for entry in entries:
+        query = str(entry.get("query") or "")
+        count = int(entry.get("occurrences") or 0)
+        rows.append(
+            f'<div class="card demand"><div><a class="q" href="{_wall_path(query)}">{_escape(query)}</a>'
+            f'<div class="when">{t("último pedido em {date}", date=_date(entry.get("last_seen")))}</div></div>'
+            f'<span class="count">{t("pedido 1 vez") if count == 1 else t("pedido {count} vezes", count=count)}</span>'
+            f'{_vote(entry)}<a class="btn btn--ghost btn--sm" href="{_wall_path(query)}#start">{t("Começar")}</a></div>'
+        )
+    return f'<div class="demands">{"".join(rows)}</div>'
+
+
+def render_wall(
+    entries: Sequence[Mapping[str, Any]], base_url: str = "", others: Sequence[Mapping[str, Any]] = ()
+) -> str:
+    """The public wall of searches the catalog did not cover. `others` are the
+    demands written in the other language of the site."""
+    table = _demands(entries) if entries else f'<p class="muted">{t("Nenhuma busca sem resposta ainda.")}</p>'
+    if others:
+        table += f'<h2>{t("Pedidos em inglês")}</h2>{_demands(others)}'
 
     body = f"""
 <section>
 <h1>{t("Mural de buscas sem resposta")}</h1>
 <p class="lead">
-{t("O que o catálogo ainda não cobre. A demanda mais repetida fica no topo: é ela que diz o que o diretório ainda não tem — e o que dá para construir.")}
+{t("O que as pessoas procuraram e o catálogo não tem. O mais pedido fica no topo. Se você sabe fazer, comece por aqui.")}
 </p>
-<div class="grid" style="gap:.6rem">{table}</div>
+{table}
+{hire_note(t("Precisa disso rodando em produção?"))}
 </section>
 
 <section>
@@ -2453,7 +2859,7 @@ def render_wall(entries: Sequence[Mapping[str, Any]], base_url: str = "") -> str
 <p style="margin:0 0 .75rem">
 {t("O mural é público e cresce com o uso. Três caminhos para levar a demanda para mais gente:")}
 </p>
-{_share_links(base_url + "/unanswered", t("repository.best — o Mural de Buscas sem Resposta")) if base_url else ""}
+{_share_links(base_url + "/unanswered", t("repository.best: o Mural de Buscas sem Resposta")) if base_url else ""}
 <p style="margin:.85rem 0 0" class="small">
 <a href="/embed">{t("Embutir o mural no seu site")}</a> ·
 <a href="/unanswered.xml">{t("Assinar o RSS")}</a>
@@ -2477,14 +2883,15 @@ def render_embed_page(base_url: str = "") -> str:
     origin = base_url.rstrip("/")
     snippet = (
         f'<iframe src="{origin}'
-        '/embed/mural" width="100%" height="320" style="border:0;border-radius:14px" title="'
+        '/embed/mural?lang='
+        f'{"en" if is_english() else "pt"}" width="100%" height="320" style="border:0;border-radius:14px" title="'
         f'{t("Mural de buscas sem resposta")}"></iframe>'
     )
     body = f"""
 <section>
 <h1>{t("Widget do mural")}</h1>
 <p class="lead">
-{t("Um iframe e nada mais. Quem embute o mural traz gente para o diretório, e o mural mostra a demanda que essa pessoa não achou — o começo do ciclo.")}
+{t("Um iframe e nada mais. Quem embute o mural traz gente para o diretório, e o mural mostra a demanda que essa pessoa não achou. É o começo do ciclo.")}
 </p>
 <div class="grid-2">
 <div class="card">
@@ -2501,7 +2908,7 @@ def render_embed_page(base_url: str = "") -> str:
 <div class="card">
 <h3>{t("Como ele se paga")}</h3>
 <p class="muted small" style="margin:.35rem 0 0">
-{t("Cada visitante do widget vê a demanda mais pedida. Ao clicar, ele chega na busca — que, se o catálogo não cobrir, registra uma demanda nova. O mural cresce, a demanda mais repetida sobe, e o diretório ganha o que falta.")}
+{t("Cada visitante do widget vê a demanda mais pedida. Ao clicar, ele chega na busca, que, se o catálogo não cobrir, registra uma demanda nova. O mural cresce, a demanda mais repetida sobe, e o diretório ganha o que falta.")}
 </p>
 </div>
 </div>

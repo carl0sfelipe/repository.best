@@ -1,0 +1,5 @@
+{
+  "repo": "sgl-project/sglang",
+  "category": "ai-inference",
+  "replaces": "OpenAI"
+}
