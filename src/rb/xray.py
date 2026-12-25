@@ -11,7 +11,7 @@ import difflib
 from typing import Any, Iterable, Mapping, Sequence
 from urllib.parse import quote
 
-from . import maturity
+from . import hardware, maturity
 from .catalog import Catalog
 from .search import tokenize
 from .templates import plain_text
@@ -96,7 +96,7 @@ def health(store: maturity.MaturityStore, repo: Mapping[str, Any], site: str = S
         "about": plain_text(repo.get("summary_en") or repo.get("description"))[:240],
         "category": repo.get("category"), "replaces": repo.get("saas_replaced") or None,
         "license": license_of(repo), "language": repo.get("language") or None, "archived": bool(repo.get("archived")),
-        "stars": int(repo.get("stars") or 0),
+        "stars": int(repo.get("stars") or 0), "hardware": hardware.facts(name),
     }
     record = record_of(store, repo)
     if record is None:

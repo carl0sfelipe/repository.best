@@ -33,7 +33,9 @@ numbers have the day they were measured.
   The whole x-ray of one `owner/name`: stars and commits of the last 4 full
   weeks and of the 4 before, commits per year, contributors, share of the top
   contributor, pull request backlog in days, median hours to merge, releases,
-  license, language, category, `status`, `measured_at`.
+  license, language, category, `status`, `measured_at`. `hardware` has the RAM,
+  VRAM, disk, graphics card and local AI the author states, with the sources;
+  null means that the author does not say.
 - compare_repositories(repos)
   Two or three projects: every x-ray, `leaders` for each number, `url`.
 - list_fusions(query="")

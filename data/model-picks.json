@@ -1,0 +1,54 @@
+{
+ "intent": "chat",
+ "snapshot_at": "2026-09-18T17:08:19.808Z",
+ "machines": [
+  {
+   "gpu": "rtx-3060-12gb",
+   "vram_gib": 12.0,
+   "model": "Qwen/Qwen3.6-35B-A3B",
+   "bits": 3,
+   "runtime": "llama.cpp",
+   "vram_peak_gib": 5.62,
+   "tok_s": 27.9,
+   "runs": 3,
+   "confidence": "reported",
+   "path": "/m/qwen-qwen3-6-35b-a3b"
+  },
+  {
+   "gpu": "m4-16gb",
+   "vram_gib": 16.0,
+   "model": "prism-ml/Bonsai-27B-mlx-1bit",
+   "bits": 1,
+   "runtime": "mlx",
+   "vram_peak_gib": 4.54,
+   "tok_s": 21.57,
+   "runs": 1,
+   "confidence": "reported",
+   "path": "/m/prism-ml-bonsai-27b-mlx-1bit"
+  },
+  {
+   "gpu": "rtx-3090-24gb",
+   "vram_gib": 24.0,
+   "model": "poolside/Laguna-XS-2.1-GGUF",
+   "bits": 4,
+   "runtime": "llama.cpp",
+   "vram_peak_gib": 21.5,
+   "tok_s": 125.2,
+   "runs": 9,
+   "confidence": "reported",
+   "path": "/m/poolside-laguna-xs-2-1-gguf"
+  },
+  {
+   "gpu": "rtx-5090-32gb",
+   "vram_gib": 32.0,
+   "model": "unsloth/Qwen3.6-35B-A3B-GGUF",
+   "bits": 4,
+   "runtime": "llama.cpp",
+   "vram_peak_gib": 22.55,
+   "tok_s": 324.4,
+   "runs": 2,
+   "confidence": "reported",
+   "path": "/m/unsloth-qwen3-6-35b-a3b-gguf"
+  }
+ ]
+}

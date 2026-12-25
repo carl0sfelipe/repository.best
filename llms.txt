@@ -37,7 +37,9 @@ Estes números têm o dia em que foram medidos.
   O raio-X inteiro de um `owner/name`: estrelas e commits das 4 últimas semanas
   completas e das 4 anteriores, commits por ano, contribuidores, parte do maior
   contribuidor, fila de pull requests em dias, mediana de horas até o merge,
-  releases, licença, linguagem, categoria, `status` e `measured_at`.
+  releases, licença, linguagem, categoria, `status` e `measured_at`. `hardware`
+  traz a RAM, a VRAM, o disco, a placa e a IA local que o autor informa, com as
+  fontes; null quer dizer que o autor não informa.
 - compare_repositories(repos)
   Dois ou três projetos: cada raio-X, `leaders` de cada número e `url`.
 - list_fusions(query="")

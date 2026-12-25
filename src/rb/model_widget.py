@@ -21,6 +21,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from . import hardware
 from .i18n import t
 
 # The curated list.
@@ -61,7 +62,15 @@ def entry_for(full_name: str) -> dict[str, Any] | None:
         return None
     raw = repos.get(full_name)
     if not isinstance(raw, dict):
-        return None
+        # Not curated by hand, but the author says that the person picks the
+        # model: the question of which one fits makes sense there too.
+        if not hardware.picks_model(hardware.needs_of(full_name)):
+            return None
+        raw = {
+            "title": "Modelo local",
+            "reason": "Este projeto aceita um modelo de IA rodando no seu computador. A memória da sua máquina decide qual.",
+            "intents": ["chat"],
+        }
 
     intents = [
         intent

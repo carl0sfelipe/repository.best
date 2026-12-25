@@ -49,7 +49,7 @@ Ask the person you work for before you publish anything in their name.
 ## Rules
 
 - **Never invent.** Open the README of both projects before you propose a fusion. If you did not run it, the status is `idea`.
-- **Never edit generated files:** `data/seed/repos.json`, `data/eval/calibration.json`.
+- **Never edit generated files:** `data/seed/repos.json`, `data/seed/hardware.json`, `data/model-picks.json`, `data/eval/calibration.json`.
 - **Never type a number by hand** (stars, forks, dates). They come from the GitHub API.
 - One concern per pull request. Say in the description that an agent wrote it.
 - Do not lower a check to make it pass.
@@ -71,6 +71,7 @@ python bin/check-i18n-pt.py  # the Portuguese pages did not change by accident
 | `src/rb/search.py`, `verdict.py` | the search and the three answers |
 | `src/rb/api.py`, `mcp_server.py` | HTTP API and MCP server |
 | `src/rb/site.py`, `templates.py`, `fusions.py` | the pages |
+| `src/rb/hardware.py`, `bin/harvest-hardware.py` | what each project needs to run, from its own documents |
 | `src/rb/calibrate.py` | measures the limits with the labelled searches |
 | `docs/` | specs and work notes, in Portuguese; history, not rules |
 

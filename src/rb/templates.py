@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Mapping, Sequence
 from urllib.parse import quote
 
-from . import bestmodel, charts, model_widget, numbers, visits
+from . import bestmodel, charts, hardware, model_widget, numbers, visits
 from .numbers import number
 from .i18n import category_label, is_english, language_urls, t, visitor_language
 
@@ -1641,6 +1641,7 @@ def _repo_row(item: Any, summary: Mapping[str, Any] | None = None, compare: bool
             badges.append(f'<span class="badge">{t("{commits_per_year} commits/ano", commits_per_year=_escape(summary["commits_per_year"]))}</span>')
         if summary.get("contributors"):
             badges.append(f'<span class="badge">{t("{contributors} contribuidores", contributors=_escape(summary["contributors"]))}</span>')
+    badges += [f'<span class="badge">{_escape(need)}</span>' for need in hardware.badges(full_name)]
     about = _about(item)
     # One project alone has nothing to be compared with.
     check = (
@@ -2188,7 +2189,7 @@ def _rig_form(widget: Mapping[str, Any]) -> str:
     vram_value = f"{float(vram):g}" if vram else ""
 
     return (
-        '<form class="rig-form" method="get" action="' + _escape(path) + f'"><p class="rig-q">{t("Qual é a sua máquina?")}'
+        '<form class="rig-form" method="get" action="' + _escape(path) + f'#modelo-local"><p class="rig-q">{t("Qual é a sua máquina?")}'
                                                                          f'</p><div class="rig-fields"><label for="rig">{t("Máquina")}'
                                                                          f'</label><select id="rig" name="gpu" data-rig-select>{"".join(options)}'
                                                                          f'</select><label for="vram">{t("Memória da GPU (GiB)")}'
@@ -2230,7 +2231,7 @@ def _local_ai_section(widget: Mapping[str, Any]) -> str:
     has_hardware = bool(widget.get("rig"))
     card = f'<div class="card">{_widget_card(widget)}</div>' if has_hardware else ""
     return (
-        '<section class="widget-section token-layer"><h2 class="widget-title">'
+        '<section id="modelo-local" class="widget-section token-layer"><h2 class="widget-title">'
         f'{t("Independência de tokens")}</h2><p class="lead">{_escape(t(LOCAL_AI_INTRO))}'
         f'</p><p class="local-q">{_escape(t(LOCAL_AI_QUESTION))}</p><div class="card">'
         f'{_rig_form(widget)}</div>{card}<p class="panel-note">'
@@ -2413,7 +2414,7 @@ def render_repo(
             + "</section>"
         )
 
-    top = f"<section>{ficha}</section>"
+    top = f"<section>{ficha}</section>" + hardware.section(full_name, piece=not replaced)
 
     panel_html = render_maturity(panel) if panel else ""
 
@@ -2502,6 +2503,14 @@ def _language_cells(repos: Sequence[Mapping[str, Any]]) -> str:
     """The main language of each project, which nobody leads either."""
     return f'<tr><th scope="row">{t("Linguagem")}</th>' + "".join(
         f'<td>{_escape(repo.get("language") or numbers.missing())}</td>' for repo in repos)
+
+
+def _hardware_cells(repos: Sequence[Mapping[str, Any]], end: str = "</tr>") -> str:
+    """What each one needs to run, in the words of its author. Nobody leads."""
+    rows = hardware.cells([str(repo.get("full_name") or "") for repo in repos])
+    return "".join(
+        f'<tr><th scope="row">{_escape(label)}</th>' + "".join(f"<td>{_escape(value)}</td>" for value in values) + end
+        for label, values in rows)
 
 
 def render_compare_start(
@@ -2686,7 +2695,7 @@ def render_compare(
 <th scope="col">{_escape(name_b)}</th>
 <th scope="col">{t("Diferença")}</th>
 </tr></thead>
-<tbody>{_license_cells([repo_a, repo_b])}<td class="ratio"></td></tr>{_language_cells([repo_a, repo_b])}<td class="ratio"></td></tr>{"".join(table_rows)}</tbody>
+<tbody>{_license_cells([repo_a, repo_b])}<td class="ratio"></td></tr>{_language_cells([repo_a, repo_b])}<td class="ratio"></td></tr>{_hardware_cells([repo_a, repo_b], '<td class="ratio"></td></tr>')}{"".join(table_rows)}</tbody>
 </table>
 </div>
 <p class="panel-note">
@@ -2778,7 +2787,7 @@ def render_compare_many(
 <div class="table-wrap">
 <table class="compare-table compare-many">
 <thead><tr><th scope="col">{t("Métrica")}</th>{heads}</tr></thead>
-<tbody>{_license_cells(repos)}</tr>{_language_cells(repos)}</tr>{lines}</tbody>
+<tbody>{_license_cells(repos)}</tr>{_language_cells(repos)}</tr>{_hardware_cells(repos)}{lines}</tbody>
 </table>
 </div>
 <p class="panel-note">{t("n/d quer dizer que o número não existe ou não foi medido, por exemplo quando o projeto não recebe pull requests.")}</p>
