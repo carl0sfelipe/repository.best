@@ -28,6 +28,7 @@ class Candidate:
     summary_en: str = ""
     post_url: str = ""
     job: str = ""
+    language: str = ""
 
 
 @dataclass(frozen=True)

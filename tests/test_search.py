@@ -155,7 +155,7 @@ def test_search_is_deterministic(catalog: Catalog, thresholds: tuple[float, floa
 
 def test_labeled_queries_are_present() -> None:
     payload = json.loads(LABELED_PATH.read_text(encoding="utf-8"))
-    assert len(payload["rows"]) == 95
+    assert len(payload["rows"]) == 106
 
 
 BOOKMARKS = {

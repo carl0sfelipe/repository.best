@@ -9,5 +9,5 @@ def own_queue(monkeypatch, tmp_path):
     monkeypatch.setenv("RB_GITHUB_TOKEN_FILE", str(tmp_path / "keys" / "github"))
     monkeypatch.setenv("RB_ZAI_KEY_FILE", str(tmp_path / "keys" / "zai"))
     monkeypatch.setenv("RB_DEEPSEEK_KEY_FILE", str(tmp_path / "keys" / "deepseek"))
-    for name in ("RB_CONTACT_URL", "RB_DEPLOY_URL", "DEEPSEEK_API_KEY"):
+    for name in ("RB_CONTACT_URL", "RB_DEPLOY_HETZNER_URL", "RB_DEPLOY_RAILWAY_URL", "RB_DEPLOY_DIGITALOCEAN_URL", "DEEPSEEK_API_KEY"):
         monkeypatch.delenv(name, raising=False)

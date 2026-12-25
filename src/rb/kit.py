@@ -81,6 +81,23 @@ def brief(
     return "\n".join(lines)
 
 
+def fusion_brief(intent: str, repos: Sequence[str], how: str, status: str, template: str = "") -> str:
+    """The prompt that joins the two projects of a fusion."""
+    lines = [t("Quero juntar dois projetos de código aberto para isto: “{intent}”.", intent=intent), "",
+             t("Os projetos:"), *(f"- {name} (https://github.com/{name})" for name in repos), "",
+             t("Como eles se ligam:"), how, ""]
+    if template:
+        lines += [t("Comece por este modelo: {url}", url=template), ""]
+    if status == "idea":
+        lines += [t("Ninguém testou esta união ainda. Confira no README de cada projeto antes de instalar e me avise se algo não bater."), ""]
+    lines += [t("Regras:"),
+              t("- Antes de instalar, diga o que vai instalar e se algo custa dinheiro."),
+              t("- Confira a licença dos dois projetos para o uso que eu quero."),
+              t("- Comece pelo menor teste que prova que funciona e me mostre o resultado."),
+              t("- Nunca peça minhas senhas na conversa nem coloque chaves no código: diga onde eu devo guardá-las.")]
+    return "\n".join(lines)
+
+
 def project_name(query: str) -> str:
     """A name for the repository, from the words that matter."""
     words = [re.sub(r"[^a-z0-9]", "", word) for word in tokenize(fold(query))]

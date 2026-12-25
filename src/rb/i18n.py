@@ -155,7 +155,6 @@ EN: dict[str, str] = {
     "Peças open source para criar produtos": "Open source pieces to create products with",
     "Bibliotecas, modelos, motores e SDKs maduros. Sozinhos não são um produto; juntos, viram um.": "Mature libraries, models, engines and SDKs. Alone they are not a product; together, they become one.",
     "Dois projetos abertos que, juntos, viram algo que nenhum dos dois é sozinho.": "Two open projects that, together, become something neither of them is alone.",
-    "Uma ideia ainda não foi testada: ela foi escrita com base na documentação dos dois projetos. Funcionando quer dizer que há uma prova.": "An idea was not tested yet: it was written from the documentation of the two projects. Working means there is proof.",
     "Fusões de projetos open source - repository.best": "Fusions of open source projects - repository.best",
     "Pares de projetos open source que juntos viram produtos novos.": "Pairs of open source projects that together become new products.",
     "Como juntar": "How to join them",
@@ -205,14 +204,8 @@ EN: dict[str, str] = {
         "We do not have a checked project for everything you asked yet. Your request is in our queue: before we recommend a project, we check its license and whether somebody still maintains it.",
     "Alguém pediu:":
         "Somebody asked for:",
-    "Alugar um servidor (link de afiliado)":
-        "Rent a server (affiliate link)",
     "Chave do DeepSeek":
         "DeepSeek key",
-    "Contrate a implementação":
-        "Hire the implementation",
-    "Fale com quem construiu a fábrica":
-        "Talk to the person who built the factory",
     "Feito com a fábrica de software llms.surf":
         "Made with the llms.surf software factory",
     "Isto não parece uma chave.":
@@ -358,6 +351,40 @@ EN: dict[str, str] = {
     "Preciso de uma alternativa ao Notion para o meu servidor. Consulte o repository.best, compare as duas melhores e diga qual você escolheria e por quê.": "I need a Notion alternative for my own server. Check repository.best, compare the best two and say which one you would choose and why.",
     "Veja no repository.best a saúde dos projetos de que este código depende e avise quais estão parando.": "Check on repository.best the health of the projects this code depends on, and tell me which ones are slowing down.",
     "n/d": "n/a",
+    # --- sharing, votes, offers and recipes ---------------------------------
+    "alternativa à nuvem do {product}": "alternative to the {product} cloud",
+    "Precisa disso rodando em produção?": "Need this running in production?",
+    "Peça uma implementação privada via llms.surf": "Ask for a private implementation via llms.surf",
+    "Prefere receber pronto?": "Would you rather get it ready to use?",
+    "Quer {project} rodando na sua empresa?": "Want {project} running at your company?",
+    "Rodar no seu servidor (links de afiliado):": "Run it on your own server (affiliate links):",
+    "própria": "custom",
+    "Alternativa a": "Alternative to",
+    "Linguagem": "Language",
+    "Voto contado": "Vote counted",
+    "Eu também preciso": "I need this too",
+    "Lado a lado": "Side by side",
+    "Um projeto assim depende muito de uma pessoa.": "A project like this depends heavily on one person.",
+    "Há um mantenedor principal forte, com a comunidade dividindo os commits.": "There is a strong main maintainer, with the community sharing the commits.",
+    "A manutenção está bem distribuída entre os contribuidores.": "The maintenance is well spread among the contributors.",
+    "validada": "validated",
+    "starter kit": "starter kit",
+    "abrir o starter kit": "open the starter kit",
+    "Ideia: escrita com base na documentação dos dois projetos, ainda sem teste. Validada: há uma prova pública de que funciona. Starter kit: além da prova, há um modelo pronto para copiar.": "Idea: written from the documentation of the two projects, not tested yet. Validated: there is public proof that it works. Starter kit: besides the proof, there is a template ready to copy.",
+    "Como executar": "How to run it",
+    "Copiar o pedido para o agente": "Copy the request for your agent",
+    "Quero juntar dois projetos de código aberto para isto: “{intent}”.": "I want to join two open source projects for this: “{intent}”.",
+    "Os projetos:": "The projects:",
+    "Como eles se ligam:": "How they connect:",
+    "Comece por este modelo: {url}": "Start from this template: {url}",
+    "Ninguém testou esta união ainda. Confira no README de cada projeto antes de instalar e me avise se algo não bater.": "Nobody has tested this combination yet. Check the README of each project before you install, and tell me if something does not match.",
+    "- Confira a licença dos dois projetos para o uso que eu quero.": "- Check that the license of both projects allows the use I want.",
+    "O que o seu agente recebe": "What your agent gets",
+    "Resposta de get_repository_health, com os campos principais. A data da medição vem junto:": "Answer of get_repository_health, with the main fields. The day of the measurement comes with it:",
+    "Testar a conexão em 5 segundos": "Test the connection in 5 seconds",
+    "Rode o comando do seu cliente. O nome {name} precisa aparecer na lista.": "Run the command of your client. The name {name} has to be on the list.",
+    "CAD e projeto 3D": "CAD and 3D design",
+    "Saúde e exercícios": "Health and fitness",
     # --- the visits, for the owner, and the comparison of many -------------
     "A resposta pode estar errada. Confira.": "The answer may be wrong. Check it.",
     "Acharam algo": "Found something",
@@ -1156,11 +1183,6 @@ EN: dict[str, str] = {
         "The median of the full months was {middle}; the fastest was {fastest} ({fastest2}) and the slowest was {slowest} ({slowest2}).",
     "{who} responde por {share}% dos commits; os outros {contributors_total} contribuidores respondem pelos outros {others}%.":
         "{who} accounts for {share}% of the commits; the other {contributors_total} contributors account for the remaining {others}%.",
-    "Um projeto assim depende de uma pessoa.":
-        "A project like this depends on one person.",
-    "O trabalho ainda pesa numa pessoa, mas não é só ela.":
-        "The work still leans on one person, but not only on them.",
-    "O trabalho está distribuído.": "The work is spread out.",
     "Há {open_label} pull requests abertos hoje. O projeto mesclou {per_month_label} por mês em média nos {months} meses fechados: a fila de hoje equivale a {days_label} dias de trabalho no ritmo atual.":
         "There are {open_label} pull requests open today. The project merged {per_month_label} per month on average over the {months} full months: today's queue is worth {days_label} days of work at the current pace.",
     "{last} estrelas na última coleta": "{last} stars at the last collection",
@@ -1212,7 +1234,6 @@ EN: dict[str, str] = {
     "o OpenSSF ainda não examinou este repositório":
         "OpenSSF has not scanned this repository yet",
     "ideia": "idea",
-    "funcionando": "working",
     "ver a prova": "see the proof",
     "Nenhuma fusão proposta ainda.": "No fusion proposed yet.",
     "Fusões da comunidade": "Community fusions",
@@ -1413,6 +1434,8 @@ CATEGORY_LABELS: dict[str, str] = {
     "security": "Segurança",
     "files-backup": "Arquivos e backup",
     "dev-tools": "Ferramentas de desenvolvimento",
+    "cad": "CAD e projeto 3D",
+    "health": "Saúde e exercícios",
     "databases": "Bancos de dados",
     "desktop": "Utilitários do computador",
     "browsers": "Navegadores e privacidade",

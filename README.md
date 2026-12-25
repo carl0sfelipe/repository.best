@@ -59,6 +59,8 @@ The context is stacked in `data/factory` so that most of the input is billed at 
 Each build also leaves a draft for the [llms.surf](https://llms.surf) library of specs:
 `PYTHONPATH=src python -m rb.sponsor specs DIR`.
 
+The offers of the pages are addresses of yours: `RB_CONTACT_URL` (a page, a calendar or a contact for private work; `https://llms.surf` when it is not set, and `off` hides it) and the affiliate links `RB_DEPLOY_HETZNER_URL`, `RB_DEPLOY_RAILWAY_URL` and `RB_DEPLOY_DIGITALOCEAN_URL`, which only show when they are set.
+
 ## Run it on your machine
 
 You need [uv](https://docs.astral.sh/uv/). No database to set up, no keys.

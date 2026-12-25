@@ -47,6 +47,11 @@ ACTIVITY_WEEKS = 52
 # the four weeks before them.
 TREND_WEEKS = 4
 
+# The part of the commits of the top contributor, in percent. From ONE_PERSON
+# on, the project stops when that person stops; from STRONG_LEAD on, there is
+# one main maintainer and others who do real work.
+ONE_PERSON, STRONG_LEAD = 75, 45
+
 # How many months the merged pull request chart shows.
 MERGED_MONTHS = 12
 
@@ -677,12 +682,12 @@ def insights_of(
         sentence = (
             t("{who} responde por {share}% dos commits; os outros {contributors_total} contribuidores respondem pelos outros {others}%.", who=who, share=numbers.decimal(share, 1), contributors_total=numbers.number(max(0, (maturity.contributors_total or 1) - 1)), others=numbers.decimal(others, 1))
         )
-        if share >= 40:
-            sentence += f' {t("Um projeto assim depende de uma pessoa.")}'
-        elif share >= 20:
-            sentence += f' {t("O trabalho ainda pesa numa pessoa, mas não é só ela.")}'
+        if share >= ONE_PERSON:
+            sentence += f' {t("Um projeto assim depende muito de uma pessoa.")}'
+        elif share >= STRONG_LEAD:
+            sentence += f' {t("Há um mantenedor principal forte, com a comunidade dividindo os commits.")}'
         else:
-            sentence += f' {t("O trabalho está distribuído.")}'
+            sentence += f' {t("A manutenção está bem distribuída entre os contribuidores.")}'
         out["concentration"] = sentence
 
     # The queue of pull requests against the rhythm of the merges.
@@ -951,7 +956,7 @@ def _headline_of(
             "value": f"{numbers.decimal(share, 1)}%",
             "detail": t("dos commits são de {top_contributor}", top_contributor=maturity.top_contributor or t("o maior contribuidor")),
             "share": share,
-            "tone": "warn" if share >= 40 else "accent",
+            "tone": "warn" if share >= ONE_PERSON else "accent",
         }
     cards.append(card)
 

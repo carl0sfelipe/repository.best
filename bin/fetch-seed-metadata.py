@@ -163,6 +163,7 @@ def github_row(category: str, saas: str, payload: dict) -> dict:
         "archived": bool(payload.get("archived", False)),
         "topics": payload.get("topics") or [],
         "default_branch": payload.get("default_branch") or "main",
+        "language": payload.get("language") or "",
     }
 
 

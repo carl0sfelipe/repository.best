@@ -122,7 +122,7 @@ def test_a_comparison_needs_two_or_three(site, names):
 def test_the_fusions_and_the_ones_about_a_request(site):
     every = tool(site, "list_fusions")
     assert every["count"] == len(every["fusions"]) > 0 and {"intent", "repos", "how", "status"} <= set(every["fusions"][0])
-    some = tool(site, "list_fusions", query="agent memory")
+    some = tool(site, "list_fusions", query="coding agents memory")
     assert "akitaonrails/ai-memory" in some["fusions"][0]["repos"]
     assert tool(site, "list_fusions", query="xylophone")["count"] == 0
 
@@ -193,7 +193,7 @@ def test_the_documentation_has_only_the_api(site):
 def test_the_home_and_the_page_of_agents_have_the_commands(site, language):
     for path in ("/", "/agents"):
         page = site.get(f"{path}?lang={language}").text
-        for command in ("claude mcp add --transport http repository-best http://testserver/mcp",
+        for command in ("claude mcp add --scope user --transport http repository-best http://testserver/mcp",
                         "codex mcp add repository-best --url http://testserver/mcp", "mcpServers"):
             assert command in page
         assert page.count("data-copy=") >= 3 and 'href="/llms.txt"' in page and 'href="/docs"' in page and 'href="/agents"' in page

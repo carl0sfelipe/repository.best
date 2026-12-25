@@ -32,6 +32,8 @@ from .agents import render_agents
 from .fusions import fusion_cards, fusions_with, load_fusions, render_fusions
 from .i18n import t
 from .templates import (
+    compare_path,
+    og_compare_url,
     _repo_path,
     render_compare_start,
     render_embed_page,
@@ -184,6 +186,7 @@ def _wall_entries(entries: Sequence[Any]) -> list[dict[str, Any]]:
             "id": entry.id,
             "query": entry.query,
             "occurrences": entry.occurrences,
+            "votes": entry.votes,
             "first_seen": entry.first_seen,
             "last_seen": entry.last_seen,
         }
@@ -204,6 +207,20 @@ def _fusions_of(full_name: str) -> str:
     """The section of a project with the fusions it is part of."""
     cards = fusion_cards(fusions_with(full_name, load_fusions())[:HOME_FUSIONS])
     return f'<section><h2>{t("Fusões com este projeto")}</h2>{cards}</section>' if cards else ""
+
+
+# The project of the example of /agents. The numbers are read when the page is.
+EXAMPLE = "remotion-dev/remotion"
+EXAMPLE_KEYS = ("repo", "stars", "license", "language", "status", "commits_last_4_weeks", "commits_per_year", "contributors",
+                "top_contributor_share_pct", "pr_backlog_days", "pr_merge_median_hours", "measured_at")
+
+
+def _example() -> dict[str, Any]:
+    """A real answer of get_repository_health, with the main numbers."""
+    from .mcp_server import health_of
+
+    health = health_of(EXAMPLE)
+    return {key: health[key] for key in EXAMPLE_KEYS if key in health}
 
 
 def _by_name(catalog: Any) -> dict[str, dict[str, Any]]:
@@ -289,7 +306,7 @@ def register_site(app: "FastAPI") -> bool:
     """
     from fastapi import HTTPException, Request
     from fastapi.exception_handlers import http_exception_handler
-    from fastapi.responses import HTMLResponse, PlainTextResponse, Response
+    from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
     from starlette.exceptions import HTTPException as StarletteHTTPException
 
     from .mcp_server import get_assistant, get_suggestions, get_wall, load_catalog, load_thresholds
@@ -378,6 +395,8 @@ def register_site(app: "FastAPI") -> bool:
     @app.get("/categories/{slug}", response_class=HTMLResponse, include_in_schema=False)
     def category_page(request: Request, slug: str) -> HTMLResponse:
         """The projects of one category."""
+        if slug == "devtools":  # it was a second name of the same category
+            return RedirectResponse("/categories/dev-tools", status_code=301)
         repos = listings.in_category(load_catalog(), slug)
         if not repos:
             raise HTTPException(status_code=404)
@@ -569,6 +588,8 @@ def register_site(app: "FastAPI") -> bool:
                         names=", ".join(missing),
                     ),
                     origin_of(request),
+                    origin_of(request) + compare_path([str(first["full_name"]), str(second["full_name"])]),
+                    og_compare_url(origin_of(request), [str(first["full_name"]), str(second["full_name"])]),
                 ))
         return render_page(
             request,
@@ -605,6 +626,19 @@ def register_site(app: "FastAPI") -> bool:
 
         return render_page(request, page)
 
+    @app.post("/unanswered/{demand}/upvote", include_in_schema=False)
+    def upvote(request: Request, demand: int) -> Response:
+        """Somebody needs the same thing. One vote for each address."""
+        if request.headers.get("sec-fetch-site", "same-origin") != "same-origin":
+            raise HTTPException(status_code=403, detail="vote on the page of the wall")
+        entry = get_wall().get(demand)
+        if entry is None or not is_public(entry.query):
+            raise HTTPException(status_code=404)
+        entry = get_wall().upvote(demand, visitor_of(request))
+        if "application/json" in request.headers.get("accept", ""):
+            return JSONResponse({"id": demand, "votes": entry.votes})
+        return RedirectResponse("/unanswered", status_code=303)
+
     @app.get("/fusions", response_class=HTMLResponse, include_in_schema=False)
     def fusions_page(request: Request) -> HTMLResponse:
         """The fusions the community proposed."""
@@ -613,7 +647,7 @@ def register_site(app: "FastAPI") -> bool:
     @app.get("/agents", response_class=HTMLResponse, include_in_schema=False)
     def agents_page(request: Request) -> HTMLResponse:
         """How a coding agent connects, and what it can ask."""
-        return render_page(request, lambda: render_agents(origin_of(request)))
+        return render_page(request, lambda: render_agents(origin_of(request), _example()))
 
     @app.get("/embed", response_class=HTMLResponse, include_in_schema=False)
     def embed_page(request: Request) -> HTMLResponse:
@@ -669,6 +703,39 @@ def register_site(app: "FastAPI") -> bool:
         )
         return Response(content=feed, media_type="application/rss+xml; charset=utf-8")
 
+    def picture(request: Request, repos: list[dict[str, Any]]) -> Response:
+        """The card of these projects, in the language of the link."""
+        from . import maturity, og
+
+        use_language(request)
+        store = maturity.MaturityStore()
+        paces = [str((maturity.summary_of(store, str(repo["full_name"])) or {}).get("commits_per_year") or "") for repo in repos]
+        card = og.repo_card(repos[0], paces[0]) if len(repos) == 1 else og.compare_card(repos, paces)
+        return Response(content=card, media_type="image/png", headers={"Cache-Control": "public, max-age=21600"})
+
+    @app.get("/og/repo/{owner}/{name}.png", include_in_schema=False)
+    def repo_picture(request: Request, owner: str, name: str) -> Response:
+        """The picture of a shared project."""
+        from . import xray
+
+        repo = xray.find(load_catalog(), f"{owner}/{name}")
+        if repo is None:
+            raise HTTPException(status_code=404)
+        return picture(request, [repo])
+
+    @app.get("/og/compare.png", include_in_schema=False)
+    def compare_picture(
+        request: Request, a: str = "", b: str = "", c: str = "", d: str = "", e: str = "",
+    ) -> Response:
+        """The picture of a shared comparison. A name nobody knows is left out."""
+        from . import xray
+
+        found = [xray.find(load_catalog(), name) for name in (a, b, c, d, e) if name]
+        repos = list({str(repo["full_name"]): repo for repo in found if repo}.values())
+        if len(repos) < 2:
+            raise HTTPException(status_code=404)
+        return picture(request, repos)
+
     @app.get("/og.png", include_in_schema=False)
     def social_card(lang: str | None = None) -> Response:
         """The image of the social preview of the directory.
@@ -702,6 +769,8 @@ def register_site(app: "FastAPI") -> bool:
         if (request.url.hostname or "").startswith("dev."):
             return PlainTextResponse("User-agent: *\nDisallow: /\n")
         return PlainTextResponse(
+            # The card of a shared search is drawn from the page itself.
+            "User-agent: Twitterbot\nDisallow: /api/\n\n"
             "User-agent: *\nDisallow: /api/\nDisallow: /search\n"
             f"Sitemap: {origin_of(request)}/sitemap.xml\n"
         )

@@ -1,0 +1,13 @@
+{
+  "intent": "hybrid video factory: AI takes of people plus hooks and 3D scenes made with code",
+  "repos": [
+    "Lightricks/LTX-2",
+    "heygen-com/hyperframes"
+  ],
+  "how": "Generate the base takes once with LTX-2: from text, from an image or from a recorded voice. Its Dub-It pipeline changes the speech and follows the lips. This part needs an NVIDIA card. Then place each MP4 in a HyperFrames composition and change only the HTML: hook, captions, 3D scene in Three.js and format. HyperFrames renders the HTML on your computer, so a new variation does not call the video model again. Not run yet: read the terms of the LTX model before you sell the videos.",
+  "status": "idea",
+  "intent_pt": "fábrica híbrida de vídeo: takes de pessoas com IA e ganchos e cenas 3D feitos por código",
+  "makes_pt": "muitas variações do mesmo anúncio a partir de um único take",
+  "how_pt": "Gere os takes base uma vez com o LTX-2: de texto, de imagem ou de um áudio gravado. O pipeline Dub-It troca a fala e acompanha os lábios. Essa parte pede uma placa NVIDIA. Depois, monte cada MP4 em uma composição do HyperFrames e mude só o HTML: gancho, legenda, cena 3D em Three.js e formato. O HyperFrames renderiza o HTML no seu computador, então uma variação nova não chama o modelo de vídeo de novo. Ainda não foi testado: leia os termos do modelo LTX antes de vender os vídeos.",
+  "makes": "many variations of the same ad from a single take"
+}

@@ -36,7 +36,7 @@ SLUG_RE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 REPO_KEYS = {"repo", "category"}
 FUSION_KEYS = {"intent", "repos", "how", "status"}
 BUILD_KEYS = {"intent", "repo"}
-STATUSES = ("idea", "working")
+STATUSES = ("idea", "working", "starter-kit")
 
 
 class Problem(ValueError):
@@ -97,7 +97,7 @@ def check_repo(data: object) -> dict:
 
 def check_fusion(data: object) -> dict:
     """Check one fusion proposal."""
-    data = keys(data, FUSION_KEYS, {"proof", "intent_pt", "how_pt", "makes", "makes_pt"})
+    data = keys(data, FUSION_KEYS, {"proof", "kit", "intent_pt", "how_pt", "makes", "makes_pt"})
     for key, low, high in (("intent_pt", 10, 140), ("how_pt", 40, 600), ("makes", 10, 200), ("makes_pt", 10, 200)):
         if key in data:
             text(data, key, low, high)
@@ -112,8 +112,12 @@ def check_fusion(data: object) -> dict:
         raise Problem(f'"status" must be one of {STATUSES}')
     if "proof" in data and not text(data, "proof", 12, 300).startswith("https://"):
         raise Problem('"proof" must be an https:// link')
-    if data["status"] == "working" and "proof" not in data:
-        raise Problem('a "working" fusion needs a "proof" link (demo, repository or write-up)')
+    if "kit" in data and not text(data, "kit", 12, 300).startswith("https://"):
+        raise Problem('"kit" must be an https:// link')
+    if data["status"] != "idea" and "proof" not in data:
+        raise Problem(f'a "{data["status"]}" fusion needs a "proof" link (demo, repository or write-up)')
+    if (data["status"] == "starter-kit") != ("kit" in data):
+        raise Problem('a "starter-kit" fusion, and only it, has a "kit" link to the template')
     return data
 
 
@@ -247,11 +251,13 @@ def add_repo(repo: str, category: str, replaces: str) -> Path:
     return write(REPOS / repo_file(repo), data)
 
 
-def add_fusion(intent: str, repos: list[str], how: str, status: str, proof: str) -> Path:
+def add_fusion(intent: str, repos: list[str], how: str, status: str, proof: str, kit: str = "") -> Path:
     """Create the file of a fusion proposal."""
     data = {"intent": intent, "repos": repos, "how": how, "status": status}
     if proof:
         data["proof"] = proof
+    if kit:
+        data["kit"] = kit
     check_fusion(data)
     if not slug(intent):
         raise Problem('"intent" needs at least one plain letter or number')
@@ -304,7 +310,8 @@ def main(argv: list[str] | None = None) -> int:
     two.add_argument("--repos", required=True, nargs=2, metavar="OWNER/NAME")
     two.add_argument("--how", required=True, help="how the two connect")
     two.add_argument("--status", choices=STATUSES, default="idea")
-    two.add_argument("--proof", default="", help="https link, required when the status is working")
+    two.add_argument("--proof", default="", help="https link, required when the status is not idea")
+    two.add_argument("--kit", default="", help="https link of the template, for a starter-kit")
     four = commands.add_parser("add-build", help="announce that you are building something that is missing")
     four.add_argument("repo", help="owner/name on GitHub")
     four.add_argument("--intent", required=True, help="the request it answers")
@@ -316,7 +323,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "add-repo":
             add_repo(args.repo, args.category, args.replaces)
         elif args.command == "add-fusion":
-            add_fusion(args.intent, args.repos, args.how, args.status, args.proof)
+            add_fusion(args.intent, args.repos, args.how, args.status, args.proof, args.kit)
         elif args.command == "add-build":
             add_build(args.intent, args.repo)
         elif args.command == "from-issue":

@@ -20,6 +20,7 @@ import html
 import json
 import os
 import re
+import unicodedata
 from functools import lru_cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Mapping, Sequence
@@ -390,6 +391,14 @@ textarea { width: 100%; padding: .7rem .8rem; margin: .4rem 0; font: inherit; co
 .connect { display: flex; flex-direction: column; align-items: flex-start; gap: .5rem; }
 .connect h3, .connect p { margin: 0; }
 .connect pre { width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; font-size: .8rem; }
+.connect pre.lines { white-space: pre; overflow-wrap: normal; overflow-x: auto; }
+.connect { min-width: 0; }
+.vote { margin: 0; }
+.vote .n { color: var(--accent); }
+.vote .n:empty { display: none; }
+.hire { margin: .9rem 0 0; }
+.recipe { margin-top: .9rem; padding-top: .8rem; border-top: 1px solid var(--line); }
+.recipe h4 { margin: 0 0 .5rem; font-size: .95rem; }
 .connect .btn { margin-top: auto; }
 .pillar h3 { margin: 0 0 .35rem; } .pillar p { margin: 0; }
 .tools { margin: 0; display: grid; gap: .2rem; } .tools dd { margin: 0 0 .7rem; color: var(--muted); }
@@ -722,6 +731,8 @@ path.area { fill: var(--accent); opacity: .1; }
   .search .btn { padding-left: .85rem; padding-right: .85rem; }
   .demand { flex-wrap: wrap; gap: .5rem .8rem; }
   .demand > div { flex: 1 1 100%; }
+  .demand { justify-content: flex-start; }
+  .demand .count { order: 1; }
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
   .pick-card { padding: .8rem .85rem; }
   .steps { gap: .6rem; }
@@ -772,7 +783,14 @@ SCRIPT = """
     var button = event.target.closest('[data-copy]');
     if (!button) { return; }
     var value = button.getAttribute('data-copy');
-    var done = function () { toast(button.getAttribute('data-toast') || 'Copiado'); };
+    var done = function () {
+      toast(button.getAttribute('data-toast') || (english ? 'Copied' : 'Copiado'));
+      // The button says it too. A second click only starts the time again.
+      if (!button._label) { button._label = button.textContent; button.style.minWidth = button.offsetWidth + 'px'; }
+      button.textContent = english ? 'Copied!' : 'Copiado!';
+      window.clearTimeout(button._t);
+      button._t = window.setTimeout(function () { button.textContent = button._label; button._label = ''; button.style.minWidth = ''; }, 2000);
+    };
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(value).then(done, function () {});
       return;
@@ -784,6 +802,40 @@ SCRIPT = """
     try { document.execCommand('copy'); done(); } catch (err) {}
     document.body.removeChild(area);
   });
+  // One vote for each request. The server is who counts; this only remembers
+  // the button that was pressed here.
+  function voted(form) {
+    var button = form.querySelector('button');
+    button.disabled = true;
+    button.title = button.getAttribute('data-voted');
+  }
+  function kept() { try { return JSON.parse(localStorage.getItem('rb-votes') || '[]'); } catch (err) { return []; } }
+  document.querySelectorAll('[data-vote]').forEach(function (form) {
+    if (kept().indexOf(form.getAttribute('data-vote')) >= 0) { voted(form); }
+  });
+  document.addEventListener('submit', function (event) {
+    var form = event.target.closest('[data-vote]');
+    if (!form) { return; }
+    event.preventDefault();
+    fetch(form.action, {method: 'POST', headers: {'Accept': 'application/json'}}).then(function (reply) {
+      if (!reply.ok) { throw new Error('vote'); }
+      return reply.json();
+    }).then(function (data) {
+      form.querySelector('[data-votes]').textContent = '+' + data.votes;
+      voted(form);
+      toast(form.querySelector('button').title);
+      try { localStorage.setItem('rb-votes', JSON.stringify(kept().concat(form.getAttribute('data-vote')).slice(-200))); } catch (err) {}
+    }).catch(function () { toast(english ? 'The vote was not counted. Try again.' : 'O voto não entrou. Tente de novo.'); });
+  });
+
+  // The preview of the widget is as tall as the widget.
+  document.querySelectorAll('.embed-preview iframe').forEach(function (frame) {
+    function fit() { try { frame.style.height = frame.contentDocument.body.scrollHeight + 'px'; } catch (err) {} }
+    frame.addEventListener('load', fit);
+    window.addEventListener('resize', fit);
+    fit();
+  });
+
   document.addEventListener('keydown', function (event) {
     if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) { return; }
     var input = document.querySelector('.search input');
@@ -1156,6 +1208,17 @@ def og_image_url(base_url: str) -> str:
     return base_url.rstrip("/") + "/og.png" + ("?lang=en" if is_english() else "")
 
 
+def og_repo_url(base_url: str, full_name: str) -> str:
+    """The picture of one project."""
+    return f'{base_url.rstrip("/")}/og/repo/{quote(full_name)}.png?lang={"en" if is_english() else "pt"}' if base_url else ""
+
+
+def og_compare_url(base_url: str, names: Sequence[str]) -> str:
+    """The picture of a comparison."""
+    path = compare_path(names).partition("?")[2]
+    return f'{base_url.rstrip("/")}/og/compare.png?{path}&lang={"en" if is_english() else "pt"}' if base_url else ""
+
+
 # The mark of the directory: two circles that overlap, the sign of a fusion.
 MARK = (
     '<svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="m" x1="0" y1="0" x2="1" y2="1">'
@@ -1167,6 +1230,20 @@ MARK = (
 GITHUB_URL = "https://github.com/carl0sfelipe/repository.best"
 
 _SHORTCODE_RE = re.compile(r":[a-z0-9_+-]+:")
+_DASH_RE = re.compile(r"\s*\u2014\s*|\s+\u2013\s+")
+# Letters and signs stay; pictures and what only changes a picture go.
+_KEPT_SIGNS = "©®™°"
+
+
+def plain_text(words: object) -> str:
+    """The words of a project without the pictures, the emoji codes and the
+    long dashes people put in a description on GitHub."""
+    text = _DASH_RE.sub(", ", _SHORTCODE_RE.sub(" ", str(words or "")))
+    text = "".join(
+        char for char in text
+        if char in _KEPT_SIGNS or not (
+            unicodedata.category(char) in ("So", "Sk", "Cf", "Co", "Cs") and ord(char) > 127 or "\ufe00" <= char <= "\ufe0f"))
+    return " ".join(text.split()).lstrip(",.;: ")
 
 
 def json_ld(data: Mapping[str, Any]) -> str:
@@ -1181,7 +1258,7 @@ def _about(item: Any, limit: int = 170) -> str:
     words = _field(item, "summary_en") or _field(item, "description")
     if not is_english():
         words = _field(item, "summary_pt") or _field(item, "descricao_curta") or words
-    words = " ".join(_SHORTCODE_RE.sub(" ", words).split())
+    words = plain_text(words)
     if len(words) <= limit:
         return words
     # A whole sentence reads better than a longer one cut in the middle.
@@ -1268,7 +1345,9 @@ def _layout(
             f'<meta name="twitter:card" content="summary_large_image" />'
         )
         if og_image:
-            social += f'<meta property="og:image" content="{_escape(og_image)}" />'
+            social += (
+                f'<meta property="og:image" content="{_escape(og_image)}" />'
+                f'<meta name="twitter:image" content="{_escape(og_image)}" />')
     description_html = (
         f'<meta name="description" content="{_escape(description)}" />' if description else ""
     )
@@ -1320,7 +1399,6 @@ def _layout(
 <a href="/docs">API</a>
 <a href="/llms.txt">llms.txt</a>
 <a href="https://llms.surf" rel="noopener">{t("Feito com a fábrica de software llms.surf")}</a>
-{hire_link(t("Contrate a implementação"))}
 </nav>{counted}
 </div>
 </footer>
@@ -1457,24 +1535,49 @@ def _setting(name: str) -> str:
     return url if url.startswith("https://") else ""
 
 
-def hire_link(words: str) -> str:
-    """The way to the person who installs this for a company, when it is set."""
-    url = _setting("RB_CONTACT_URL")
-    return f'<a href="{_escape(url)}" rel="noopener" target="_blank">{words}</a>' if url else ""
+def hire_url() -> str:
+    """Where to ask for a private implementation: a page, a calendar or a
+    contact the owner set, and llms.surf when nothing was set. A value that is
+    not an address ("off") takes the offers away."""
+    return _setting("RB_CONTACT_URL") if os.environ.get("RB_CONTACT_URL", "").strip() else "https://llms.surf"
 
 
-def hire_note() -> str:
+def hire_note(question: str = "") -> str:
     """The discreet offer of the pages where something has to be built."""
-    link = hire_link(t("Fale com quem construiu a fábrica"))
-    return f'<p class="small muted">{t("Quer isto funcionando na sua empresa?")} {link}</p>' if link else ""
+    url = hire_url()
+    if not url:
+        return ""
+    return (f'<p class="small muted hire">{question or t("Quer isto funcionando na sua empresa?")} '
+            f'<a href="{_escape(url)}" rel="noopener" target="_blank">{t("Peça uma implementação privada via llms.surf")}</a></p>')
 
 
-def deploy_link(self_hosted: bool) -> str:
-    """Where to rent a server for a project that needs one. The page says
-    that the link pays us."""
-    url = _setting("RB_DEPLOY_URL") if self_hosted else ""
-    return (f'<a class="btn btn--ghost" href="{_escape(url)}" rel="sponsored noopener" target="_blank">'
-            f'{t("Alugar um servidor (link de afiliado)")}</a>') if url else ""
+HOSTS = (("Hetzner", "RB_DEPLOY_HETZNER_URL"), ("Railway", "RB_DEPLOY_RAILWAY_URL"), ("DigitalOcean", "RB_DEPLOY_DIGITALOCEAN_URL"))
+
+
+def deploy_note(repo: Mapping[str, Any]) -> str:
+    """Where to rent a server for a project that runs on one, when the owner
+    set the links. The page says that they pay us."""
+    hosted = "container" in (repo.get("joins") or ()) or any(
+        str(topic).replace("-", "") == "selfhosted" for topic in repo.get("topics") or ())
+    links = [f'<a href="{_escape(_setting(name))}" rel="sponsored noopener" target="_blank">{host}</a>'
+             for host, name in HOSTS if _setting(name)] if hosted else []
+    return f'<p class="small muted">{t("Rodar no seu servidor (links de afiliado):")} {" · ".join(links)}</p>' if links else ""
+
+
+# Products that are open source themselves. Who competes with one of them is
+# an alternative to its paid cloud, and does not free anybody of closed code.
+# By hand: "Conductor" and "Dash" are also the names of other products.
+OPEN_PRODUCTS = {
+    "Supermemory": "supermemoryai/supermemory", "Mem0": "mem0ai/mem0", "Supabase": "supabase/supabase",
+    "Firecrawl": "firecrawl/firecrawl", "Portainer": "portainer/portainer", "Excalidraw+": "excalidraw/excalidraw",
+}
+
+
+def replaces_text(product: str) -> str:
+    """What a project replaces, as the text of its badge."""
+    if product in OPEN_PRODUCTS:
+        return t("alternativa à nuvem do {product}", product=product)
+    return t("substitui {saas_replaced}", saas_replaced=product)
 
 
 # How another program uses a project: the slugs of `joins` in the notes.
@@ -1510,6 +1613,12 @@ def _joins(repo: Mapping[str, Any]) -> str:
     return "".join(rows)
 
 
+def _language_badge(item: Any) -> str:
+    """The main language of the project, as GitHub counts it."""
+    language = _field(item, "language")
+    return f'<span class="badge badge--lang">{_escape(language)}</span>' if language else ""
+
+
 def _repo_row(item: Any, summary: Mapping[str, Any] | None = None, compare: bool = True) -> str:
     """One project of a list: what it is, what it replaces, and is it alive."""
     full_name = _field(item, "full_name")
@@ -1518,9 +1627,10 @@ def _repo_row(item: Any, summary: Mapping[str, Any] | None = None, compare: bool
     badges = [_category_badge(_field(item, "category")), _catalog_badges(item)]
     replaced = _field(item, "saas_replaced")
     if replaced:
-        badges.append(f'<span class="badge">{t("substitui {saas_replaced}", saas_replaced=_escape(replaced))}</span>')
+        badges.append(f'<span class="badge">{_escape(replaces_text(replaced))}</span>')
     else:
         badges.append(f'<span class="badge badge--piece">{t("peça")}</span>')
+    badges.append(_language_badge(item))
     badges.append(f'<span class="badge">{t("{stars} estrelas", stars=_escape(_thousands(stars or 0)))}</span>')
     badges.append(f'<span class="badge">{_escape(_license_text(license_spdx))}</span>')
     if summary:
@@ -2279,7 +2389,7 @@ def render_repo(
     category = str(repo.get("category") or "")
     ficha = (
         '<div class="card"><dl class="meta">'
-        + (f'<dt>{t("Substitui")}</dt><dd>{replaced_html}</dd>' if replaced else f'<dt>{t("Tipo")}</dt><dd>{t("Peça para construir produtos")}</dd>')
+        + (f'<dt>{t("Alternativa a") if replaced in OPEN_PRODUCTS else t("Substitui")}</dt><dd>{replaced_html}</dd>' if replaced else f'<dt>{t("Tipo")}</dt><dd>{t("Peça para construir produtos")}</dd>')
         + f'{_joins(repo)}'
         f'<dt>{t("Categoria")}</dt><dd><a href="/categories/{_escape(category)}">{_escape(category_label(category))}</a></dd>'
         f'<dt>{t("Último push")}</dt><dd><span title="{_escape(pushed_raw)}">{_escape(pushed_text)}</span></dd>'
@@ -2288,8 +2398,7 @@ def render_repo(
     )
     topics = repo.get("topics") or ()
     actions = (
-        deploy_link(any(str(topic).replace("-", "") == "selfhosted" for topic in topics))
-        + (f'<a class="btn" href="{_escape(html_url)}" rel="noopener">{t("Abrir no GitHub")}</a>' if html_url else "")
+        (f'<a class="btn" href="{_escape(html_url)}" rel="noopener">{t("Abrir no GitHub")}</a>' if html_url else "")
         + f'<a class="btn btn--ghost" href="/compare?a={_escape(quote(full_name, safe=""))}">{t("Comparar com outro")}</a>'
     )
     others = ""
@@ -2320,11 +2429,13 @@ def render_repo(
 <div class="meta" style="display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.75rem">
 {_category_badge(str(repo.get("category") or ""))}
 {_catalog_badges(repo)}
-<span class="badge">{t("substitui {saas_replaced}", saas_replaced=_escape(replaced)) if replaced else t("peça")}</span>
+<span class="badge">{_escape(replaces_text(replaced)) if replaced else t("peça")}</span>
+{_language_badge(repo)}
 <span class="badge">{t("{stars_text} estrelas", stars_text=_escape(stars_text))}</span>
 <span class="badge">{_escape(license_text)}</span>
 </div>
 <div class="actions">{actions}</div>
+{deploy_note(repo)}{hire_note(t("Quer {project} rodando na sua empresa?", project=_escape(name or full_name)))}
 </section>
 
 {top}
@@ -2356,9 +2467,9 @@ def render_repo(
     return _layout(
         f"{title} - repository.best",
         body + (json_ld(data) if base_url else ""),
-        description=(t("{project} substitui o {product}.", project=project, product=replaced) + " " if replaced else "") + _about(repo, 200),
+        description=(t("{project} substitui o {product}.", project=project, product=replaced) + " " if replaced and replaced not in OPEN_PRODUCTS else "") + _about(repo, 200),
         og_url=share_url,
-        og_image=og_image_url(base_url),
+        og_image=og_repo_url(base_url, full_name),
     )
 
 
@@ -2385,6 +2496,12 @@ def _license_cells(repos: Sequence[Mapping[str, Any]]) -> str:
     """The license of each project: it is not a number, so nobody leads."""
     return f'<tr><th scope="row">{t("Licença")}</th>' + "".join(
         f'<td>{_escape(_license_text(repo.get("license_spdx")))}</td>' for repo in repos)
+
+
+def _language_cells(repos: Sequence[Mapping[str, Any]]) -> str:
+    """The main language of each project, which nobody leads either."""
+    return f'<tr><th scope="row">{t("Linguagem")}</th>' + "".join(
+        f'<td>{_escape(repo.get("language") or numbers.missing())}</td>' for repo in repos)
 
 
 def render_compare_start(
@@ -2422,6 +2539,7 @@ def render_compare_start(
         description=(
             t("Comparação de maturidade entre dois repositórios open source: números de desenvolvimento e curvas lado a lado.")
         ),
+        og_url=(base_url.rstrip("/") + "/compare") if base_url else "",
         og_image=og_image_url(base_url),
     )
 
@@ -2449,10 +2567,10 @@ def render_compare(
         return (
             f'<div class="card compare-card"><h3><a href="{_escape(_repo_path(full_name))}">'
             f'{_escape(full_name)}</a></h3><p class="small muted">'
-            f'{_escape(repo.get("description") or "")}'
+            f'{_escape(_about(repo))}'
             '</p><div class="meta" style="display:flex;gap:.35rem;flex-wrap:wrap;margin-top:.6rem">'
             f'{_category_badge(str(repo.get("category") or ""), only_labeled=True)}'
-            f'{_catalog_badges(repo)}<span class="badge">'
+            f'{_catalog_badges(repo)}{_language_badge(repo)}<span class="badge">'
             f'{t("{stars} estrelas", stars=_thousands(repo.get("stars") or 0))}'
             f'</span><span class="state-pill" data-state="{_escape(state.get("label"))}">'
             f'{_escape(t(str(state.get("label") or "")))}</span></div></div>'
@@ -2568,7 +2686,7 @@ def render_compare(
 <th scope="col">{_escape(name_b)}</th>
 <th scope="col">{t("Diferença")}</th>
 </tr></thead>
-<tbody>{_license_cells([repo_a, repo_b])}<td class="ratio"></td></tr>{"".join(table_rows)}</tbody>
+<tbody>{_license_cells([repo_a, repo_b])}<td class="ratio"></td></tr>{_language_cells([repo_a, repo_b])}<td class="ratio"></td></tr>{"".join(table_rows)}</tbody>
 </table>
 </div>
 <p class="panel-note">
@@ -2589,7 +2707,7 @@ def render_compare(
             t("Comparação de maturidade entre {name_a} e {name_b}: números de desenvolvimento e curvas lado a lado.", name_a=name_a, name_b=name_b)
         ),
         og_url=(base_url.rstrip("/") + "/compare?a=" + quote(name_a, safe="") + "&b=" + quote(name_b, safe="")) if base_url else "",
-        og_image=og_image_url(base_url),
+        og_image=og_compare_url(base_url, [name_a, name_b]),
     )
 
 
@@ -2660,7 +2778,7 @@ def render_compare_many(
 <div class="table-wrap">
 <table class="compare-table compare-many">
 <thead><tr><th scope="col">{t("Métrica")}</th>{heads}</tr></thead>
-<tbody>{_license_cells(repos)}</tr>{lines}</tbody>
+<tbody>{_license_cells(repos)}</tr>{_language_cells(repos)}</tr>{lines}</tbody>
 </table>
 </div>
 <p class="panel-note">{t("n/d quer dizer que o número não existe ou não foi medido, por exemplo quando o projeto não recebe pull requests.")}</p>
@@ -2672,11 +2790,11 @@ def render_compare_many(
         f"{title} - repository.best", body,
         description=t("Comparação de maturidade entre {names}.", names=", ".join(names)),
         og_url=base_url.rstrip("/") + compare_path(names) if base_url else "",
-        og_image=og_image_url(base_url),
+        og_image=og_compare_url(base_url, names),
     )
 
 
-def render_error(title: str, message: str, base_url: str = "") -> str:
+def render_error(title: str, message: str, base_url: str = "", og_url: str = "", og_image: str = "") -> str:
     """An error page, with the title and the reason of the failure."""
     body = f"""
 <section>
@@ -2688,7 +2806,17 @@ def render_error(title: str, message: str, base_url: str = "") -> str:
 </div>
 </section>
 """
-    return _layout(f"{title} - repository.best", body, description=message)
+    return _layout(f"{title} - repository.best", body, description=message, og_url=og_url, og_image=og_image)
+
+
+def _vote(entry: Mapping[str, Any]) -> str:
+    """The button of who needs the same thing. It is a form, so it works
+    without the script too."""
+    votes = int(entry.get("votes") or 0)
+    return (
+        f'<form class="vote" method="post" action="/unanswered/{int(entry.get("id") or 0)}/upvote" data-vote="{int(entry.get("id") or 0)}">'
+        f'<button class="btn btn--ghost btn--sm" type="submit" data-voted="{t("Voto contado")}">{t("Eu também preciso")}'
+        f'<span class="n" data-votes>{f"+{votes}" if votes else ""}</span></button></form>')
 
 
 def _demands(entries: Sequence[Mapping[str, Any]]) -> str:
@@ -2701,7 +2829,7 @@ def _demands(entries: Sequence[Mapping[str, Any]]) -> str:
             f'<div class="card demand"><div><a class="q" href="{_wall_path(query)}">{_escape(query)}</a>'
             f'<div class="when">{t("último pedido em {date}", date=_date(entry.get("last_seen")))}</div></div>'
             f'<span class="count">{t("pedido 1 vez") if count == 1 else t("pedido {count} vezes", count=count)}</span>'
-            f'<a class="btn btn--ghost btn--sm" href="{_wall_path(query)}#start">{t("Começar")}</a></div>'
+            f'{_vote(entry)}<a class="btn btn--ghost btn--sm" href="{_wall_path(query)}#start">{t("Começar")}</a></div>'
         )
     return f'<div class="demands">{"".join(rows)}</div>'
 
@@ -2722,6 +2850,7 @@ def render_wall(
 {t("O que as pessoas procuraram e o catálogo não tem. O mais pedido fica no topo. Se você sabe fazer, comece por aqui.")}
 </p>
 {table}
+{hire_note(t("Precisa disso rodando em produção?"))}
 </section>
 
 <section>

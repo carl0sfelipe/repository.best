@@ -10,6 +10,7 @@ dependencies = [
     "uvicorn",
     "httpx",
     "mcp",
+    "pillow",
 ]
 
 [dependency-groups]

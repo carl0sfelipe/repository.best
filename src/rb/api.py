@@ -112,6 +112,7 @@ def create_app() -> FastAPI:
                 "id": entry.id,
                 "query": entry.query,
                 "occurrences": entry.occurrences,
+                "votes": entry.votes,
             }
         return result
 
@@ -141,6 +142,7 @@ def create_app() -> FastAPI:
                 "id": entry.id,
                 "query": entry.query,
                 "occurrences": entry.occurrences,
+                "votes": entry.votes,
                 "first_seen": entry.first_seen,
                 "last_seen": entry.last_seen,
             }

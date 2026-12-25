@@ -829,6 +829,8 @@
    "weights",
    "embed"
   ],
+  "summary_en": "Generates avatars that talk in realtime from audio, with no limit of length.",
+  "summary_pt": "Gera avatares que falam em tempo real a partir de áudio, com duração sem limite.",
   "takes": [
    "audio input",
    "character image"
@@ -1655,6 +1657,8 @@
    "javascript",
    "files"
   ],
+  "summary_en": "Game and 3D rendering engine in JavaScript.",
+  "summary_pt": "Motor de jogos e de renderização 3D em JavaScript.",
   "takes": [
    "3d scene",
    "canvas element",
@@ -2954,6 +2958,8 @@
    "embed",
    "files"
   ],
+  "summary_en": "Comic-book drift game with a lot of smoke, in the browser.",
+  "summary_pt": "Jogo de drift no navegador com visual de quadrinhos e muita fumaça.",
   "takes": [
    "keyboard input",
    "controller input",
@@ -3407,6 +3413,8 @@
    "mcp",
    "python"
   ],
+  "summary_en": "Skills that teach coding agents to work in Blender: modeling, UVs, materials, rigging, animation and export.",
+  "summary_pt": "Skills que ensinam agentes de código a trabalhar no Blender: modelagem, UV, materiais, rigging, animação e exportação.",
   "takes": [
    "scene brief",
    "blend file",
@@ -5632,6 +5640,8 @@
   "joins": [
    "embed"
   ],
+  "summary_en": "Sword duel in the browser: draw the attacks with your mouse and pick a fighter.",
+  "summary_pt": "Duelo de espadas no navegador: você desenha os golpes com o mouse e escolhe o lutador.",
   "takes": [
    "mouse gestures",
    "keyboard input",
@@ -7392,6 +7402,19 @@
    "theme settings"
   ]
  },
+ "ManimCommunity/manim": {
+  "asks": [
+   "math animation in python",
+   "animação de matemática em Python"
+  ],
+  "job": "programmatic animation",
+  "joins": [
+   "python",
+   "cli"
+  ],
+  "summary_en": "Animation engine in Python for explanatory maths videos, with every scene written in code.",
+  "summary_pt": "Motor de animação em Python para vídeos explicativos de matemática, com cada cena escrita em código."
+ },
  "MarlinFirmware/Marlin": {
   "asks": [
    "firmware para impressora 3d",
@@ -7492,6 +7515,8 @@
    "embed",
    "plugin"
   ],
+  "summary_en": "Generates talking videos of unlimited length from an image or a video.",
+  "summary_pt": "Gera vídeos de pessoas falando, sem limite de duração, a partir de imagem ou de vídeo.",
   "takes": [
    "audio track",
    "input video",
@@ -7559,6 +7584,8 @@
   "joins": [
    "files"
   ],
+  "summary_en": "Agent skills for designers and builders who use Codex, Claude and Cursor.",
+  "summary_pt": "Skills de agentes para quem desenha e constrói com Codex, Claude e Cursor.",
   "takes": [
    "page description",
    "scene description",
@@ -10121,6 +10148,8 @@
   "joins": [
    "embed"
   ],
+  "summary_en": "Fluid simulation to play with in the browser, on phones too.",
+  "summary_pt": "Simulação de fluidos para brincar no navegador, também no celular.",
   "takes": [
    "pointer input",
    "touch input"
@@ -11775,6 +11804,8 @@
    "cli",
    "files"
   ],
+  "summary_en": "Realtime strategy game among insects, played browser to browser.",
+  "summary_pt": "Jogo de estratégia em tempo real entre insetos, jogado de navegador para navegador.",
   "takes": [
    "player commands",
    "match settings",
@@ -12422,6 +12453,8 @@
    "python",
    "plugin"
   ],
+  "summary_en": "Generates streaming portrait video in realtime, with no limit of length.",
+  "summary_pt": "Gera vídeo de retrato falando em tempo real, em streaming e sem limite de duração.",
   "takes": [
    "portrait image",
    "audio",
@@ -13718,6 +13751,8 @@
   "joins": [
    "javascript"
   ],
+  "summary_en": "Web Audio framework to make interactive music in the browser.",
+  "summary_pt": "Framework de Web Audio para criar música interativa no navegador.",
   "takes": [
    "note events",
    "timing values",
@@ -14403,6 +14438,8 @@
    "cli",
    "files"
   ],
+  "summary_en": "Video skill for Claude Code and Codex that makes editable product promos with Remotion.",
+  "summary_pt": "Skill de vídeo para Claude Code e Codex que monta promos de produto editáveis com Remotion.",
   "takes": [
    "product screenshots",
    "product copy",
@@ -15088,6 +15125,8 @@
    "embed",
    "files"
   ],
+  "summary_en": "AI-native editor for vector design, prototypes and editable 3D scenes, with an MCP server.",
+  "summary_pt": "Editor com IA para desenho vetorial, protótipos e cenas 3D editáveis, com servidor MCP.",
   "takes": [
    "sketch or screenshot",
    "3d scene",
@@ -16116,6 +16155,8 @@
    "plugin",
    "container"
   ],
+  "summary_en": "Controls Blender with the language model of your choice, over MCP.",
+  "summary_pt": "Controla o Blender com o modelo de linguagem que você escolher, por MCP.",
   "takes": [
    "llm prompts",
    "blender scene",
@@ -17192,6 +17233,8 @@
   "joins": [
    "cli"
   ],
+  "summary_en": "Rainy forest rally game in the browser, seen from inside the car.",
+  "summary_pt": "Jogo de rali na floresta com chuva, visto de dentro do carro, no navegador.",
   "takes": [
    "keyboard input",
    "gamepad input",
@@ -23018,6 +23061,8 @@
    "weights",
    "files"
   ],
+  "summary_en": "Syncs the lips of a video to an audio track, with diffusion models.",
+  "summary_pt": "Sincroniza os lábios de um vídeo com um áudio, com modelos de difusão.",
   "takes": [
    "video",
    "audio",
@@ -24885,6 +24930,19 @@
   "summary_en": "Records your screen and voice, then hands over the transcript, key moments and screenshots to you or your AI agent.",
   "summary_pt": "Grava sua tela e sua voz e entrega transcrição, momentos-chave e capturas para você ou seu agente de IA."
  },
+ "clockworklabs/SpacetimeDB": {
+  "asks": [
+   "database for multiplayer games",
+   "banco de dados em tempo real para jogos"
+  ],
+  "job": "realtime database",
+  "joins": [
+   "cli",
+   "container"
+  ],
+  "summary_en": "Relational database that is also the server: your logic runs inside it and the state syncs to the clients in realtime.",
+  "summary_pt": "Banco de dados relacional que também é o servidor: a lógica roda dentro dele e o estado sincroniza em tempo real com os clientes."
+ },
  "cloudamqp/lavinmq": {
   "asks": [
    "servidor de fila de mensagens",
@@ -25114,6 +25172,8 @@
    "javascript",
    "embed"
   ],
+  "summary_en": "WebGL fluid simulation as a package for your site.",
+  "summary_pt": "Simulação de fluidos em WebGL como pacote para o seu site.",
   "takes": [
    "canvas element",
    "options"
@@ -25455,6 +25515,19 @@
    "image collection",
    "camera intrinsics"
   ]
+ },
+ "colyseus/colyseus": {
+  "asks": [
+   "multiplayer game server for node",
+   "realtime state sync for games",
+   "servidor de jogo multiplayer em Node.js"
+  ],
+  "job": "game networking",
+  "joins": [
+   "javascript"
+  ],
+  "summary_en": "Framework for multiplayer games and apps on Node.js: the server holds the state, syncs it to everybody and handles rooms and matchmaking.",
+  "summary_pt": "Framework para jogos e apps multiplayer em Node.js: o servidor guarda o estado, sincroniza com todos e cuida das salas e do matchmaking."
  },
  "commaai/openpilot": {
   "asks": [
@@ -26413,6 +26486,8 @@
   "joins": [
    "embed"
   ],
+  "summary_en": "Open-world browser game with a portal gun, in a city that curls over your head.",
+  "summary_pt": "Jogo de mundo aberto no navegador, com uma arma de portais e uma cidade que se dobra sobre a sua cabeça.",
   "takes": [
    "keyboard and mouse"
   ]
@@ -28332,6 +28407,8 @@
    "javascript",
    "plugin"
   ],
+  "summary_en": "2D and 3D physics engines focused on performance.",
+  "summary_pt": "Motores de física 2D e 3D com foco em desempenho.",
   "takes": [
    "rigid bodies",
    "colliders",
@@ -29293,6 +29370,8 @@
    "mcp",
    "plugin"
   ],
+  "summary_en": "Skill for coding agents that recreates the visual styles of YouTube 3D and animation channels in Three.js and Canvas.",
+  "summary_pt": "Skill para agentes de código que recria em Three.js e Canvas o estilo visual de canais de animação e 3D do YouTube.",
   "takes": [
    "prompt",
    "project highlights"
@@ -35407,6 +35486,8 @@
   "joins": [
    "javascript"
   ],
+  "summary_en": "Speeds up raycasting and spatial queries against three.js meshes.",
+  "summary_pt": "Acelera raycasting e consultas espaciais em malhas do three.js.",
   "takes": [
    "three.js mesh",
    "raycaster",
@@ -36200,6 +36281,8 @@
    "cli",
    "files"
   ],
+  "summary_en": "Helps coding agents write, debug and optimize GLSL shaders for Shadertoy and WebGL2.",
+  "summary_pt": "Ajuda agentes de código a escrever, depurar e otimizar shaders GLSL para Shadertoy e WebGL2.",
   "takes": [
    "scene description",
    "glsl source",
@@ -36358,6 +36441,8 @@
    "javascript",
    "plugin"
   ],
+  "summary_en": "JavaScript audio library for the web.",
+  "summary_pt": "Biblioteca de áudio em JavaScript para a web.",
   "takes": [
    "audio files",
    "sound sprite definitions"
@@ -36470,6 +36555,8 @@
    "javascript",
    "weights"
   ],
+  "summary_en": "Machine learning solutions for live and streaming media, on several platforms.",
+  "summary_pt": "Soluções de aprendizado de máquina para mídia ao vivo e em streaming, em várias plataformas.",
   "takes": [
    "live media",
    "audio",
@@ -39257,6 +39344,18 @@
    "chart repository"
   ]
  },
+ "heroiclabs/nakama": {
+  "asks": [
+   "game backend with matchmaking and leaderboards",
+   "backend de jogo com placar e chat"
+  ],
+  "joins": [
+   "container",
+   "http-api"
+  ],
+  "summary_en": "Game server with realtime and turn-based multiplayer, matchmaking, leaderboards, chat, friends and user accounts.",
+  "summary_pt": "Servidor de jogos com multiplayer em tempo real ou por turnos, matchmaking, placares, chat, amigos e contas de usuário."
+ },
  "heroui-inc/heroui": {
   "asks": [
    "biblioteca de componentes react",
@@ -39448,6 +39547,10 @@
    "language name",
    "html markup"
   ]
+ },
+ "hindsightai/hindsight": {
+  "summary_en": "Memory for AI agents that learns with use.",
+  "summary_pt": "Memória para agentes de IA que aprende com o uso."
  },
  "hiyouga/LlamaFactory": {
   "asks": [
@@ -40700,6 +40803,8 @@
    "cli",
    "plugin"
   ],
+  "summary_en": "Skills that teach coding agents to make motion graphics, animation and video, with WebGL, Manim and kinetic typography.",
+  "summary_pt": "Skills que ensinam agentes de código a fazer motion graphics, animação e vídeo, com WebGL, Manim e tipografia em movimento.",
   "takes": [
    "one-line prompt",
    "readme file",
@@ -42379,6 +42484,8 @@
   "joins": [
    "embed"
   ],
+  "summary_en": "Realtime water simulation with WebGPU.",
+  "summary_pt": "Simulação de água em tempo real com WebGPU.",
   "takes": [
    "mouse input",
    "keyboard input"
@@ -43374,6 +43481,8 @@
   "joins": [
    "javascript"
   ],
+  "summary_en": "The Jolt physics engine in JavaScript, for the browser.",
+  "summary_pt": "O motor de física Jolt em JavaScript, para usar no navegador.",
   "takes": [
    "physics shapes",
    "rigid bodies",
@@ -43584,6 +43693,8 @@
   "joins": [
    "javascript"
   ],
+  "summary_en": "Animation engine in JavaScript.",
+  "summary_pt": "Motor de animação em JavaScript.",
   "takes": [
    "animation settings",
    "css selectors",
@@ -43853,6 +43964,8 @@
    "plugin",
    "python"
   ],
+  "summary_en": "Logo design skill for AI agents: principles, process, SVG and a reference library.",
+  "summary_pt": "Skill de design de logos para agentes de IA: princípios, processo, SVG e uma biblioteca de referências.",
   "takes": [
    "design brief",
    "svg logo",
@@ -45788,6 +45901,8 @@
    "javascript",
    "plugin"
   ],
+  "summary_en": "2D rigid body physics engine for the web.",
+  "summary_pt": "Motor de física 2D de corpos rígidos para a web.",
   "takes": [
    "rigid bodies",
    "constraints",
@@ -48607,6 +48722,8 @@
    "rendered fluid"
   ],
   "joins": [],
+  "summary_en": "Fluid simulation on a sphere.",
+  "summary_pt": "Simulação de fluido sobre uma esfera.",
   "takes": [
    "fluid particles",
    "sphere geometry"
@@ -51875,6 +51992,10 @@
    "mouse input"
   ]
  },
+ "morluto/rea": {
+  "summary_en": "Reverse engineering with agents, from the behavior of an app down to its native binaries.",
+  "summary_pt": "Engenharia reversa com agentes, do comportamento de um app até o binário nativo."
+ },
  "moses-palmer/pynput": {
   "asks": [
    "simular teclado e mouse",
@@ -52286,6 +52407,8 @@
    "javascript",
    "embed"
   ],
+  "summary_en": "3D library in JavaScript.",
+  "summary_pt": "Biblioteca 3D em JavaScript.",
   "takes": [
    "scene description",
    "camera settings",
@@ -56885,6 +57008,8 @@
    "cli",
    "files"
   ],
+  "summary_en": "Turns a coding agent into a video agent, with editors to change anything it makes.",
+  "summary_pt": "Transforma um agente de código em agente de vídeo, com editores para mudar tudo o que ele faz.",
   "takes": [
    "prompt",
    "footage",
@@ -58620,6 +58745,18 @@
    "configuration"
   ]
  },
+ "partykit/partykit": {
+  "asks": [
+   "add multiplayer to a web app",
+   "colocar multiplayer em um site"
+  ],
+  "job": "realtime sync",
+  "joins": [
+   "javascript"
+  ],
+  "summary_en": "Makes it simple to build multiplayer and collaborative realtime apps at the edge. Current development happens in cloudflare/partykit.",
+  "summary_pt": "Facilita criar apps multiplayer e colaborativos em tempo real na borda. O desenvolvimento atual acontece em cloudflare/partykit."
+ },
  "pascalorg/editor": {
   "asks": [
    "editor 3d de arquitetura online",
@@ -59484,6 +59621,8 @@
    "embed",
    "mcp"
   ],
+  "summary_en": "Framework to make HTML5 games for desktop and mobile browsers.",
+  "summary_pt": "Framework para criar jogos em HTML5 para o navegador, no computador e no celular.",
   "takes": [
    "game assets",
    "javascript code",
@@ -60272,6 +60411,8 @@
    "javascript",
    "embed"
   ],
+  "summary_en": "2D graphics engine for the web, with WebGPU and WebGL, for games and interactive content.",
+  "summary_pt": "Motor gráfico 2D para a web, com WebGPU e WebGL, para jogos e conteúdo interativo.",
   "takes": [
    "textures",
    "svg drawings",
@@ -60406,6 +60547,8 @@
    "javascript",
    "embed"
   ],
+  "summary_en": "Web graphics engine built on WebGPU and WebGL2.",
+  "summary_pt": "Motor gráfico para a web com WebGPU e WebGL2.",
   "takes": [
    "3d scene",
    "gltf assets",
@@ -60623,6 +60766,8 @@
   "joins": [
    "javascript"
   ],
+  "summary_en": "Lightweight 3D physics engine in JavaScript.",
+  "summary_pt": "Motor de física 3D leve em JavaScript.",
   "takes": [
    "physics bodies",
    "forces and impulses",
@@ -60646,6 +60791,8 @@
   "joins": [
    "javascript"
   ],
+  "summary_en": "Ready-made helpers for react-three-fiber.",
+  "summary_pt": "Componentes prontos para o react-three-fiber.",
   "takes": [
    "3d scene",
    "react components",
@@ -60668,6 +60815,8 @@
   "joins": [
    "javascript"
   ],
+  "summary_en": "Post-processing library for three.js.",
+  "summary_pt": "Biblioteca de pós-processamento para three.js.",
   "takes": [
    "three.js scene",
    "camera",
@@ -60719,6 +60868,8 @@
   "joins": [
    "javascript"
   ],
+  "summary_en": "Brings Three.js into React, with scenes written as components.",
+  "summary_pt": "Leva o Three.js para dentro do React, com cenas escritas em componentes.",
   "takes": [
    "react components",
    "three.js scene"
@@ -64437,6 +64588,8 @@
    "cli",
    "embed"
   ],
+  "summary_en": "Makes videos with code, in React.",
+  "summary_pt": "Cria vídeos por código, com React.",
   "takes": [
    "react components",
    "video assets",
@@ -66445,6 +66598,8 @@
   "joins": [
    "javascript"
   ],
+  "summary_en": "Three.js skills for agents to make graphics for scenes and games.",
+  "summary_pt": "Skills de three.js para agentes criarem gráficos de cenas e jogos.",
   "takes": [
    "visual reference",
    "scene description",
@@ -68877,6 +69032,8 @@
    "javascript",
    "files"
   ],
+  "summary_en": "Gaussian Splatting renderer for THREE.js.",
+  "summary_pt": "Renderizador de Gaussian Splatting para THREE.js.",
   "takes": [
    "splat files",
    "three.js scene"
@@ -72467,6 +72624,8 @@
    "embed",
    "files"
   ],
+  "summary_en": "3D browser game: kicksled deliveries at the Helsinki Christmas market.",
+  "summary_pt": "Jogo 3D no navegador: entregas de trenó no mercado de Natal de Helsinque.",
   "takes": [
    "keyboard input",
    "touch input"
@@ -78242,6 +78401,18 @@
    "url",
    "tls certificate"
   ]
+ },
+ "yjs/yjs": {
+  "asks": [
+   "collaborative editing like Google Docs",
+   "edição colaborativa como no Google Docs"
+  ],
+  "job": "crdt",
+  "joins": [
+   "javascript"
+  ],
+  "summary_en": "Shared data types (CRDT) for collaborative editing: changes reach everybody and merge without conflicts, offline too.",
+  "summary_pt": "Tipos de dados compartilhados (CRDT) para edição colaborativa: as mudanças chegam a todos e se juntam sem conflito, também offline."
  },
  "yoopta-editor/Yoopta-Editor": {
   "asks": [

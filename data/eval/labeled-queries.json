@@ -97,6 +97,17 @@
     {"q": "alternative to grammarly", "expect": "MATCH", "category": "docs"},
     {"q": "quickbooks alternative", "expect": "MATCH", "category": "finance"},
     {"q": "control my greenhouse irrigation", "expect": "GAP", "category": null},
-    {"q": "duolingo alternative", "expect": "GAP", "category": null}
+    {"q": "duolingo alternative", "expect": "GAP", "category": null},
+    {"q": "realtime multiplayer", "expect": "MATCH", "category": "realtime-kit"},
+    {"q": "multiplayer stack", "expect": "MATCH", "category": "realtime-kit"},
+    {"q": "multiplayer game server", "expect": "MATCH", "category": "realtime-kit"},
+    {"q": "realtime collaboration", "expect": "MATCH", "category": "realtime-kit"},
+    {"q": "3d explainers", "expect": "MATCH", "category": "video"},
+    {"q": "3d explainer video", "expect": "MATCH", "category": "video"},
+    {"q": "video with claude", "expect": "MATCH", "category": "video"},
+    {"q": "claude video", "expect": "MATCH", "category": "video"},
+    {"q": "code video", "expect": "MATCH", "category": "video"},
+    {"q": "video as code", "expect": "MATCH", "category": "video"},
+    {"q": "remotion", "expect": "MATCH", "category": "video"}
   ]
 }

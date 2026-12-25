@@ -79,13 +79,15 @@ def test_a_card_has_one_state(site):
 
 def test_the_offers_only_show_when_they_are_set(site, monkeypatch):
     page = "/search?q=afinar+viol%C3%A3o+pelo+celular&lang=en"
-    assert "at your company" not in site.get(page).text and "affiliate" not in site.get("/repos/navidrome/navidrome?lang=en").text
+    assert 'href="https://llms.surf" rel="noopener" target="_blank">Ask' in site.get(page).text
+    assert "affiliate" not in site.get("/repos/navidrome/navidrome?lang=en").text
     monkeypatch.setenv("RB_CONTACT_URL", "https://example.com/talk")
-    monkeypatch.setenv("RB_DEPLOY_URL", "https://example.com/server")
-    assert "at your company" in site.get(page).text
+    monkeypatch.setenv("RB_DEPLOY_HETZNER_URL", "https://example.com/server")
+    assert 'href="https://example.com/talk"' in site.get(page).text
+    assert "Railway" not in site.get("/repos/navidrome/navidrome?lang=en").text
     assert 'rel="sponsored noopener"' in site.get("/repos/navidrome/navidrome?lang=en").text
     monkeypatch.setenv("RB_CONTACT_URL", "javascript:alert(1)")
-    assert "javascript:alert" not in site.get(page).text
+    assert "javascript:alert" not in site.get(page).text and "Ask for a private" not in site.get(page).text
 
 
 def test_the_notes_only_name_projects_of_the_catalog():

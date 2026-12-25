@@ -14,6 +14,7 @@ from urllib.parse import quote
 from . import maturity
 from .catalog import Catalog
 from .search import tokenize
+from .templates import plain_text
 
 SITE = "https://repository.best"
 
@@ -92,9 +93,9 @@ def health(store: maturity.MaturityStore, repo: Mapping[str, Any], site: str = S
     name = str(repo["full_name"])
     facts: dict[str, Any] = {
         "repo": name, "url": f"{site}/repos/{name}",
-        "about": str(repo.get("summary_en") or repo.get("description") or "")[:240],
+        "about": plain_text(repo.get("summary_en") or repo.get("description"))[:240],
         "category": repo.get("category"), "replaces": repo.get("saas_replaced") or None,
-        "license": license_of(repo), "archived": bool(repo.get("archived")),
+        "license": license_of(repo), "language": repo.get("language") or None, "archived": bool(repo.get("archived")),
         "stars": int(repo.get("stars") or 0),
     }
     record = record_of(store, repo)
@@ -128,7 +129,7 @@ def health(store: maturity.MaturityStore, repo: Mapping[str, Any], site: str = S
 def short(store: maturity.MaturityStore, repo: Mapping[str, Any], site: str = SITE) -> dict[str, Any]:
     """The x-ray for a list: only what was measured, in few words."""
     full = health(store, repo, site)
-    keep = ("repo", "url", "about", "category", "replaces", "license", "status", *SHORT)
+    keep = ("repo", "url", "about", "category", "replaces", "license", "language", "status", *SHORT)
     return {key: full[key] for key in keep if full.get(key) is not None}
 
 
@@ -161,5 +162,5 @@ def fusions(every: Sequence[Mapping[str, Any]], query: str = "", limit: int = 10
     ranked = [(common(one), one) for one in every]
     if asked:
         ranked = sorted((pair for pair in ranked if pair[0]), key=lambda pair: -pair[0])
-    return [{key: one[key] for key in ("intent", "makes", "repos", "how", "status", "proof") if one.get(key)}
+    return [{key: one[key] for key in ("intent", "makes", "repos", "how", "status", "proof", "kit") if one.get(key)}
             for _, one in ranked[:limit]]

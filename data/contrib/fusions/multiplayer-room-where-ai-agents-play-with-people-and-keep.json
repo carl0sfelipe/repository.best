@@ -1,0 +1,13 @@
+{
+  "intent": "multiplayer room where AI agents play with people and keep their memory",
+  "repos": [
+    "colyseus/colyseus",
+    "rivet-dev/rivet"
+  ],
+  "how": "Colyseus runs the room: players join, the state syncs and the rules run on the server. Each AI character is a Rivet Actor, with its own memory in SQLite that survives restarts. The room tells the actor what happened and writes its answer in the shared state, so every player sees the agent act. Both work with TypeScript. Not run yet: measure the delay between the actor and the room before you use it in a fast game.",
+  "status": "idea",
+  "intent_pt": "sala multiplayer em que agentes de IA jogam com pessoas e guardam a memória",
+  "makes_pt": "personagens com IA que lembram de cada jogador",
+  "how_pt": "O Colyseus cuida da sala: os jogadores entram, o estado sincroniza e as regras rodam no servidor. Cada personagem com IA é um Rivet Actor, com memória própria em SQLite que sobrevive a reinícios. A sala conta ao ator o que aconteceu e grava a resposta dele no estado compartilhado, e assim todos veem o agente agir. Os dois funcionam com TypeScript. Ainda não foi testado: meça a demora entre o ator e a sala antes de usar em um jogo rápido.",
+  "makes": "AI characters that remember each player"
+}

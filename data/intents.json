@@ -1,5 +1,5 @@
 {
-  "about": "What people ask for, in their own words. A phrase matches when every word of it is in the request; a|b means either word, and a word ending in * matches any ending. Words are lowercase and without accents. `repos` are catalog projects that do it, best first; `github` is what to search for when there is none. A need made of pieces has `parts` in place of `repos`: the answer joins one project of each.",
+  "about": "What people ask for, in their own words. A phrase matches when every word of it is in the request; a|b means either word, and a word ending in * matches any ending. Words are lowercase and without accents. `repos` are catalog projects that do it, best first; `github` is what to search for when there is none. A need made of pieces has `parts` in place of `repos`: the answer joins one project of each. `pieces` says that a library or a framework is a whole answer to it, and `whole` that the phrase has to be all of the request.",
   "needs": [
     {"key": "music-listening", "pt": "ouvir música", "en": "listen to music",
      "phrases": ["ouvir|ouco|escutar|tocar musica|musicas", "listen*|stream*|play music|songs", "music|musica player|streaming|server|servidor", "tocador|player musica|musicas|music", "alternativ* spotify|deezer"],
@@ -200,6 +200,21 @@
      "repos": [], "github": "window manager",
      "parts": [
        {"pt": "organizar as janelas", "en": "arrange the windows", "repos": ["niri-wm/niri", "swaywm/sway", "qtile/qtile"], "github": "window manager"},
-       {"pt": "mostrar os avisos", "en": "show notifications", "repos": ["emersion/mako"], "github": "notification daemon"}]}
+       {"pt": "mostrar os avisos", "en": "show notifications", "repos": ["emersion/mako"], "github": "notification daemon"}]},
+    {"key": "realtime-multiplayer", "pt": "fazer jogos e apps multiplayer em tempo real", "en": "build realtime multiplayer games and apps", "pieces": true,
+     "phrases": ["realtime|real-time multiplayer", "real time multiplayer", "multiplayer tempo real", "multiplayer stack|framework|engine|backend|sdk|library|netcode|networking|infrastructure", "multiplayer server|servers", "servidor|servidores|biblioteca multiplayer", "game server framework|engine"],
+     "repos": ["colyseus/colyseus", "heroiclabs/nakama", "clockworklabs/SpacetimeDB", "partykit/partykit", "rivet-dev/rivet", "MirrorNetworking/Mirror", "yjs/yjs"], "github": "multiplayer game server"},
+    {"key": "realtime-collaboration", "pt": "fazer edição colaborativa em tempo real", "en": "build realtime collaboration", "pieces": true,
+     "phrases": ["realtime|real-time collaboration|collaborative", "real time collaboration|collaborative", "colaboracao|colaborativa|colaborativo tempo real", "crdt|crdts"],
+     "repos": ["yjs/yjs", "automerge/automerge", "loro-dev/loro", "ueberdosis/hocuspocus", "microsoft/FluidFramework", "partykit/partykit", "clockworklabs/SpacetimeDB", "docmost/docmost"], "github": "crdt collaboration"},
+    {"key": "explainer-video", "pt": "fazer vídeo explicativo em 3D ou animado por código", "en": "make 3D and animated explainer videos with code", "pieces": true,
+     "phrases": ["3d explainer|explainers", "explainer|explainers video|videos", "animated explainer|explainers", "video|videos explicativo|explicativos"],
+     "repos": ["doorlessai/explainer-video", "heygen-com/hyperframes", "remotion-dev/remotion", "ManimCommunity/manim", "Vincentwei1021/video-shotcraft", "iart-ai/motion-skills", "EL4CTEO/blender-skills", "ahujasid/mcp-for-blender"], "github": "explainer video three.js"},
+    {"key": "agent-video", "pt": "fazer vídeo com o Claude Code ou outro agente", "en": "make videos with Claude Code or another agent", "pieces": true, "whole": true,
+     "phrases": ["video|videos claude", "video|videos codex", "video|videos claude code", "creat*|mak*|generat*|cri*|faz*|ger*|edit* video|videos claude|codex", "creat*|mak*|generat*|cri*|faz*|ger*|edit* video|videos claude code", "video|videos coding agent|agents", "video|videos agente codigo", "claude|codex video|videos skill|skills"],
+     "repos": ["heygen-com/hyperframes", "Vincentwei1021/video-shotcraft", "doorlessai/explainer-video", "remotion-dev/remotion", "iart-ai/motion-skills", "digitalsamba/agent-video-toolkit", "ManimCommunity/manim", "EL4CTEO/blender-skills", "ahujasid/mcp-for-blender"], "github": "video skill claude code"},
+    {"key": "video-as-code", "pt": "fazer vídeo por código", "en": "make videos with code", "pieces": true, "whole": true,
+     "phrases": ["video|videos code", "creat*|mak*|generat*|render* video|videos code", "programmatic video|videos", "video|videos programmatically", "creat*|mak*|generat* video|videos programmatically", "video|videos por|com codigo", "cri*|faz*|ger* video|videos por|com codigo"],
+     "repos": ["remotion-dev/remotion", "heygen-com/hyperframes", "ManimCommunity/manim", "doorlessai/explainer-video", "Vincentwei1021/video-shotcraft", "iart-ai/motion-skills", "digitalsamba/agent-video-toolkit"], "github": "programmatic video"}
   ]
 }

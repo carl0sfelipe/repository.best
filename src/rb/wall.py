@@ -19,6 +19,7 @@ containment rule catches a demand named briefly ("datadog logs") against
 the same demand named in full ("alternative to datadog for logs").
 """
 
+import hashlib
 import os
 import re
 import sqlite3
@@ -61,6 +62,22 @@ CREATE TABLE IF NOT EXISTS unanswered (
 """
 
 
+# Who voted is a short piece of a hash: enough to know the same person again
+# on the same request, and too short to find the address it came from.
+_VOTES = """
+CREATE TABLE IF NOT EXISTS vote (
+    demand INTEGER NOT NULL,
+    voter TEXT NOT NULL,
+    at TEXT NOT NULL,
+    PRIMARY KEY (demand, voter))
+"""
+VOTER_LENGTH = 5
+
+_SELECT = (
+    "SELECT id, query, occurrences, first_seen, last_seen, "
+    "(SELECT COUNT(*) FROM vote WHERE demand = unanswered.id) AS votes FROM unanswered ")
+
+
 @dataclass(frozen=True)
 class UnansweredQuery:
     """One recorded search that the catalog did not cover."""
@@ -69,6 +86,7 @@ class UnansweredQuery:
     occurrences: int
     first_seen: str
     last_seen: str
+    votes: int = 0
 
 
 def normalize(query: str) -> frozenset[str]:
@@ -201,6 +219,7 @@ class AnswerWall:
         self._connection.row_factory = sqlite3.Row
         with self._lock:
             self._connection.execute(_SCHEMA)
+            self._connection.execute(_VOTES)
             self._connection.commit()
 
     def _connect(self) -> sqlite3.Connection:
@@ -258,9 +277,7 @@ class AnswerWall:
         """The wall, most demanded first."""
         with self._lock:
             rows = self._connect().execute(
-                "SELECT id, query, occurrences, first_seen, last_seen "
-                "FROM unanswered ORDER BY occurrences DESC, last_seen DESC, id ASC "
-                "LIMIT ?",
+                _SELECT + "ORDER BY occurrences + votes DESC, last_seen DESC, id ASC LIMIT ?",
                 (int(limit),),
             ).fetchall()
         return [
@@ -270,9 +287,27 @@ class AnswerWall:
                 occurrences=int(row["occurrences"]),
                 first_seen=str(row["first_seen"]),
                 last_seen=str(row["last_seen"]),
+                votes=int(row["votes"]),
             )
             for row in rows
         ]
+
+    def get(self, demand: int) -> UnansweredQuery | None:
+        """One request of the wall."""
+        with self._lock:
+            return self._get(demand)
+
+    def upvote(self, demand: int, visitor: str) -> UnansweredQuery | None:
+        """Count somebody who needs the same thing, once for each address."""
+        voter = hashlib.sha256(f"{demand} {visitor}".encode()).hexdigest()[:VOTER_LENGTH]
+        with self._lock:
+            if self._get(demand) is None:
+                return None
+            connection = self._connect()
+            connection.execute("INSERT OR IGNORE INTO vote (demand, voter, at) VALUES (?, ?, ?)",
+                               (demand, voter, datetime.now(timezone.utc).date().isoformat()))
+            connection.commit()
+            return self._get(demand)
 
     def close(self) -> None:
         """Close the database."""
@@ -281,16 +316,18 @@ class AnswerWall:
                 self._connection.close()
                 self._connection = None
 
-    def _get(self, row_id: int) -> UnansweredQuery:
+    def _get(self, row_id: int) -> UnansweredQuery | None:
         row = self._connect().execute(
-            "SELECT id, query, occurrences, first_seen, last_seen "
-            "FROM unanswered WHERE id = ?",
+            _SELECT + "WHERE id = ?",
             (row_id,),
         ).fetchone()
+        if row is None:
+            return None
         return UnansweredQuery(
             id=int(row["id"]),
             query=str(row["query"]),
             occurrences=int(row["occurrences"]),
             first_seen=str(row["first_seen"]),
             last_seen=str(row["last_seen"]),
+            votes=int(row["votes"]),
         )

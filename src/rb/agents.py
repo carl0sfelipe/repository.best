@@ -4,6 +4,7 @@ The home shows the commands; /agents has the whole page.
 """
 
 import json
+from typing import Any, Mapping
 
 from .i18n import t
 from .templates import _escape, _layout, og_image_url
@@ -30,7 +31,7 @@ def commands(base_url: str) -> tuple[tuple[str, str, str], ...]:
     """How to connect each client: its name, where it goes, and the text."""
     url = f"{base_url}/mcp"
     return (
-        ("Claude Code", t("No terminal"), f"claude mcp add --transport http {NAME} {url}"),
+        ("Claude Code", t("No terminal"), f"claude mcp add --scope user --transport http {NAME} {url}"),
         ("Codex", t("No terminal"), f"codex mcp add {NAME} --url {url}"),
         ("Cursor", t("Em ~/.cursor/mcp.json, ou no JSON de outro cliente MCP"),
          json.dumps({"mcpServers": {NAME: {"url": url}}}, indent=2)),
@@ -39,7 +40,7 @@ def commands(base_url: str) -> tuple[tuple[str, str, str], ...]:
 
 def _box(title: str, where: str, text: str) -> str:
     return (
-        f'<div class="card connect"><h3>{_escape(title)}</h3><p class="small muted">{_escape(where)}</p><pre><code>{_escape(text)}</code></pre>'
+        f'<div class="card connect"><h3>{_escape(title)}</h3><p class="small muted">{_escape(where)}</p><pre{" class=\"lines\"" if chr(10) in text else ""}><code>{_escape(text)}</code></pre>'
         f'<button class="btn btn--sm" type="button" data-copy="{_escape(text)}" data-toast="{_escape(t("Comando copiado"))}" '
         f'aria-label="{_escape(t("Copiar para {name}", name=title))}">{t("Copiar")}</button></div>')
 
@@ -72,8 +73,22 @@ def home_section(base_url: str) -> str:
 """
 
 
-def render_agents(base_url: str) -> str:
-    """The page of the MCP server."""
+def _check() -> str:
+    """How to see that it is connected."""
+    return "".join(
+        f'<div class="card connect"><h3>{client}</h3><pre><code>{command}</code></pre>'
+        f'<button class="btn btn--ghost btn--sm" type="button" data-copy="{command}" data-toast="{_escape(t("Comando copiado"))}">{t("Copiar")}</button></div>'
+        for client, command in (("Claude Code", "claude mcp list"), ("Codex", "codex mcp list")))
+
+
+def render_agents(base_url: str, example: Mapping[str, Any] | None = None) -> str:
+    """The page of the MCP server. `example` is a real answer of the tool."""
+    sample = ""
+    if example:
+        sample = (
+            f'<h3 class="sample">{t("O que o seu agente recebe")}</h3>'
+            f'<p class="small muted">{t("Resposta de get_repository_health, com os campos principais. A data da medição vem junto:")}</p>'
+            f"<pre><code>{_escape(json.dumps(example, indent=2, ensure_ascii=False))}</code></pre>")
     tools = "".join(f"<dt><code>{_escape(name)}</code></dt><dd>{_escape(t(what))}</dd>" for name, what in TOOLS)
     asks = "".join(
         f'<div class="card connect"><p>{_escape(t(ask))}</p><button class="btn btn--ghost btn--sm" type="button" data-copy="{_escape(t(ask))}" '
@@ -87,6 +102,12 @@ def render_agents(base_url: str) -> str:
 <p class="lead">{lead}</p>
 {connect(base_url)}
 <details class="brief"><summary>{t("Codex pelo config.toml")}</summary><pre>{_escape(config)}</pre></details>
+</section>
+<section>
+<h2>{t("Testar a conexão em 5 segundos")}</h2>
+<p class="muted">{t("Rode o comando do seu cliente. O nome {name} precisa aparecer na lista.", name=NAME)}</p>
+<div class="connects">{_check()}</div>
+{sample}
 </section>
 <section>{pillars()}</section>
 <section>

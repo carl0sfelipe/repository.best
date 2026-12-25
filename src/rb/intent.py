@@ -15,7 +15,7 @@ from itertools import zip_longest
 from pathlib import Path
 
 from .catalog import Catalog
-from .search import candidate_for, fold, search_intents, tokenize
+from .search import STOPWORDS, _having, _stem, candidate_for, fold, is_named, says, search_intents, tokenize
 from .verdict import Candidate, SearchResult
 
 NEEDS_PATH = Path(__file__).resolve().parents[2] / "data" / "intents.json"
@@ -42,6 +42,9 @@ class Part:
     github: str = ""
     # True when the words for GitHub are ours, and not what a visitor typed.
     known: bool = False
+    # True when the request is for something to build with, so a library or a
+    # framework is the whole answer.
+    pieces: bool = False
 
 
 @lru_cache(maxsize=1)
@@ -66,6 +69,12 @@ def _hit(options: list[str], words: list[str]) -> str | None:
 _ORDERED = ((re.compile(r"text[ -]to[ -]speech"), "tts"), (re.compile(r"speech[ -]to[ -]text"), "stt"))
 
 
+# A need marked `whole` is made of common words ("code", "video"): it is only
+# what was asked when the request says nothing else. "Open" and "aberto" do say
+# something: "video com codigo aberto" is not a video made with code.
+_SMALL = STOPWORDS - {"open", "source", "aberto"}
+
+
 def _needs_in(text: str) -> list[dict]:
     """The needs named in one piece of text, the most specific ones only."""
     text = fold(text)
@@ -77,6 +86,8 @@ def _needs_in(text: str) -> list[dict]:
         best: frozenset[str] = frozenset()
         for rule in need["rules"]:
             hits = [_hit(options, words) for options in rule]
+            if need.get("whole") and any(word not in hits and word not in _SMALL for word in words):
+                continue
             if all(hits) and len(set(hits)) == len(hits) and len(hits) > len(best):
                 best = frozenset(hits)
         if best:
@@ -101,7 +112,7 @@ def understand(
         for need in found:
             if need["key"] not in seen:
                 seen.add(need["key"])
-                parts.extend(Part(one["pt"], one["en"], tuple(one["repos"]), one["github"], True)
+                parts.extend(Part(one["pt"], one["en"], tuple(one["repos"]), one["github"], True, bool(need.get("pieces")))
                              for one in need.get("parts") or [need])
         known = known or bool(found)
         words = tokenize(clause)
@@ -131,7 +142,8 @@ def judge(
     parts = tuple(replace(part, repos=tuple(r for r in part.repos if r in by_name)) for part in parts)
     names = list(dict.fromkeys(name for part in parts for name in part.repos))
     does = {name: sum(name in part.repos for part in parts) for name in names}
-    whole = [name for name in names if does[name] == len(parts) and by_name[name].get("saas_replaced")]
+    whole = [name for name in names if does[name] == len(parts)
+             and (by_name[name].get("saas_replaced") or all(part.pieces for part in parts))]
     # Most parts first; then the order of the need, which is best first.
     names.sort(key=lambda name: -does[name])
     candidates = tuple(candidate_for(by_name[name], does[name] / len(parts)) for name in names)
@@ -177,6 +189,23 @@ def proposed_pair(catalog: Catalog, query: str, base: SearchResult) -> SearchRes
     return base
 
 
+# A piece asked for by its name is the answer when the name is not just a word:
+# the project has it as its owner too, few projects say it, or everybody knows it.
+FEW, FAMOUS = 12, 30_000
+
+
+def named_piece(catalog: Catalog, query: str) -> Candidate | None:
+    """The library or framework whose name is the whole request."""
+    found = [repo for repo in catalog.pieces.repos if is_named(repo, query)]
+    if not found:
+        return None
+    best = max(found, key=lambda repo: int(repo.get("stars") or 0))
+    owner, _, name = str(best["full_name"]).lower().partition("/")
+    clear = ("/" in query or owner == name or int(best.get("stars") or 0) >= FAMOUS
+             or len(_having(catalog).get(_stem(name), ())) <= FEW)
+    return candidate_for(best, 1.0) if clear else None
+
+
 # How much of a request a piece has to cover, and how many are shown.
 PIECE_SCORE, PIECES_SHOWN = 0.6, 6
 
@@ -188,6 +217,11 @@ def pieces_for(catalog: Catalog, query: str, parts: tuple[Part, ...] = ()) -> tu
     asked = [text for part in parts for text in (part.github, part.en) if text] or [query]
     lists = [[one for one in search_intents(catalog.pieces, text, 1.0, 1.0, limit=PIECES_SHOWN).candidates if one.score >= PIECE_SCORE]
              for text in dict.fromkeys(asked)]
+    word = tokenize(query)
+    if len(word) == 1 and any(is_named(repo, query) for repo in catalog.repos):
+        # Beside a project asked for by its name, only what names it too.
+        known = {str(repo["full_name"]): repo for repo in catalog.pieces.repos}
+        lists = [[one for one in found if says(known[one.full_name], word[0])] for found in lists]
     # One of each list in turn, so that the first part does not take it all.
     turns = [one for row in zip_longest(*lists) for one in row if one is not None]
     named = {name for part in parts for name in part.repos}
@@ -205,5 +239,10 @@ def answer(
     pieces = pieces_for(catalog, query, parts)
     if parts:
         return replace(judge(catalog, query, parts, base, limit), pieces=pieces)
+    asked = named_piece(catalog, query)
+    if asked and not (base.primary and is_named({"full_name": base.primary.full_name}, query)):
+        others = tuple(one for one in base.candidates if one.score >= match_threshold)
+        return replace(base, verdict="MATCH", primary=asked, fusion=None, candidates=(asked, *others)[:limit],
+                       pieces=tuple(one for one in pieces if one.full_name != asked.full_name))
     found = proposed_pair(catalog, query, base)
     return replace(found, candidates=found.candidates[:limit], pieces=pieces)

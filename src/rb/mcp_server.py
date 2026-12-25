@@ -343,7 +343,7 @@ def compare_of(repos: list[str]) -> dict[str, Any]:
 def demands_of(limit: int = 20) -> dict[str, Any]:
     """The requests that can be shown and still have no answer."""
     queries = [
-        {"id": one.id, "query": one.query, "occurrences": one.occurrences,
+        {"id": one.id, "query": one.query, "occurrences": one.occurrences, "votes": one.votes,
          "first_seen": one.first_seen, "last_seen": one.last_seen}
         for one in get_wall().list_all(limit=500) if is_public(one.query) and still_open(one.query)
     ][:_bounded(limit, 100)]
@@ -395,8 +395,8 @@ def create_mcp_server() -> MCPServer:
     @server.tool()
     async def list_fusions(query: str = "") -> dict[str, Any]:
         """Recipes that join projects when one alone is not enough: which ones
-        and how they connect. query filters them. status "idea" was not tested;
-        "working" has a proof.
+        and how they connect. query filters them. status "idea" was not tested,
+        "working" has a proof and "starter-kit" also has a template to start from.
         """
         found = await apart(lambda: {"fusions": xray.fusions(load_fusions(), query[:300])})
         return found | {"count": len(found["fusions"]), "url": f"{_site()}/fusions"}

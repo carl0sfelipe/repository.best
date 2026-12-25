@@ -348,6 +348,7 @@ def _to_candidate(repo: dict, score: float, matched_terms: tuple[str, ...]) -> C
         summary_en=str(repo.get("summary_en") or ""),
         post_url=str(repo.get("post_url") or ""),
         job=str(repo.get("job") or ""),
+        language=str(repo.get("language") or ""),
     )
 
 
@@ -412,6 +413,20 @@ def replaces(repo: dict, product: tuple[str, ...], loose: bool = False) -> bool:
     return any(asked <= words for words in claims)
 
 
+def is_named(repo: dict, query: str) -> bool:
+    """True when the whole request is the name of the project: "remotion",
+    "claude mem" for claude-mem, or "owner/name"."""
+    said = "-".join(fold(query).split())
+    full_name = str(repo.get("full_name") or "").lower()
+    return bool(said) and said in (full_name, full_name.rpartition("/")[2])
+
+
+def says(repo: dict, word: str) -> bool:
+    """True when the project has this very word, and not one with the same
+    stem: "remotion" and "remote" share a stem and nothing else."""
+    return word in _TOKEN_RE.findall(fold(f"{_strong_text(repo)} {_description_text(repo)}"))
+
+
 def search_intents(
     catalog: Catalog,
     query: str,
@@ -426,6 +441,8 @@ def search_intents(
     topics, saas_replaced, category). A repo that was archived or whose last
     push is older than the staleness window scores lower but is never hidden.
 
+    A project whose name is the whole request comes before every other one.
+
     Ties on the score are broken by popularity (stars, descending), and only
     then alphabetically by full name. The query "heroku alternative to deploy
     docker apps" matches two PaaS repositories with the same score of 1.000,
@@ -436,6 +453,9 @@ def search_intents(
     repository that matched nothing is not a candidate: it would show up in
     the list with score 0.000, saying nothing about the question.
     """
+    exact = {str(repo.get("full_name")) for repo in catalog.repos if is_named(repo, query)}
+    if exact and "/" in query:
+        query = query.rpartition("/")[2]
     reference = _reference_time(catalog)
     product = product_named(query)
     terms = [term if term in product else _spelled(catalog, term) for term in tokenize(query)]
@@ -460,6 +480,10 @@ def search_intents(
     named = {term for term in terms if len(_having(catalog).get(_stem(term), ())) <= RARE_NAME}
     scored = []
     for repo, score, matched_terms in ranked:
+        if exact and str(repo.get("full_name")) in exact:
+            score = max(score, 1.0)
+        elif exact and len(terms) == 1 and matched_terms and not says(repo, terms[0]):
+            score *= MENTION_FACTOR
         if str(repo.get("full_name")).lower().rpartition("/")[2] in named:
             score = max(score, REPLACES_SCORE)
         if lonely and len(matched_terms) == 1:
@@ -472,7 +496,7 @@ def search_intents(
             score *= MENTION_FACTOR
         scored.append(_to_candidate(repo, score, matched_terms))
 
-    scored.sort(key=lambda c: (-c.score, -c.stars, c.full_name))
+    scored.sort(key=lambda c: (c.full_name not in exact, -c.score, -c.stars, c.full_name))
     result = classify(query, scored, match_threshold, fusion_threshold, terms)
     return SearchResult(
         query=result.query,
