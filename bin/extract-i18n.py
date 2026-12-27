@@ -118,6 +118,7 @@ SAME_IN_BOTH = {
     "get_repository_health(repo)",
     "compare_repositories(repos)",
     "list_fusions(query)",
+    "list_pre_fusions(query)",
     "list_unanswered(limit)",
     "suggest_repository(repository)",
     "repository.best",

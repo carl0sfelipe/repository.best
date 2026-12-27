@@ -678,6 +678,107 @@ EN: dict[str, str] = {
     "Copiar link": "Copy link",
     "E-mail": "Email",
     "Link copiado": "Link copied",
+    # --- the pre-fusions ---------------------------------------------------
+    "Pré-fusões":
+        "Pre-fusions",
+    "Pré-fusões com este projeto":
+        "Pre-fusions with this project",
+    "Use pronto":
+        "Use it as it is",
+    "Use e complete":
+        "Use it and add what is missing",
+    "Vale juntar":
+        "Worth joining",
+    "Vale criar do zero":
+        "Worth building from zero",
+    "Estudado em {date}":
+        "Studied on {date}",
+    "Estudado em {date}. Projetos mudam: confira o que decide antes de começar.":
+        "Studied on {date}. Projects change: check what decides before you start.",
+    "Projeto {n}":
+        "Project {n}",
+    "O que você quer ter":
+        "What you want to have",
+    "Escrever o pedido":
+        "Write the request",
+    "Nenhuma pré-fusão ainda.":
+        "No pre-fusion yet.",
+    "Antes de escrever código: vale usar um projeto pronto, completar um, juntar dois ou começar do zero?":
+        "Before you write code: use a project as it is, complete one, join two or start from zero?",
+    "Cada estudo lista o que é bom e o que é ruim em cada projeto, com o link de onde foi lido. Os números vêm do catálogo.":
+        "Each study lists what is good and what is bad about each project, with a link to where it was read. The numbers come from the catalog.",
+    "Estude o seu caso":
+        "Study your case",
+    "O site escreve o pedido com os números que já tem. O seu agente faz só a pesquisa que falta.":
+        "The site writes the request with the numbers it already has. Your agent does only the research that is missing.",
+    "Pré-fusões: estudar antes de construir - repository.best":
+        "Pre-fusions: study before you build - repository.best",
+    "Estudos que dizem se vale usar um projeto pronto, completar, juntar ou começar do zero.":
+        "Studies that say whether to use a project as it is, complete it, join two or start from zero.",
+    "Estude o seu caso - repository.best":
+        "Study your case - repository.best",
+    "Escreva o que você quer e dois projetos do catálogo.":
+        "Write what you want and two projects of the catalog.",
+    "Parte de quem mais contribui":
+        "Share of the top contributor",
+    "Commits em 4 semanas":
+        "Commits in 4 weeks",
+    "Última versão":
+        "Last release",
+    "Licenças":
+        "Licenses",
+    "Os números":
+        "The numbers",
+    "A favor e contra":
+        "For and against",
+    "A favor":
+        "For",
+    "Contra":
+        "Against",
+    "O teste mais barato":
+        "The cheapest test",
+    "Refazer este estudo":
+        "Redo this study",
+    "licença":
+        "license",
+    "parte de quem mais contribui":
+        "share of the top contributor",
+    "commits em 4 semanas":
+        "commits in 4 weeks",
+    "última versão":
+        "last release",
+    "medido em":
+        "measured on",
+    "Não escreva código. Quero decidir antes de construir isto: “{question}”.":
+        "Do not write code. I want to decide before I build this: “{question}”.",
+    "Projetos para estudar:":
+        "Projects to study:",
+    "Já medido, não procure de novo: {facts}.":
+        "Already measured, do not look it up again: {facts}.",
+    "Leia só isto, nesta ordem, e pare quando tiver a resposta:":
+        "Read only this, in this order, and stop when you have the answer:",
+    "1. O README e a licença de cada projeto.":
+        "1. The README and the license of each project.",
+    "2. As issues abertas sobre o que eu pedi: no máximo 5 por projeto.":
+        "2. The open issues about what I asked for: 5 per project at most.",
+    "3. As notas da última versão.":
+        "3. The notes of the last release.",
+    "Responda com:":
+        "Answer with:",
+    "- O veredito, um só: usar um pronto, usar um e completar, juntar, ou criar do zero. Prefira o que dá menos trabalho.":
+        "- One verdict: use one as it is, use one and add what is missing, join them, or build from zero. Prefer the one with less work.",
+    "- De 2 a 10 pontos a favor e contra de cada projeto, cada um com o link de onde você leu.":
+        "- From 2 to 10 points for and against each project, each with the link where you read it.",
+    "- O que as licenças permitem se eu quiser vender.":
+        "- What the licenses allow if I want to sell it.",
+    "- O teste mais barato que derruba ou confirma o veredito.":
+        "- The cheapest test that breaks or confirms the verdict.",
+    "- O que você não conseguiu verificar. Não invente.":
+        "- What you could not verify. Do not invent.",
+    "Para publicar o estudo: https://github.com/carl0sfelipe/repository.best, pasta data/contrib/prefusions. O formato está no AGENTS.md.":
+        "To publish the study: https://github.com/carl0sfelipe/repository.best, folder data/contrib/prefusions. The format is in AGENTS.md.",
+    "Estudos prontos que dizem se vale usar, completar, juntar ou criar do zero.":
+        "Studies that already say whether to use, complete, join or build from zero.",
     "Fusões": "Fusions",
     "repository.best: o Mural de Buscas sem Resposta":
         "repository.best: the Wall of Unanswered Searches",

@@ -13,6 +13,7 @@ from fastapi import FastAPI, HTTPException, Query, Request
 from mcp.server.transport_security import TransportSecuritySettings
 
 from .fusions import load_fusions
+from .prefusions import load_prefusions
 from .xray import names_like
 from .mcp_server import (
     close_wall,
@@ -51,6 +52,7 @@ def create_app() -> FastAPI:
       GET /api/repos/{owner}/{name}
       GET /api/unanswered
       GET /api/fusions
+      GET /api/pre-fusions
 
     It also mounts the MCP server at /mcp and the pages of the site.
     """
@@ -153,6 +155,11 @@ def create_app() -> FastAPI:
     def fusions() -> list[dict[str, Any]]:
         """The fusions the community proposed, one pair of repositories each."""
         return load_fusions()
+
+    @app.get("/api/pre-fusions")
+    def pre_fusions() -> list[dict[str, Any]]:
+        """The studies made before anybody writes code: use, extend, join or build."""
+        return load_prefusions()
 
     sponsored = register_site(app)
     return app

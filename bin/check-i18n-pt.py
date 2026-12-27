@@ -32,7 +32,9 @@ BASELINE = ROOT / "data" / "i18n" / "pt-baseline.json"
 # language shows the name of the other language, and that is the only
 # thing the Portuguese page is allowed to gain.
 # The link to the fusions came with the public launch.
-ALLOWED_NEW = {"English", "Português", "Fusões"}
+# The pre-fusions came after it.
+ALLOWED_NEW = {"English", "Português", "Fusões", "Pré-fusões",
+               "list_pre_fusions(query)", "Estudos prontos que dizem se vale usar, completar, juntar ou criar do zero."}
 
 
 def reading() -> dict[str, list[str]]:

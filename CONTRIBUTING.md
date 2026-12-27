@@ -31,6 +31,8 @@ One pull request can hold several suggestions. You can also create the file by h
 
 **A repository** must be public on GitHub, have an open source licence, be maintained (not archived), and replace a commercial product that people know.
 
+**A pre-fusion** is the study before the code: use a project as it is, complete one, join them or start from zero. `python3 bin/contrib.py brief-pre-fusion --question "what you want" --repos owner/one owner/two` prints the request for your agent; the format of the answer is in [AGENTS.md](AGENTS.md).
+
 **A fusion** joins exactly two projects of the catalog. If one is missing, add it in the same pull request. Each project must do a part the other does not. Say *how* they connect, not only that they would be nice together. Use `idea` if you have not tried it, `working` only with a `proof` link, and `starter-kit` when there is also a `kit` link to a template.
 
 Suggesting your own project is fine; say so in the pull request.
