@@ -62,7 +62,7 @@ def tool(client, name, **arguments):
 def test_every_tool_says_what_it_does_and_what_it_takes(site):
     tools = {one["name"]: one for one in call(site, "tools/list")["tools"]}
     assert set(tools) == {"search_repositories", "get_repository_health", "compare_repositories", "list_fusions",
-                          "list_unanswered", "suggest_repository"}
+                          "list_pre_fusions", "list_unanswered", "suggest_repository"}
     assert set(tools["search_repositories"]["inputSchema"]["properties"]) == {"query", "limit"}
     assert tools["search_repositories"]["inputSchema"]["required"] == ["query"]
     assert tools["compare_repositories"]["inputSchema"]["properties"]["repos"]["type"] == "array"
@@ -186,7 +186,7 @@ def test_the_widget_opens_on_any_site(site):
 
 def test_the_documentation_has_only_the_api(site):
     paths = site.get("/openapi.json").json()["paths"]
-    assert set(paths) == {"/api/health", "/api/search", "/api/repos", "/api/repos/{owner}/{name}", "/api/unanswered", "/api/fusions"}
+    assert set(paths) == {"/api/health", "/api/search", "/api/repos", "/api/repos/{owner}/{name}", "/api/unanswered", "/api/fusions", "/api/pre-fusions"}
 
 
 @pytest.mark.parametrize("language", ["pt", "en"])
@@ -201,7 +201,7 @@ def test_the_home_and_the_page_of_agents_have_the_commands(site, language):
 
 @pytest.mark.parametrize("language", ["pt", "en"])
 def test_no_long_dash_in_our_own_words(site, language):
-    for path in ("/", "/agents", "/embed", "/compare", "/unanswered", "/fusions", "/suggest", "/llms.txt"):
+    for path in ("/", "/agents", "/embed", "/compare", "/unanswered", "/fusions", "/pre-fusions", "/pre-fusions/new", "/suggest", "/llms.txt"):
         assert "—" not in re.sub(r"<(script|style)>.*?</\1>", "", site.get(f"{path}?lang={language}").text, flags=re.S), path
 
 
@@ -218,4 +218,4 @@ def test_what_a_project_takes_is_in_the_language_of_the_reader(site):
 def test_llms_txt_tells_every_tool(site):
     for language in ("pt", "en"):
         text = site.get(f"/llms.txt?lang={language}").text
-        assert all(name in text for name in ("get_repository_health", "compare_repositories", "list_fusions", "search_repositories", "list_unanswered"))
+        assert all(name in text for name in ("get_repository_health", "compare_repositories", "list_fusions", "list_pre_fusions", "search_repositories", "list_unanswered"))
