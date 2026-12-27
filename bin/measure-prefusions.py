@@ -17,7 +17,8 @@ import time
 import urllib.parse
 import urllib.request
 
-SITE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:4313"
+SITE = sys.argv[1] if len(sys.argv) > 1 else "https://repository.best"
+ROUNDS = 200 if "127.0.0.1" in SITE else 20
 
 
 def get(url: str, **headers: str) -> str:
@@ -42,7 +43,7 @@ def source(url: str) -> str:
 
 def tool(query: str) -> str:
     """The answer of the MCP tool, over the real protocol."""
-    url, kind = SITE + "/mcp", {"Accept": "application/json, text/event-stream", "Content-Type": "application/json"}
+    url, kind = SITE + "/mcp", {"User-Agent": "repository-best-measure", "Accept": "application/json, text/event-stream", "Content-Type": "application/json"}
 
     def post(body: dict, **more: str):
         return urllib.request.urlopen(urllib.request.Request(url, json.dumps(body).encode(), kind | more), timeout=60)
@@ -75,12 +76,12 @@ def main() -> None:
     ask = "/pre-fusions/new?" + urllib.parse.urlencode({"question": study["question"], "repo": study["repos"]}, doseq=True)
     for path in ("/pre-fusions", f"/pre-fusions/{slug}", ask, "/api/pre-fusions"):
         times = []
-        for _ in range(200):
+        for _ in range(ROUNDS):
             start = time.perf_counter()
             get(SITE + path)
             times.append((time.perf_counter() - start) * 1000)
         times.sort()
-        print(f"{path[:44]:44} median {statistics.median(times):.1f} ms, p95 {times[189]:.1f} ms")
+        print(f"{path[:44]:44} median {statistics.median(times):.1f} ms, p95 {times[int(ROUNDS * .95) - 1]:.1f} ms")
 
 
 if __name__ == "__main__":
