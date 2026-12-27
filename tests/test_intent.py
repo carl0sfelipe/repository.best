@@ -268,3 +268,22 @@ def test_a_build_shows_on_the_request_it_answers(monkeypatch):
     monkeypatch.setattr(builds, "load_builds", lambda: ({"intent": "controlar estoque de padaria", "repo": "ana/padoca"},))
     assert builds.builds_for("quero controlar o estoque da minha padaria")[0]["repo"] == "ana/padoca"
     assert builds.builds_for("tirar print da tela") == []
+
+
+@pytest.mark.parametrize("query", [
+    "quero acessar meu pc pelo celular, mexer no mouse, falar com os agentes por voz e a tela só ligar quando precisar",
+    "control my computer from my phone with the mouse, talk to coding agents by voice and keep the monitor off",
+])
+def test_a_phone_access_request_does_not_become_one_project(query):
+    """An agent app alone is not the answer: the desktop and the monitor are
+    parts of their own, and nobody does the monitor yet."""
+    result = ask(query)
+    assert result.verdict == "FUSION" and result.primary is None
+    missing = [part.en for part in result.parts if not part.repos]
+    assert missing == ["keep the monitor off and still use the computer from afar"]
+
+
+def test_the_mouse_from_a_phone_is_a_desktop_and_not_an_agent_app():
+    result = ask("acessar meu computador pelo celular e controlar o mouse")
+    assert result.verdict == "MATCH"
+    assert result.primary.full_name in ("LewisOrton/tailremote", "rustdesk/rustdesk")

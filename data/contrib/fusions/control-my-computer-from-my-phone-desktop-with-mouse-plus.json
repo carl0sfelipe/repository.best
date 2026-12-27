@@ -1,0 +1,9 @@
+{
+  "intent": "control my computer from my phone: desktop with mouse plus coding agents by voice",
+  "repos": [
+    "LewisOrton/tailremote",
+    "slopus/happy"
+  ],
+  "how": "Both run on the same computer and are independent. TailRemote serves the desktop to the phone browser over Tailscale, for what needs the mouse. Happy opens the coding agent sessions in its phone app, for what is talking and approving. Neither README documents an integration, and this pair was not run. Turning the physical monitor off is not covered by it.",
+  "status": "idea"
+}
