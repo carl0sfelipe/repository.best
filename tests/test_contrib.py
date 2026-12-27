@@ -21,6 +21,7 @@ def contrib(tmp_path, monkeypatch):
     monkeypatch.setattr(module, "REPOS", tmp_path / "repos")
     monkeypatch.setattr(module, "FUSIONS", tmp_path / "fusions")
     monkeypatch.setattr(module, "BUILDS", tmp_path / "builds")
+    monkeypatch.setattr(module, "PREFUSIONS", tmp_path / "prefusions")
     return module
 
 

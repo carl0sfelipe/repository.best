@@ -1,7 +1,7 @@
 {
   "fetched_at": "2026-12-25T07:33:05+00:00",
   "source": "https://api.github.com/repos/{owner}/{repo}",
-  "count": 3027,
+  "count": 3029,
   "repos": [
     {
       "category": "observability",
@@ -82418,6 +82418,73 @@
       ],
       "default_branch": "master",
       "language": "Java"
+    },
+    {
+      "category": "agents",
+      "saas_replaced": "Claude Code",
+      "full_name": "ccch1mneyyy/dsh-Go",
+      "stars": 80428,
+      "forks": 3359,
+      "open_issues": 2207,
+      "license_spdx": "AGPL-3.0",
+      "pushed_at": "2026-12-26T19:57:23Z",
+      "created_at": "2026-10-25T08:09:52Z",
+      "description": "dsh-go — DeepSeek Harness Claude Code Codex Antigravity等Agent装进口袋：手机本机运行，也能遥控你的电脑。",
+      "html_url": "https://github.com/ccch1mneyyy/dsh-Go",
+      "archived": false,
+      "topics": [
+        "ai-agent",
+        "android",
+        "android-app",
+        "coding-agent",
+        "deepseek",
+        "deepseek-harness",
+        "dsh",
+        "dsh-plugin",
+        "dsh-tui",
+        "flutter",
+        "llm"
+      ],
+      "default_branch": "main",
+      "language": "Dart"
+    },
+    {
+      "category": "agents",
+      "saas_replaced": "Claude Code",
+      "full_name": "saya-ch/dsh-mobile",
+      "stars": 1168,
+      "forks": 90,
+      "open_issues": 14,
+      "license_spdx": "Apache-2.0",
+      "pushed_at": "2026-12-27T04:27:42Z",
+      "created_at": "2026-08-15T05:28:38Z",
+      "description": "dsh-mobile（saya-ch/dsh-mobile）：DeepSeek Harness 的开源远程访问插件与 Android App，支持局域网/7 种远程通道、iPhone/iPad PWA 网页推送与 Windows 客户端。 dsh-mobile (saya-ch): remote access plugin + Android app for DeepSeek Harness. LAN, Tailscale, cpolar, cloudflared, FRP, iroh; iOS PWA web push; Windows client.",
+      "html_url": "https://github.com/saya-ch/dsh-mobile",
+      "archived": false,
+      "topics": [
+        "ai-agent",
+        "android",
+        "cloudflared",
+        "coding-agent",
+        "cpolar",
+        "deepseek",
+        "deepseek-harness",
+        "dsh",
+        "dsh-plugin",
+        "frp",
+        "ios",
+        "iroh",
+        "mobile",
+        "pwa",
+        "remote-access",
+        "reverse-proxy",
+        "self-hosted",
+        "tailscale",
+        "web-push",
+        "webview"
+      ],
+      "default_branch": "main",
+      "language": "TypeScript"
     }
   ]
 }
