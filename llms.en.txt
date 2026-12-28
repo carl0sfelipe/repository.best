@@ -26,6 +26,12 @@ Why ask here: your training has a cutoff date. Since then a project may have
 stopped, its queue may have grown, or a better one may have appeared. These
 numbers have the day they were measured.
 
+- discover_for_project(need, language="", kind="any", permissive_only=false)
+  Two or three projects for what the person is building now. Call it on your own
+  when a need appears, once for each need. `need` is 1 to 3 words of English;
+  never send code, names or secrets. The order is relevance, adoption, freshness
+  and cost (the license, what it replaces, the hardware). An empty list means
+  that nothing is close enough. Nobody can pay for a place in the list.
 - search_repositories(query, limit=5)
   `verdict` (`MATCH`, `FUSION`, `GAP`), `primary`, `fusion`, `candidates`,
   `pieces` and `url`. Each project has its license, status and main numbers.
@@ -33,7 +39,9 @@ numbers have the day they were measured.
   The whole x-ray of one `owner/name`: stars and commits of the last 4 full
   weeks and of the 4 before, commits per year, contributors, share of the top
   contributor, pull request backlog in days, median hours to merge, releases,
-  license, language, category, `status`, `measured_at`.
+  license, language, category, `status`, `measured_at`. `hardware` has the RAM,
+  VRAM, disk, graphics card and local AI the author states, with the sources;
+  null means that the author does not say.
 - compare_repositories(repos)
   Two or three projects: every x-ray, `leaders` for each number, `url`.
 - list_fusions(query="")
@@ -64,7 +72,7 @@ one person. Stars say that people know it, not that it is well kept.
 
 ## Pages
 
-- GET /                      search box, categories and a preview of the wall
+- GET /                      how to connect an agent, a real example and the search box
 - GET /alternatives          every product the catalog can replace
 - GET /alternatives/<product>  the projects that replace one product
 - GET /categories/<category>  the projects of one category
@@ -77,6 +85,7 @@ one person. Stars say that people know it, not that it is well kept.
 - GET /pre-fusions/new?question=<text>&repo=<owner>/<repo>&repo=<owner>/<repo>  writes the request for your agent
 - GET /pieces                what products are made of, by area
 - GET /agents              how to connect an agent, with commands to copy
+- GET /install.md            what an agent reads to connect itself
 - GET /embed                 how to embed the wall in another site
 - GET /unanswered.xml        the wall as RSS
 
@@ -90,6 +99,8 @@ Every page exists in English and in Portuguese: add ?lang=en or ?lang=pt.
   `query`, `verdict`, `threshold_used`, `primary`, `fusion`, `candidates`,
   `pieces` (what to build it with: a piece is never a `MATCH`).
   A `GAP` is recorded on the wall and the answer carries `recorded`.
+- GET /api/discover?need=<text>&language=<name>&kind=<any|app|library>
+  The answer of discover_for_project. Nothing is recorded.
 - GET /api/repos?q=<letters>
   The projects whose name has these letters: `full_name`, `stars`, `license_spdx`.
 - GET /api/repos/<owner>/<name>

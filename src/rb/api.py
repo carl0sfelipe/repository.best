@@ -7,7 +7,7 @@ records every search the catalog could not answer in that wall.
 
 from contextlib import asynccontextmanager
 import os
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from mcp.server.transport_security import TransportSecuritySettings
@@ -18,6 +18,7 @@ from .xray import names_like
 from .mcp_server import (
     close_wall,
     create_mcp_server,
+    discover,
     load_catalog,
     load_thresholds,
     note_gap,
@@ -117,6 +118,18 @@ def create_app() -> FastAPI:
                 "votes": entry.votes,
             }
         return result
+
+    @app.get("/api/discover")
+    def discover_endpoint(
+        need: str = Query(..., min_length=1, max_length=300), language: str = Query("", max_length=40),
+        kind: Literal["any", "app", "library"] = "any", permissive_only: bool = False,
+    ) -> dict[str, Any]:
+        """Two or three projects for one need of a project, with the reasons.
+
+        The same answer of the MCP tool discover_for_project. Nothing is
+        recorded and no language model is called.
+        """
+        return discover(need, language, kind, permissive_only)
 
     @app.get("/api/repos")
     def repository_names(

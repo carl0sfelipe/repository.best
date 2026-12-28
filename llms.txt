@@ -30,6 +30,12 @@ Por que perguntar aqui: o seu treino tem data de corte. Desde então um projeto
 pode ter parado, a fila dele pode ter crescido, ou pode ter surgido um melhor.
 Estes números têm o dia em que foram medidos.
 
+- discover_for_project(need, language="", kind="any", permissive_only=false)
+  Dois ou três projetos para o que a pessoa está construindo agora. Chame por
+  conta própria quando surgir uma necessidade, uma vez para cada uma. `need` são
+  1 a 3 palavras em inglês; nunca mande código, nomes ou segredos. A ordem é
+  relevância, adoção, ritmo e custo (a licença, o que substitui, a máquina). Lista
+  vazia quer dizer que nada chegou perto. Ninguém paga por um lugar na lista.
 - search_repositories(query, limit=5)
   `verdict` (`MATCH`, `FUSION`, `GAP`), `primary`, `fusion`, `candidates`,
   `pieces` e `url`. Cada projeto traz licença, situação e os números principais.
@@ -37,7 +43,9 @@ Estes números têm o dia em que foram medidos.
   O raio-X inteiro de um `owner/name`: estrelas e commits das 4 últimas semanas
   completas e das 4 anteriores, commits por ano, contribuidores, parte do maior
   contribuidor, fila de pull requests em dias, mediana de horas até o merge,
-  releases, licença, linguagem, categoria, `status` e `measured_at`.
+  releases, licença, linguagem, categoria, `status` e `measured_at`. `hardware`
+  traz a RAM, a VRAM, o disco, a placa e a IA local que o autor informa, com as
+  fontes; null quer dizer que o autor não informa.
 - compare_repositories(repos)
   Dois ou três projetos: cada raio-X, `leaders` de cada número e `url`.
 - list_fusions(query="")
@@ -67,7 +75,7 @@ dizem que o projeto é conhecido, não que é bem cuidado.
 
 ## Páginas do site
 
-- GET /                 a home: campo de busca, categorias e prévia do mural.
+- GET /                 a home: como ligar um agente, um exemplo real e o campo de busca.
 - GET /alternatives     todos os produtos que o catálogo substitui.
 - GET /alternatives/<produto>   os projetos que substituem um produto.
 - GET /categories/<categoria>   os projetos de uma categoria.
@@ -85,6 +93,7 @@ dizem que o projeto é conhecido, não que é bem cuidado.
 - GET /pre-fusions/new?question=<texto>&repo=<owner>/<repo>&repo=<owner>/<repo>  escreve o pedido para o seu agente.
 - GET /pieces           as peças, por área.
 - GET /agents           como ligar um agente, com comandos para copiar.
+- GET /install.md       o que um agente lê para se conectar.
 - GET /embed            como embutir o mural em outro site.
 - GET /embed/mural      o mural sozinho, como widget (HTML autocontido).
 - GET /unanswered.xml   o RSS do mural.
@@ -103,6 +112,9 @@ dizem que o projeto é conhecido, não que é bem cuidado.
   e `pieces` (peças para construir a resposta: uma peça nunca é um `MATCH`).
   Quando o veredito é `GAP`, a busca é registrada no mural e a resposta traz
   `recorded` (o `id`, a `query` e as `occurrences` da entrada registrada).
+
+- GET /api/discover?need=<texto>&language=<nome>&kind=<any|app|library>
+  A resposta de discover_for_project. Nada é registrado.
 
 - GET /api/repos?q=<letras>
   Os projetos cujo nome tem essas letras: `full_name`, `stars`, `license_spdx`.

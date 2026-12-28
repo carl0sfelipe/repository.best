@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Mapping, Sequence
 from urllib.parse import quote
 
-from . import bestmodel, charts, model_widget, numbers, visits
+from . import bestmodel, charts, hardware, model_widget, numbers, visits
 from .numbers import number
 from .i18n import category_label, is_english, language_urls, t, visitor_language
 
@@ -210,6 +210,32 @@ section { margin: 0 0 2.75rem; }
   font-size: .86rem; color: var(--muted); background: var(--surface);
   border: 1px solid var(--line); border-radius: 999px; padding: .32rem .7rem;
 }
+.hero--split { display: grid; gap: 1.5rem 2.5rem; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; }
+.prompt {
+  display: grid; gap: .7rem; justify-items: start; background: var(--surface); border: 1px solid var(--accent);
+  border-radius: var(--radius); padding: 1.1rem 1.2rem; box-shadow: var(--shadow); max-width: 44rem;
+}
+.prompt p { margin: 0; }
+.prompt-label { font-size: .84rem; font-weight: 600; color: var(--muted); }
+.prompt-text { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace; font-size: .92rem; line-height: 1.55; overflow-wrap: anywhere; }
+.by-hand .connects { margin-top: .8rem; grid-template-columns: minmax(0, 1fr); }
+.demo { margin: 0; display: grid; gap: .7rem; min-width: 0; }
+.demo p { margin: 0; }
+.demo figcaption { font-size: .84rem; font-weight: 600; color: var(--muted); }
+.demo-you { justify-self: end; max-width: 85%; background: var(--accent); color: var(--accent-ink); border-radius: var(--radius) var(--radius) 4px var(--radius); padding: .65rem .95rem; }
+.demo-agent { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius) var(--radius) var(--radius) 4px; padding: 1rem 1.1rem; }
+.demo-agent ol { list-style: none; margin: .7rem 0; padding: 0; }
+.demo-agent li { padding: .55rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.demo-agent li a { font-weight: 650; }
+.demo-agent li span { display: block; font-size: .84rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.numbers { display: flex; flex-wrap: wrap; gap: 1rem 3rem; margin: 0 0 2.75rem; padding: 1.1rem 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.numbers div { display: flex; flex-direction: column-reverse; }
+.numbers dt { font-size: .84rem; color: var(--muted); }
+.numbers dd { margin: 0; font-size: 1.45rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.25; }
+section > h2 + .search, section > h2 + .shelf { margin-top: .8rem; }
+.shelf .n { color: var(--faint); }
+@media (max-width: 52rem) { .hero--split { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 40rem) { .numbers { justify-content: space-between; gap: .8rem 1rem; } .numbers div { flex: 1 1 28%; } .numbers dd { font-size: 1.1rem; } }
 .examples a:hover { color: var(--ink); text-decoration: none; border-color: var(--accent); }
 
 /* ── verdict ────────────────────────────────────────────────────────────── */
@@ -1432,52 +1458,34 @@ def _wall_path(query: object) -> str:
     return "/search?q=" + quote(str(query), safe="") + "&amp;from=wall"
 
 
-def _wall_items(entries: Sequence[Mapping[str, Any]]) -> str:
-    """The wall entries as a list, with the demand of each one."""
-    if not entries:
-        return f'<p class="muted">{t("Nenhuma busca sem resposta ainda.")}</p>'
-    items = []
-    for entry in entries:
-        query = entry.get("query") or ""
-        items.append(
-            "<li>"
-            f'<a href="{_wall_path(query)}">{_escape(query)}</a> '
-            f'<span class="count">{_escape(entry.get("occurrences") or 0)}×</span></li>'
-        )
-    return '<ul class="plain" style="list-style:none;padding:0;margin:0">' + "".join(items) + "</ul>"
-
-
 def render_home(
     categories: Sequence[tuple[str, int]],
-    wall_preview: Sequence[Mapping[str, Any]],
     base_url: str = "",
     popular: Sequence[str] = (),
     model: bool = False,
     products: str = "",
-    category_cards: str = "",
     facts: Mapping[str, Any] | None = None,
     fusions: str = "",
-    piece_cards: str = "",
+    found: Mapping[str, Any] | None = None,
 ) -> str:
-    """The home page: the search box, what can be replaced, the categories,
-    the door for agents and the wall."""
-    from .agents import home_section
+    """The home page: one line to give to the agent, with a real answer beside
+    it, three numbers, and the search for who prefers to look alone.
+
+    `found` is the answer of discover_for_project that the example shows.
+    """
+    from .agents import by_hand, example, prompt_box
 
     # What people really ask takes the place of our own examples.
     examples = "".join(
         f'<a href="/search?q={quote(query, safe="")}">{_escape(query)}</a>'
-        for query in [*popular, *map(t, EXAMPLE_QUERIES)][:6]
+        for query in [*popular, *map(t, EXAMPLE_QUERIES)][:4]
     )
     stats = ""
     if facts:
-        stats = '<p class="stats">' + t(
-            "<b>{projects}</b> projetos prontos, no lugar de <b>{products}</b> produtos pagos, e <b>{pieces}</b> peças para construir. Números lidos do GitHub em {date}.",
-            projects=_escape(number(facts["projects"])), products=_escape(number(facts["products"])), pieces=_escape(number(facts["pieces"])), date=_escape(_date(facts["date"])),
-        ) + "</p>"
-    if not category_cards:
-        category_cards = '<div class="grid">' + "".join(
-            f'<a class="card pick-card" href="/categories/{_escape(name)}"><strong>{_escape(category_label(name))}'
-            f'&nbsp;<span class="n">{_escape(count)}</span></strong></a>' for name, count in categories) + "</div>"
+        stats = '<dl class="numbers">' + "".join(
+            f"<div><dt>{label}</dt><dd>{_escape(value)}</dd></div>" for label, value in (
+                (t("projetos no catálogo"), number(facts["projects"])), (t("produtos pagos com alternativa"), number(facts["products"])),
+                (t("última leitura do GitHub"), _date(facts["date"])))) + "</dl>"
     replace = f"""
 <section>
 <div class="section-head"><h2>{t("O que você quer deixar de pagar?")}</h2><a href="/alternatives">{t("Ver todos os produtos")}</a></div>
@@ -1490,34 +1498,33 @@ def render_home(
 {fusions}
 </section>
 """ if fusions else ""
-    build = f"""
-<section>
-<div class="section-head"><h2>{t("Peças para construir")}</h2><a href="/pieces">{t("Ver todas as peças")}</a></div>
-{piece_cards}
-</section>
-""" if piece_cards else ""
+    shelf = "".join(
+        f'<a href="/categories/{_escape(name)}">{_escape(category_label(name))} <span class="n">{_escape(count)}</span></a>'
+        for name, count in categories)
+    demo = example(found) if found else ""
 
     body = f"""
-<section class="hero">
-<h1>{t("O raio-X dos projetos open source para o seu agente consultar antes de escolher.")}</h1>
-<p class="lead">{t("Seu agente só conhece o que leu até o corte do treino. Aqui ele confere, com números do GitHub, quem mantém o projeto, quanto a fila espera e o que ganhou força nas últimas semanas. E você pode buscar, comparar e compartilhar.")}</p>
+<section class="hero{" hero--split" if demo else ""}">
+<div>
+<h1>{t("Seu agente acha o projeto open source certo enquanto você constrói.")}</h1>
+<p class="lead">{t("Ele sugere 2 ou 3, com adoção, ritmo e licença medidos no GitHub. Você só escolhe.")}</p>
+{prompt_box(base_url) if base_url else ""}
+{by_hand(base_url) if base_url else ""}
+</div>
+{demo}
+</section>
+{stats}
+<section>
+<h2>{t("Ou procure você mesmo")}</h2>
 {_search_form()}
 <div class="examples">{examples}</div>
-{stats}
 {f'<p class="small muted">{t("Quando o catálogo não sabe responder, a IA do llms.surf lê o seu pedido, usando um provedor externo.")}</p>' if model else ""}
 </section>
-{home_section(base_url) if base_url else ""}
-{join}
-{build}
 {replace}
+{join}
 <section>
-<div class="section-head"><h2>{t("Categorias")}</h2></div>
-{category_cards}
-</section>
-<section>
-<div class="section-head"><h2>{t("Pedidos que ninguém atendeu ainda")}</h2><a href="/unanswered">{t("Ver o mural inteiro")}</a></div>
-<p class="lead">{t("Quando o catálogo não tem resposta, o pedido vai para um mural público. É uma lista do que falta construir.")}</p>
-<div class="card">{_wall_items(wall_preview)}</div>
+<h2>{t("Categorias")}</h2>
+<div class="examples shelf">{shelf}</div>
 </section>
 """
     data = {
@@ -1649,6 +1656,7 @@ def _repo_row(item: Any, summary: Mapping[str, Any] | None = None, compare: bool
             badges.append(f'<span class="badge">{t("{commits_per_year} commits/ano", commits_per_year=_escape(summary["commits_per_year"]))}</span>')
         if summary.get("contributors"):
             badges.append(f'<span class="badge">{t("{contributors} contribuidores", contributors=_escape(summary["contributors"]))}</span>')
+    badges += [f'<span class="badge">{_escape(need)}</span>' for need in hardware.badges(full_name)]
     about = _about(item)
     # One project alone has nothing to be compared with.
     check = (
@@ -2196,7 +2204,7 @@ def _rig_form(widget: Mapping[str, Any]) -> str:
     vram_value = f"{float(vram):g}" if vram else ""
 
     return (
-        '<form class="rig-form" method="get" action="' + _escape(path) + f'"><p class="rig-q">{t("Qual é a sua máquina?")}'
+        '<form class="rig-form" method="get" action="' + _escape(path) + f'#modelo-local"><p class="rig-q">{t("Qual é a sua máquina?")}'
                                                                          f'</p><div class="rig-fields"><label for="rig">{t("Máquina")}'
                                                                          f'</label><select id="rig" name="gpu" data-rig-select>{"".join(options)}'
                                                                          f'</select><label for="vram">{t("Memória da GPU (GiB)")}'
@@ -2238,7 +2246,7 @@ def _local_ai_section(widget: Mapping[str, Any]) -> str:
     has_hardware = bool(widget.get("rig"))
     card = f'<div class="card">{_widget_card(widget)}</div>' if has_hardware else ""
     return (
-        '<section class="widget-section token-layer"><h2 class="widget-title">'
+        '<section id="modelo-local" class="widget-section token-layer"><h2 class="widget-title">'
         f'{t("Independência de tokens")}</h2><p class="lead">{_escape(t(LOCAL_AI_INTRO))}'
         f'</p><p class="local-q">{_escape(t(LOCAL_AI_QUESTION))}</p><div class="card">'
         f'{_rig_form(widget)}</div>{card}<p class="panel-note">'
@@ -2421,7 +2429,7 @@ def render_repo(
             + "</section>"
         )
 
-    top = f"<section>{ficha}</section>"
+    top = f"<section>{ficha}</section>" + hardware.section(full_name, piece=not replaced)
 
     panel_html = render_maturity(panel) if panel else ""
 
@@ -2510,6 +2518,14 @@ def _language_cells(repos: Sequence[Mapping[str, Any]]) -> str:
     """The main language of each project, which nobody leads either."""
     return f'<tr><th scope="row">{t("Linguagem")}</th>' + "".join(
         f'<td>{_escape(repo.get("language") or numbers.missing())}</td>' for repo in repos)
+
+
+def _hardware_cells(repos: Sequence[Mapping[str, Any]], end: str = "</tr>") -> str:
+    """What each one needs to run, in the words of its author. Nobody leads."""
+    rows = hardware.cells([str(repo.get("full_name") or "") for repo in repos])
+    return "".join(
+        f'<tr><th scope="row">{_escape(label)}</th>' + "".join(f"<td>{_escape(value)}</td>" for value in values) + end
+        for label, values in rows)
 
 
 def render_compare_start(
@@ -2694,7 +2710,7 @@ def render_compare(
 <th scope="col">{_escape(name_b)}</th>
 <th scope="col">{t("Diferença")}</th>
 </tr></thead>
-<tbody>{_license_cells([repo_a, repo_b])}<td class="ratio"></td></tr>{_language_cells([repo_a, repo_b])}<td class="ratio"></td></tr>{"".join(table_rows)}</tbody>
+<tbody>{_license_cells([repo_a, repo_b])}<td class="ratio"></td></tr>{_language_cells([repo_a, repo_b])}<td class="ratio"></td></tr>{_hardware_cells([repo_a, repo_b], '<td class="ratio"></td></tr>')}{"".join(table_rows)}</tbody>
 </table>
 </div>
 <p class="panel-note">
@@ -2786,7 +2802,7 @@ def render_compare_many(
 <div class="table-wrap">
 <table class="compare-table compare-many">
 <thead><tr><th scope="col">{t("Métrica")}</th>{heads}</tr></thead>
-<tbody>{_license_cells(repos)}</tr>{_language_cells(repos)}</tr>{lines}</tbody>
+<tbody>{_license_cells(repos)}</tr>{_language_cells(repos)}</tr>{_hardware_cells(repos)}{lines}</tbody>
 </table>
 </div>
 <p class="panel-note">{t("n/d quer dizer que o número não existe ou não foi medido, por exemplo quando o projeto não recebe pull requests.")}</p>

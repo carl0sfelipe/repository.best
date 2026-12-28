@@ -101,3 +101,11 @@ def fusion_cards(fusions: Sequence[Mapping[str, Any]]) -> str:
             + f'<p>{pair}</p><p class="meta"><span class="badge{"" if fusion["status"] == "idea" else " badge--ok"}">{_escape(t(status))}</span>{link}</p><details class="brief"><summary>{t("Como juntar")}</summary><p>{_escape(words(fusion, "how"))}</p></details>{_recipe(fusion)}</div>'
         )
     return f'<div class="grid-2">{"".join(cards)}</div>' if cards else ""
+
+
+def fusion_lines(fusions: Sequence[Mapping[str, Any]]) -> str:
+    """Fusions in few words, for the home: the page of the fusions has the rest."""
+    return '<div class="grid-3">' + "".join(
+        f'<a class="card pick-card" href="/fusions"><strong>{_escape(words(one, "makes" if one.get("makes") else "intent"))}</strong>'
+        f'<span class="small muted">{" + ".join(_escape(repo.partition("/")[2]) for repo in one["repos"])}</span></a>'
+        for one in fusions) + "</div>" if fusions else ""
