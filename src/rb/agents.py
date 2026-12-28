@@ -145,7 +145,7 @@ If the list is empty, say so and stop. Do not install a project before the user 
 
 Ask the user if you may add this line to the CLAUDE.md or AGENTS.md of the project. Write it only after a yes:
 
-> Before writing or paying for something common, call discover_for_project of repository-best once and show the 2 or 3 projects in one line each.
+> Before writing or paying for something common, call discover_for_project of repository-best once, show the 2 or 3 projects in one line each and ask which one to use.
 
 ## Remove it
 

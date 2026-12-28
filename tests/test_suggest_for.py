@@ -100,3 +100,15 @@ def test_one_line_connects_the_agent(site):  # noqa: F811
     # The example of the home is the answer of the tool, not a drawing of it.
     said = tool(site, "discover_for_project", need="rich text editor", language="TypeScript")
     assert all(f'<a href="/repos/{one["repo"]}">' in home for one in said["suggestions"])
+
+
+def test_the_agent_is_told_to_let_the_person_pick(site):  # noqa: F811
+    # Told to "go on with the task", four agents in four wrote their own editor
+    # and named the projects at the end, or never.
+    from rb import agents, mcp_server
+
+    said = " ".join(mcp_server.INSTRUCTIONS.split())
+    assert "stop before writing your own" in said and "go on with the task" not in said
+    text = next(one["description"] for one in call(site, "tools/list")["tools"] if one["name"] == "discover_for_project")
+    assert "let the person pick" in text
+    assert "ask which one to use" in agents.install_text("https://repository.best")
