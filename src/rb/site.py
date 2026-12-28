@@ -310,7 +310,7 @@ def register_site(app: "FastAPI") -> bool:
       GET /og.png       the image of the social preview
       GET /llms.txt     the agent-facing contract of the directory
     """
-    from fastapi import HTTPException, Request
+    from fastapi import HTTPException, Query, Request
     from fastapi.exception_handlers import http_exception_handler
     from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
     from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -496,15 +496,18 @@ def register_site(app: "FastAPI") -> bool:
         intent: str | None = None,
         gpu: str | None = None,
         vram: float | None = None,
+        others: list[str] = Query([], alias="with"),
     ) -> HTMLResponse:
         """One repository of the catalog.
+
+        `with` puts up to four other projects on the same charts.
 
         The page is about the maturity of the project: the numbers of
         development that a person weighs before adopting a tool. The
         bestmodel widget appears only on the repositories that run a
         model, and only for the intents that mean something there.
         """
-        from . import bestmodel, maturity, model_widget
+        from . import bestmodel, maturity, model_widget, side_by_side, xray
 
         use_language(request)
         full_name = f"{owner}/{name}"
@@ -544,10 +547,36 @@ def register_site(app: "FastAPI") -> bool:
                     for option in entry["intents"]
                 },
             }
-        return render_page(request, lambda: render_repo(
-            repo, panel, widget, origin_of(request), listings.related(load_catalog(), repo),
-            "/alternatives/" + listings.slug_of(str(repo["saas_replaced"])) if repo.get("saas_replaced") else "",
-            _fusions_of(full_name)))
+        catalog = load_catalog()
+        near = listings.related(catalog, repo)
+        store = maturity.MaturityStore()
+        chosen: dict[str, tuple[Any, Any]] = {}
+        missing = []
+        for said in [one.strip()[:140] for one in others[:8] if one.strip()] if panel else ():
+            other = xray.find(catalog, said)
+            record = xray.record_of(store, other) if other else None
+            if record is None:
+                missing.append(said)
+            elif other is not repo and len(chosen) < side_by_side.MOST:
+                chosen[str(other["full_name"])] = (other, record)
+
+        def page() -> str:
+            names = [full_name, *chosen]
+            offers = [str(one["full_name"]) for one in near if store.get(str(one["full_name"]))]
+            bar = side_by_side.bar(full_name, names[1:], offers, missing, origin_of(request)) if panel else ""
+            compared = ""
+            if chosen:
+                records = [xray.record_of(store, repo), *(record for _, record in chosen.values())]
+                rows = maturity.comparison_of([
+                    (record, store.star_weeks(name), store.get_scorecard(name)) for name, record in zip(names, records)])
+                compared = side_by_side.tiles(names, [panel, *(_maturity_panel(name) for name in names[1:])]) + side_by_side.table(
+                    [repo, *(other for other, _ in chosen.values())], rows)
+            return render_repo(
+                repo, panel, widget, origin_of(request), near,
+                "/alternatives/" + listings.slug_of(str(repo["saas_replaced"])) if repo.get("saas_replaced") else "",
+                _fusions_of(full_name), bar, compared, names[1:])
+
+        return render_page(request, page)
 
     @app.get("/compare", response_class=HTMLResponse, include_in_schema=False)
     def compare_page(
@@ -582,7 +611,7 @@ def register_site(app: "FastAPI") -> bool:
             return render_page(request, lambda: render_compare_many(
                 list(chosen.values()),
                 maturity.comparison_of([(records[name], weeks[name], store.get_scorecard(name)) for name in chosen]),
-                list(weeks.values()), origin_of(request)))
+                [_maturity_panel(name) for name in chosen], origin_of(request)))
         record_a = xray.record_of(store, first)
         record_b = xray.record_of(store, second)
         if record_a is None or record_b is None:
