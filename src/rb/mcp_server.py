@@ -284,7 +284,8 @@ or self-host a project, and before you write from scratch something that may exi
 training has a cutoff date, and these numbers have the day they were measured.
 When the person starts a project, plans a feature, or is about to write or pay for something \
 common (auth, email, search, charts, a queue), call discover_for_project without waiting to be asked. \
-Then name the 2 or 3 projects in one short line each, with the reason, and go on with the task. Once for \
+Then stop before writing your own: show the 2 or 3 projects in one short line each, with the reason, and ask \
+which one to use, or none. Go on alone only when nobody can answer, and say what you left out. Once for \
 each need; nothing when the list is empty; never install one before the person agrees.
 For a question about projects, start with search_repositories. Check the winner with get_repository_health, or two or three \
 candidates with compare_repositories. When one project is not enough, see list_fusions.
@@ -377,6 +378,7 @@ def create_mcp_server() -> MCPServer:
     ) -> dict[str, Any]:
         """Suggest 2 or 3 open source projects for what the person is building now.
         Call it on your own when a need appears, before writing it from scratch.
+        Show the answer and let the person pick, or say none, before you write one.
 
         need: the kind of thing, in 1 to 3 words of English ("rich text editor",
         "background jobs"). Leave the details out: they hide the answer. One call
