@@ -18,6 +18,7 @@ TOOLS = (
     ("get_repository_health(repo)", "O raio-X completo de um projeto: ritmo, fila, tempo até o merge, concentração e licença."),
     ("compare_repositories(repos)", "Dois ou três projetos lado a lado, quem lidera cada número e o link da página."),
     ("list_fusions(query)", "Receitas para juntar projetos quando um só não resolve."),
+    ("list_pre_fusions(query)", "Estudos prontos que dizem se vale usar, completar, juntar ou criar do zero."),
     ("list_unanswered(limit)", "O que as pessoas procuraram e ainda não existe aqui."),
     ("suggest_repository(repository)", "Põe um projeto na fila de revisão do catálogo."),
 )

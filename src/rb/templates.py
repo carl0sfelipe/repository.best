@@ -669,6 +669,13 @@ path.area { fill: var(--accent); opacity: .1; }
 .compare-form { display: grid; gap: .55rem; justify-items: start; max-width: 34rem; margin-top: 1.2rem; }
 .compare-form label { font-size: .82rem; font-weight: 600; color: var(--muted); }
 .compare-form input { width: 100%; padding: .65rem .7rem; }
+.compare-many.study-table { min-width: 0; table-layout: fixed; }
+.study h4 { margin: .8rem 0 .2rem; }
+.study ul { margin: 0 0 .5rem; padding-left: 1.1rem; }
+.study li { margin-bottom: .35rem; }
+.prefusion-form { display: grid; gap: .7rem; max-width: 34rem; }
+.prefusion-form label { display: grid; gap: .25rem; font-weight: 600; color: var(--muted); }
+.prefusion-form input { width: 100%; padding: .65rem .7rem; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius-sm); }
 .compare-picker input:not([type=hidden]) { width: 18rem; }
 .compare-head { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); margin-top: 1.4rem; }
 .compare-head .compare-card { margin-top: 0; }
@@ -1399,6 +1406,7 @@ def _layout(
 <nav class="top-nav">
 <a href="/agents">{t("Agentes")}</a>
 <a href="/fusions">{t("Fusões")}</a>
+<a href="/pre-fusions">{t("Pré-fusões")}</a>
 <a href="/pieces">{t("Peças")}</a>
 <a href="/alternatives">{t("Alternativas")}</a>
 <a href="/compare">{t("Comparar")}</a>

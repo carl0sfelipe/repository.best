@@ -1,0 +1,121 @@
+{
+  "question": "control the DeepSeek Harness of my computer from the phone, by voice and in Portuguese",
+  "question_pt": "comandar pelo celular, por voz e em português, o DeepSeek Harness que roda no meu computador",
+  "repos": [
+    "ccch1mneyyy/dsh-Go",
+    "saya-ch/dsh-mobile"
+  ],
+  "checked": "2026-12-27",
+  "verdict": "extend",
+  "choice": "saya-ch/dsh-mobile",
+  "why": "Do not write a new app. The two already do the hard part: chat, sessions and approvals from the phone. DSH Mobile is the base: more people work on it (one still writes most of the code), the licence is permissive, it works at your own address and it accepts your own script. What is missing is small: voice in Portuguese. If the only goal is to use it today, install DSH Go: its voice is better, but its phone app does not open your own HTTPS address yet and it depends on one person.",
+  "why_pt": "Não vale criar um app do zero. Os dois já fazem a parte difícil: conversa, sessões e aprovações pelo celular. O DSH Mobile é a base: mais gente trabalha nele (embora uma pessoa ainda escreva a maior parte), a licença é permissiva, funciona no seu próprio endereço e aceita um script seu. O que falta é pequeno: voz em português. Se a ideia é só usar hoje, instale o DSH Go: a voz dele é melhor, mas ele ainda não abre o seu endereço HTTPS e depende de uma pessoa só.",
+  "projects": {
+    "ccch1mneyyy/dsh-Go": {
+      "pros": [
+        {
+          "text": "A native app, with dictation, live voice calls and a switch to the web page",
+          "text_pt": "App nativo, com ditado, chamada de voz ao vivo e troca para a página web",
+          "source": "https://github.com/ccch1mneyyy/dsh-Go/blob/main/README.en.md"
+        },
+        {
+          "text": "Connects by SSH or by DSH Remote, which is encrypted and paired by QR code",
+          "text_pt": "Conecta por SSH ou pelo DSH Remote, que é cifrado e pareado por QR code",
+          "source": "https://github.com/ccch1mneyyy/dsh-Go/blob/main/docs/guide/en/03-engine-hosts.md"
+        },
+        {
+          "text": "A Brazilian Portuguese translation is ready in a fork, waiting to be merged",
+          "text_pt": "Há uma tradução completa para o português do Brasil num fork, esperando ser aceita",
+          "source": "https://github.com/ccch1mneyyy/dsh-Go/issues/3755"
+        }
+      ],
+      "cons": [
+        {
+          "text": "Does not connect to your own HTTPS address: the request is open",
+          "text_pt": "Não conecta no seu próprio endereço HTTPS: o pedido está aberto",
+          "source": "https://github.com/ccch1mneyyy/dsh-Go/issues/74"
+        },
+        {
+          "text": "The app itself is AGPL-3.0, and its name, logo and mascots are not free to use",
+          "text_pt": "O aplicativo é AGPL-3.0, e o nome, o logo e os mascotes não podem ser usados livremente",
+          "source": "https://github.com/ccch1mneyyy/dsh-Go/blob/main/ASSETS.md"
+        },
+        {
+          "text": "Xiaomi phones flagged the app as risky and took back the accessibility permission",
+          "text_pt": "Celulares Xiaomi marcaram o app como arriscado e tiraram a permissão de acessibilidade",
+          "source": "https://github.com/ccch1mneyyy/dsh-Go/issues/889"
+        },
+        {
+          "text": "After a direct connection fails once, it can stay on the slower relay",
+          "text_pt": "Depois de uma falha na conexão direta, pode ficar preso no caminho mais lento",
+          "source": "https://github.com/ccch1mneyyy/dsh-Go/issues/328"
+        },
+        {
+          "text": "System dictation follows the language of the phone, not the one chosen in the app",
+          "text_pt": "O ditado do sistema segue o idioma do telefone, e não o escolhido no app",
+          "source": "https://github.com/ccch1mneyyy/dsh-Go/issues/1461"
+        },
+        {
+          "text": "Anonymous usage stats are on by default on Android and iOS; you can turn them off",
+          "text_pt": "Estatísticas anônimas de uso vêm ligadas no Android e no iOS; dá para desligar",
+          "source": "https://github.com/ccch1mneyyy/dsh-Go/blob/main/README.en.md"
+        }
+      ]
+    },
+    "saya-ch/dsh-mobile": {
+      "pros": [
+        {
+          "text": "Apache-2.0: you can change it, sell it and keep your part closed",
+          "text_pt": "Apache-2.0: dá para mudar, vender e manter a sua parte fechada",
+          "source": "https://github.com/saya-ch/dsh-mobile/blob/main/LICENSE"
+        },
+        {
+          "text": "It is a plugin: the phone sees the sessions of the computer",
+          "text_pt": "É um plugin: o celular vê as sessões do computador",
+          "source": "https://github.com/saya-ch/dsh-mobile/blob/main/README.en.md"
+        },
+        {
+          "text": "Works behind your own HTTPS address, with a tunnel you already have",
+          "text_pt": "Funciona atrás do seu próprio endereço HTTPS, com o túnel que você já tem",
+          "source": "https://github.com/saya-ch/dsh-mobile/blob/main/docs/SELF_HOSTED_ORIGIN.en.md"
+        },
+        {
+          "text": "Loads your own mobile.css and mobile.js, so the voice can come in without a fork",
+          "text_pt": "Carrega o seu mobile.css e o seu mobile.js, então a voz entra sem fork",
+          "source": "https://github.com/saya-ch/dsh-mobile/blob/main/packages/mobile-skill/access.md"
+        }
+      ],
+      "cons": [
+        {
+          "text": "The README does not offer voice: it comes from an experimental plugin of DSH itself, which is off",
+          "text_pt": "O README não oferece voz: ela vem de um plugin experimental do próprio DSH, que nasce desligado",
+          "source": "https://registry.npmjs.org/@deepseek-ai/dsh-experimental-voice-input-bundle"
+        },
+        {
+          "text": "Eight languages, and Portuguese is not one of them",
+          "text_pt": "Oito idiomas, e o português não está entre eles",
+          "source": "https://github.com/saya-ch/dsh-mobile/blob/main/README.en.md"
+        },
+        {
+          "text": "One person reports a duplicated session when it is also open on the computer; the author could not repeat it",
+          "text_pt": "Uma pessoa relata sessão duplicada quando ela também está aberta no computador; o autor não conseguiu repetir",
+          "source": "https://github.com/saya-ch/dsh-mobile/issues/491"
+        },
+        {
+          "text": "On a bad mobile network it keeps reconnecting",
+          "text_pt": "Em rede de celular ruim, fica reconectando",
+          "source": "https://github.com/saya-ch/dsh-mobile/issues/500"
+        },
+        {
+          "text": "With DSH 0.3.0-rc.2 the page got stuck on “Loading plugins” for two people",
+          "text_pt": "Com o DSH 0.3.0-rc.2, a página travou em “Loading plugins” para duas pessoas",
+          "source": "https://github.com/saya-ch/dsh-mobile/issues/532"
+        }
+      ]
+    }
+  },
+  "licences": "Apache-2.0 code can go into an AGPL-3.0 work, not the other way round. If you copy code of DSH Go, the result is AGPL-3.0 and whoever uses it over the network can ask for the source. To sell it closed, start from DSH Mobile and use DSH Go only as a reference for the voice.",
+  "licences_pt": "Código Apache-2.0 pode entrar numa obra AGPL-3.0, mas não o contrário. Se você copiar código do DSH Go, o resultado fica AGPL-3.0, e quem usar pela rede pode pedir o código. Para vender fechado, parta do DSH Mobile e use o DSH Go só como referência de voz.",
+  "test": "Install the DSH Mobile plugin in a separate profile, open it on your phone at your own address, send one message by voice in Portuguese and close the screen while the agent works. If the session comes back with the answer, the verdict stands.",
+  "test_pt": "Instale o plugin DSH Mobile num perfil separado, abra no celular pelo seu endereço, mande uma mensagem por voz em português e apague a tela enquanto o agente trabalha. Se a conversa voltar com a resposta, o veredito se mantém."
+}

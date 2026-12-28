@@ -23449,6 +23449,33 @@
    "feature columns"
   ]
  },
+ "ccch1mneyyy/dsh-Go": {
+  "asks": [
+   "controlar o DeepSeek Harness pelo celular",
+   "app de agente de código no celular",
+   "falar com o agente de código por voz",
+   "control DeepSeek Harness from my phone",
+   "coding agent app for Android and iPhone",
+   "voice calls with a coding agent"
+  ],
+  "gives": [
+   "chat with the agent",
+   "voice calls",
+   "phone control"
+  ],
+  "joins": [
+   "ssh",
+   "mobile",
+   "plugin"
+  ],
+  "summary_en": "A phone app that runs DeepSeek Harness on the phone or controls the one on your computer, with dictation and voice calls.",
+  "summary_pt": "Aplicativo de celular que roda o DeepSeek Harness no telefone ou comanda o do seu computador, com ditado e chamada de voz.",
+  "takes": [
+   "text",
+   "voice",
+   "images"
+  ]
+ },
  "ccxt/ccxt": {
   "asks": [
    "conectar corretora de criptomoedas",
@@ -66418,6 +66445,33 @@
    "bpmn diagram",
    "dmn rules",
    "workflow data"
+  ]
+ },
+ "saya-ch/dsh-mobile": {
+  "asks": [
+   "abrir o DeepSeek Harness no celular",
+   "acesso remoto ao agente de código",
+   "usar as sessões do computador no celular",
+   "open DeepSeek Harness on my phone",
+   "remote access to a coding agent",
+   "mobile interface for DeepSeek Harness"
+  ],
+  "gives": [
+   "mobile interface",
+   "remote access",
+   "push notifications"
+  ],
+  "joins": [
+   "plugin",
+   "mobile",
+   "https"
+  ],
+  "summary_en": "A DeepSeek Harness plugin that opens the sessions of your computer on the phone, by local network or your own address.",
+  "summary_pt": "Plugin do DeepSeek Harness que abre no celular as sessões do computador, pela rede local ou pelo seu próprio endereço.",
+  "takes": [
+   "text",
+   "images",
+   "files"
   ]
  },
  "sbondCo/Watcharr": {

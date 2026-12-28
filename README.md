@@ -83,6 +83,7 @@ Open <http://localhost:8080>.
 | `GET /api/discover?need=...&language=...` | Two or three projects for what you are building, with the reasons |
 | `GET /api/repos/{owner}/{name}` | One project of the catalog |
 | `GET /api/fusions` | The fusions proposed by the community |
+| `GET /api/pre-fusions` | The studies made before anybody writes code |
 | `GET /api/unanswered` | The searches nobody has covered yet |
 | `/mcp` | The same search as an MCP server, for AI agents |
 | `/llms.txt` | The contract, written for agents (in Portuguese) |

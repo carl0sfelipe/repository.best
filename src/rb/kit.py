@@ -98,6 +98,45 @@ def fusion_brief(intent: str, repos: Sequence[str], how: str, status: str, templ
     return "\n".join(lines)
 
 
+def _known(one: Mapping[str, Any]) -> str:
+    """What the catalog measured of a project, in one line."""
+    said = [
+        (t("licença"), one.get("license")), (t("estrelas"), one.get("stars")), (t("contribuidores"), one.get("contributors")),
+        (t("parte de quem mais contribui"), None if one.get("top_contributor_share_pct") is None else f'{one["top_contributor_share_pct"]}%'),
+        (t("commits em 4 semanas"), one.get("commits_last_4_weeks")), (t("última versão"), str(one.get("last_release_at") or "")[:10]),
+        (t("medido em"), str(one.get("measured_at") or "")[:10]),
+    ]
+    return ", ".join(f"{name}: {value}" for name, value in said if value not in (None, ""))
+
+
+def prefusion_brief(question: str, repos: Sequence[str], health: Sequence[Mapping[str, Any]] = ()) -> str:
+    """The request for an agent that studies projects before anybody writes code.
+
+    What the catalog knows goes inside, so that the agent reads only what is
+    missing, and the reading has a limit."""
+    known = {str(one["repo"]): _known(one) for one in health if one.get("repo")}
+    lines = [t("Não escreva código. Quero decidir antes de construir isto: “{question}”.", question=question), "",
+             t("Projetos para estudar:")]
+    for name in repos:
+        lines.append(f"- {name} (https://github.com/{name})")
+        if known.get(name):
+            lines.append("  " + t("Já medido, não procure de novo: {facts}.", facts=known[name]))
+    lines += [
+        "", t("Leia só isto, nesta ordem, e pare quando tiver a resposta:"),
+        t("1. O README e a licença de cada projeto."),
+        t("2. As issues abertas sobre o que eu pedi: no máximo 5 por projeto."),
+        t("3. As notas da última versão."), "",
+        t("Responda com:"),
+        t("- O veredito, um só: usar um pronto, usar um e completar, juntar, ou criar do zero. Prefira o que dá menos trabalho."),
+        t("- De 2 a 10 pontos a favor e contra de cada projeto, cada um com o link de onde você leu."),
+        t("- O que as licenças permitem se eu quiser vender."),
+        t("- O teste mais barato que derruba ou confirma o veredito."),
+        t("- O que você não conseguiu verificar. Não invente."), "",
+        t("Para publicar o estudo: https://github.com/carl0sfelipe/repository.best, pasta data/contrib/prefusions. O formato está no AGENTS.md."),
+    ]
+    return "\n".join(lines)
+
+
 def project_name(query: str) -> str:
     """A name for the repository, from the words that matter."""
     words = [re.sub(r"[^a-z0-9]", "", word) for word in tokenize(fold(query))]

@@ -31,6 +31,9 @@ from .stats_pages import register_stats
 from .suggest_pages import register_suggestions
 from .agents import EXAMPLE_LANGUAGE, EXAMPLE_NEED, install_text, render_agents
 from .fusions import fusion_cards, fusion_lines, fusions_with, load_fusions, render_fusions
+from .prefusions import (
+    load_prefusions, prefusion_cards, prefusions_with, render_new_prefusion, render_prefusion, render_prefusions,
+)
 from .i18n import t
 from .templates import (
     compare_path,
@@ -206,7 +209,9 @@ EXAMPLE_SECONDS = 600
 def _fusions_of(full_name: str) -> str:
     """The section of a project with the fusions it is part of."""
     cards = fusion_cards(fusions_with(full_name, load_fusions())[:REPO_FUSIONS])
-    return f'<section><h2>{t("Fusões com este projeto")}</h2>{cards}</section>' if cards else ""
+    studies = prefusion_cards(prefusions_with(full_name, load_prefusions())[:REPO_FUSIONS])
+    return (f'<section><h2>{t("Pré-fusões com este projeto")}</h2>{studies}</section>' if studies else "") + (
+        f'<section><h2>{t("Fusões com este projeto")}</h2>{cards}</section>' if cards else "")
 
 
 # The project of the example of /agents. The numbers are read when the page is.
@@ -298,6 +303,7 @@ def register_site(app: "FastAPI") -> bool:
       GET /review       where the owner decides, when an admin key is set
       GET /unanswered   the public wall of uncovered searches
       GET /fusions      the fusions the community proposed
+      GET /pre-fusions  the studies made before anybody writes code
       GET /embed        how to embed the wall on another site
       GET /embed/mural  the wall itself, as a standalone widget
       GET /unanswered.xml   the RSS of the wall
@@ -654,6 +660,36 @@ def register_site(app: "FastAPI") -> bool:
         """The fusions the community proposed."""
         return render_page(request, lambda: render_fusions(load_fusions(), origin_of(request)))
 
+    def _health(names: Sequence[str]) -> list[dict[str, Any]]:
+        """The x-ray of the projects of the catalog, in the order they were asked for."""
+        from . import maturity, xray
+
+        catalog, store = load_catalog(), maturity.MaturityStore()
+        return [xray.health(store, repo) for repo in (xray.find(catalog, name) for name in names) if repo]
+
+    @app.get("/pre-fusions", response_class=HTMLResponse, include_in_schema=False)
+    def prefusions_page(request: Request) -> HTMLResponse:
+        """The studies made before anybody writes code."""
+        return render_page(request, lambda: render_prefusions(load_prefusions(), origin_of(request)))
+
+    @app.get("/pre-fusions/new", response_class=HTMLResponse, include_in_schema=False)
+    def new_prefusion_page(request: Request, question: str = "") -> HTMLResponse:
+        """The request for an agent, with what the catalog already knows inside."""
+        asked = [name.strip()[:140] for name in request.query_params.getlist("repo")[:4] if name.strip()]
+        found = {name: _health([name]) for name in asked}
+        health = list({one["repo"]: one for name in asked for one in found[name]}.values())
+        return render_page(request, lambda: render_new_prefusion(
+            " ".join(question.split())[:160], [one["repo"] for one in health], health,
+            [name for name in asked if not found[name]], origin_of(request)))
+
+    @app.get("/pre-fusions/{slug}", response_class=HTMLResponse, include_in_schema=False)
+    def prefusion_page(request: Request, slug: str) -> HTMLResponse:
+        """One study, with the numbers of today."""
+        one = next((one for one in load_prefusions() if one["slug"] == slug), None)
+        if one is None:
+            raise HTTPException(status_code=404)
+        return render_page(request, lambda: render_prefusion(one, _health(one["repos"]), origin_of(request)))
+
     @app.get("/agents", response_class=HTMLResponse, include_in_schema=False)
     def agents_page(request: Request) -> HTMLResponse:
         """How a coding agent connects, and what it can ask."""
@@ -789,9 +825,10 @@ def register_site(app: "FastAPI") -> bool:
     def sitemap_xml(request: Request) -> Response:
         """The pages of the directory: the fixed ones and one for each repository."""
         catalog = load_catalog()
-        paths = ["/", "/agents", "/fusions", "/pieces", "/alternatives", "/compare", "/unanswered", "/suggest", "/embed"]
+        paths = ["/", "/agents", "/fusions", "/pre-fusions", "/pieces", "/alternatives", "/compare", "/unanswered", "/suggest", "/embed"]
         paths += [f"/alternatives/{slug}" for slug in listings.products(catalog)]
         paths += [f"/categories/{slug}" for slug, _ in _categories(catalog)]
+        paths += [f"/pre-fusions/{one['slug']}" for one in load_prefusions()]
         paths += [f"/repos/{repo['full_name']}" for repo in catalog.repos]
         urls = "".join(
             f"<url><loc>{_xml_escape(origin_of(request) + quote(path))}</loc></url>" for path in paths
