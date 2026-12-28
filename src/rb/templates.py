@@ -210,6 +210,32 @@ section { margin: 0 0 2.75rem; }
   font-size: .86rem; color: var(--muted); background: var(--surface);
   border: 1px solid var(--line); border-radius: 999px; padding: .32rem .7rem;
 }
+.hero--split { display: grid; gap: 1.5rem 2.5rem; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; }
+.prompt {
+  display: grid; gap: .7rem; justify-items: start; background: var(--surface); border: 1px solid var(--accent);
+  border-radius: var(--radius); padding: 1.1rem 1.2rem; box-shadow: var(--shadow); max-width: 44rem;
+}
+.prompt p { margin: 0; }
+.prompt-label { font-size: .84rem; font-weight: 600; color: var(--muted); }
+.prompt-text { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace; font-size: .92rem; line-height: 1.55; overflow-wrap: anywhere; }
+.by-hand .connects { margin-top: .8rem; grid-template-columns: minmax(0, 1fr); }
+.demo { margin: 0; display: grid; gap: .7rem; min-width: 0; }
+.demo p { margin: 0; }
+.demo figcaption { font-size: .84rem; font-weight: 600; color: var(--muted); }
+.demo-you { justify-self: end; max-width: 85%; background: var(--accent); color: var(--accent-ink); border-radius: var(--radius) var(--radius) 4px var(--radius); padding: .65rem .95rem; }
+.demo-agent { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius) var(--radius) var(--radius) 4px; padding: 1rem 1.1rem; }
+.demo-agent ol { list-style: none; margin: .7rem 0; padding: 0; }
+.demo-agent li { padding: .55rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.demo-agent li a { font-weight: 650; }
+.demo-agent li span { display: block; font-size: .84rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.numbers { display: flex; flex-wrap: wrap; gap: 1rem 3rem; margin: 0 0 2.75rem; padding: 1.1rem 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.numbers div { display: flex; flex-direction: column-reverse; }
+.numbers dt { font-size: .84rem; color: var(--muted); }
+.numbers dd { margin: 0; font-size: 1.45rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.25; }
+section > h2 + .search, section > h2 + .shelf { margin-top: .8rem; }
+.shelf .n { color: var(--faint); }
+@media (max-width: 52rem) { .hero--split { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 40rem) { .numbers { justify-content: space-between; gap: .8rem 1rem; } .numbers div { flex: 1 1 28%; } .numbers dd { font-size: 1.1rem; } }
 .examples a:hover { color: var(--ink); text-decoration: none; border-color: var(--accent); }
 
 /* ── verdict ────────────────────────────────────────────────────────────── */
@@ -1424,52 +1450,34 @@ def _wall_path(query: object) -> str:
     return "/search?q=" + quote(str(query), safe="") + "&amp;from=wall"
 
 
-def _wall_items(entries: Sequence[Mapping[str, Any]]) -> str:
-    """The wall entries as a list, with the demand of each one."""
-    if not entries:
-        return f'<p class="muted">{t("Nenhuma busca sem resposta ainda.")}</p>'
-    items = []
-    for entry in entries:
-        query = entry.get("query") or ""
-        items.append(
-            "<li>"
-            f'<a href="{_wall_path(query)}">{_escape(query)}</a> '
-            f'<span class="count">{_escape(entry.get("occurrences") or 0)}×</span></li>'
-        )
-    return '<ul class="plain" style="list-style:none;padding:0;margin:0">' + "".join(items) + "</ul>"
-
-
 def render_home(
     categories: Sequence[tuple[str, int]],
-    wall_preview: Sequence[Mapping[str, Any]],
     base_url: str = "",
     popular: Sequence[str] = (),
     model: bool = False,
     products: str = "",
-    category_cards: str = "",
     facts: Mapping[str, Any] | None = None,
     fusions: str = "",
-    piece_cards: str = "",
+    found: Mapping[str, Any] | None = None,
 ) -> str:
-    """The home page: the search box, what can be replaced, the categories,
-    the door for agents and the wall."""
-    from .agents import home_section
+    """The home page: one line to give to the agent, with a real answer beside
+    it, three numbers, and the search for who prefers to look alone.
+
+    `found` is the answer of discover_for_project that the example shows.
+    """
+    from .agents import by_hand, example, prompt_box
 
     # What people really ask takes the place of our own examples.
     examples = "".join(
         f'<a href="/search?q={quote(query, safe="")}">{_escape(query)}</a>'
-        for query in [*popular, *map(t, EXAMPLE_QUERIES)][:6]
+        for query in [*popular, *map(t, EXAMPLE_QUERIES)][:4]
     )
     stats = ""
     if facts:
-        stats = '<p class="stats">' + t(
-            "<b>{projects}</b> projetos prontos, no lugar de <b>{products}</b> produtos pagos, e <b>{pieces}</b> peças para construir. Números lidos do GitHub em {date}.",
-            projects=_escape(number(facts["projects"])), products=_escape(number(facts["products"])), pieces=_escape(number(facts["pieces"])), date=_escape(_date(facts["date"])),
-        ) + "</p>"
-    if not category_cards:
-        category_cards = '<div class="grid">' + "".join(
-            f'<a class="card pick-card" href="/categories/{_escape(name)}"><strong>{_escape(category_label(name))}'
-            f'&nbsp;<span class="n">{_escape(count)}</span></strong></a>' for name, count in categories) + "</div>"
+        stats = '<dl class="numbers">' + "".join(
+            f"<div><dt>{label}</dt><dd>{_escape(value)}</dd></div>" for label, value in (
+                (t("projetos no catálogo"), number(facts["projects"])), (t("produtos pagos com alternativa"), number(facts["products"])),
+                (t("última leitura do GitHub"), _date(facts["date"])))) + "</dl>"
     replace = f"""
 <section>
 <div class="section-head"><h2>{t("O que você quer deixar de pagar?")}</h2><a href="/alternatives">{t("Ver todos os produtos")}</a></div>
@@ -1482,34 +1490,33 @@ def render_home(
 {fusions}
 </section>
 """ if fusions else ""
-    build = f"""
-<section>
-<div class="section-head"><h2>{t("Peças para construir")}</h2><a href="/pieces">{t("Ver todas as peças")}</a></div>
-{piece_cards}
-</section>
-""" if piece_cards else ""
+    shelf = "".join(
+        f'<a href="/categories/{_escape(name)}">{_escape(category_label(name))} <span class="n">{_escape(count)}</span></a>'
+        for name, count in categories)
+    demo = example(found) if found else ""
 
     body = f"""
-<section class="hero">
-<h1>{t("O raio-X dos projetos open source para o seu agente consultar antes de escolher.")}</h1>
-<p class="lead">{t("Seu agente só conhece o que leu até o corte do treino. Aqui ele confere, com números do GitHub, quem mantém o projeto, quanto a fila espera e o que ganhou força nas últimas semanas. E você pode buscar, comparar e compartilhar.")}</p>
+<section class="hero{" hero--split" if demo else ""}">
+<div>
+<h1>{t("Seu agente acha o projeto open source certo enquanto você constrói.")}</h1>
+<p class="lead">{t("Ele sugere 2 ou 3, com adoção, ritmo e licença medidos no GitHub. Você só escolhe.")}</p>
+{prompt_box(base_url) if base_url else ""}
+{by_hand(base_url) if base_url else ""}
+</div>
+{demo}
+</section>
+{stats}
+<section>
+<h2>{t("Ou procure você mesmo")}</h2>
 {_search_form()}
 <div class="examples">{examples}</div>
-{stats}
 {f'<p class="small muted">{t("Quando o catálogo não sabe responder, a IA do llms.surf lê o seu pedido, usando um provedor externo.")}</p>' if model else ""}
 </section>
-{home_section(base_url) if base_url else ""}
-{join}
-{build}
 {replace}
+{join}
 <section>
-<div class="section-head"><h2>{t("Categorias")}</h2></div>
-{category_cards}
-</section>
-<section>
-<div class="section-head"><h2>{t("Pedidos que ninguém atendeu ainda")}</h2><a href="/unanswered">{t("Ver o mural inteiro")}</a></div>
-<p class="lead">{t("Quando o catálogo não tem resposta, o pedido vai para um mural público. É uma lista do que falta construir.")}</p>
-<div class="card">{_wall_items(wall_preview)}</div>
+<h2>{t("Categorias")}</h2>
+<div class="examples shelf">{shelf}</div>
 </section>
 """
     data = {

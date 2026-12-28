@@ -210,7 +210,7 @@ uv pip install --python .venv/bin/python -e . pytest
 Rotas: `/` (home), `/search?q=`, `/repos/{owner}/{name}` (com o painel de
 maturidade e, onde faz sentido, o widget), `/unanswered`,
 `/embed`, `/embed/mural`, `/unanswered.xml`, `/og.png`, `/llms.txt`,
-`/api/health`, `/api/search?q=`, `/api/repos/{owner}/{name}`,
+`/api/health`, `/api/search?q=`, `/api/discover?need=`, `/api/repos/{owner}/{name}`,
 `/api/unanswered`, e o servidor MCP em `/mcp`.
 
 ## Coletar a maturidade

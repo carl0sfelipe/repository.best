@@ -99,7 +99,8 @@ def test_the_wall_shows_only_what_can_be_shown_and_is_still_open(public, monkeyp
         get_wall().record(query)
     for path in ("/unanswered", "/unanswered.xml", "/embed/mural", "/"):
         text = public.get(path).text
-        assert "translate old maps" in text, path
+        # The home links to the wall and does not repeat it.
+        assert ("translate old maps" in text) == (path != "/"), path
         for hidden in ("spam.example", "me@example.org", "typed in a test"):
             assert hidden not in text, path
     wall = public.get("/unanswered").text

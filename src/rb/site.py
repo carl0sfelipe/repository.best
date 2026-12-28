@@ -16,6 +16,7 @@ the site does not pull the whole application in.
 # annotations at runtime: a string annotation would hide the local import
 # and the route would read `request` as a query parameter.
 
+import time
 from datetime import datetime, timezone
 from email.utils import format_datetime
 from pathlib import Path
@@ -28,8 +29,8 @@ from .builds import builds_for
 from .sponsor_pages import register_sponsor
 from .stats_pages import register_stats
 from .suggest_pages import register_suggestions
-from .agents import render_agents
-from .fusions import fusion_cards, fusions_with, load_fusions, render_fusions
+from .agents import EXAMPLE_LANGUAGE, EXAMPLE_NEED, install_text, render_agents
+from .fusions import fusion_cards, fusion_lines, fusions_with, load_fusions, render_fusions
 from .i18n import t
 from .templates import (
     compare_path,
@@ -67,8 +68,6 @@ REFERENCE_VRAM_GIB = 24.0
 # How many candidates a search page shows.
 CANDIDATE_LIMIT = 10
 
-# How many entries the wall preview of the home page shows.
-WALL_PREVIEW_SIZE = 6
 
 # How many entries the public wall page shows.
 WALL_PAGE_SIZE = 50
@@ -200,12 +199,13 @@ def visitor_of(request: Any) -> str:
     return request.headers.get("cf-connecting-ip") or (request.client.host if request.client else "")
 
 
-HOME_FUSIONS = 6
+HOME_FUSIONS, HOME_PRODUCTS, REPO_FUSIONS = 3, 4, 6
+EXAMPLE_SECONDS = 600
 
 
 def _fusions_of(full_name: str) -> str:
     """The section of a project with the fusions it is part of."""
-    cards = fusion_cards(fusions_with(full_name, load_fusions())[:HOME_FUSIONS])
+    cards = fusion_cards(fusions_with(full_name, load_fusions())[:REPO_FUSIONS])
     return f'<section><h2>{t("Fusões com este projeto")}</h2>{cards}</section>' if cards else ""
 
 
@@ -309,7 +309,7 @@ def register_site(app: "FastAPI") -> bool:
     from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
     from starlette.exceptions import HTTPException as StarletteHTTPException
 
-    from .mcp_server import get_assistant, get_suggestions, get_wall, load_catalog, load_thresholds
+    from .mcp_server import discover, get_assistant, get_suggestions, get_wall, load_catalog, load_thresholds
 
     assistant = get_assistant()
     from .assist import clean_turns, resolve
@@ -351,22 +351,32 @@ def register_site(app: "FastAPI") -> bool:
     register_stats(app, render_page, visitor_of)
     sponsored = register_sponsor(app, find, render_page, use_language)
 
+    shown: dict[str, Any] = {}
+
+    def example_of(catalog: Any) -> dict[str, Any]:
+        """The real answer of the home, read again every few minutes."""
+        if shown.get("of") is not catalog or time.monotonic() > shown["until"]:
+            shown.update(of=catalog, until=time.monotonic() + EXAMPLE_SECONDS, found=discover(EXAMPLE_NEED, EXAMPLE_LANGUAGE))
+        return shown["found"]
+
     @app.get("/", response_class=HTMLResponse, include_in_schema=False)
     def home(request: Request) -> HTMLResponse:
-        """The home page: the search box, the categories, the wall preview."""
+        """The home page: the line for the agent, a real answer and the search."""
         catalog = load_catalog()
-        categories = _categories(catalog.finished)
+        found = example_of(catalog)
         return render_page(
             request,
             lambda: render_home(
-                categories, preview(WALL_PREVIEW_SIZE), origin_of(request),
+                _categories(catalog.finished), origin_of(request),
                 assistant.popular() if assistant else (), assistant is not None and assistant.ready(),
-                listings.product_cards(catalog, listings.FEATURED),
-                listings.category_cards(catalog, categories),
-                {"projects": len(catalog.finished.repos), "products": len(listings.products(catalog)),
-                 "pieces": len(catalog.pieces.repos), "date": catalog.fetched_at},
-                fusion_cards(load_fusions()[:HOME_FUSIONS]),
-                listings.category_cards(catalog, _categories(catalog.pieces)[:12]) if catalog.pieces.repos else ""))
+                listings.product_cards(catalog, listings.FEATURED[:HOME_PRODUCTS]),
+                {"projects": len(catalog.repos), "products": len(listings.products(catalog)), "date": catalog.fetched_at},
+                fusion_lines(load_fusions()[:HOME_FUSIONS]), found))
+
+    @app.get("/install.md", response_class=PlainTextResponse, include_in_schema=False)
+    def install_md(request: Request) -> PlainTextResponse:
+        """What an agent reads to connect itself, from the one line of the home."""
+        return PlainTextResponse(install_text(origin_of(request)), media_type="text/markdown")
 
     @app.get("/alternatives", response_class=HTMLResponse, include_in_schema=False)
     def alternatives_page(request: Request) -> HTMLResponse:

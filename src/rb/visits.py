@@ -33,7 +33,7 @@ DB_PATH_ENV = "RB_VISITS_DB_PATH"
 NAMES = ("view", "leave", "github", "copy", "error")
 # An agent that called the API or the MCP server. The server writes it.
 AGENT = "agent"
-AGENT_PATHS = ("/mcp", "/api/search", "/llms.txt")
+AGENT_PATHS = ("/mcp", "/api/search", "/api/discover", "/install.md", "/llms.txt")
 # The desk of the owner is not a visit, not even before the key.
 OWNER_PATHS = ("/stats", "/review")
 ANSWERS = ("match", "fusion", "gap")

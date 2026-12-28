@@ -80,6 +80,7 @@ Open <http://localhost:8080>.
 | Address | What you get |
 |---|---|
 | `GET /api/search?q=...` | The answer, with the ranked projects |
+| `GET /api/discover?need=...&language=...` | Two or three projects for what you are building, with the reasons |
 | `GET /api/repos/{owner}/{name}` | One project of the catalog |
 | `GET /api/fusions` | The fusions proposed by the community |
 | `GET /api/unanswered` | The searches nobody has covered yet |
