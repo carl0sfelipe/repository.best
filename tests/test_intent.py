@@ -69,6 +69,25 @@ def test_a_request_nobody_answers_is_still_a_gap(query):
     assert ask(query).verdict == "GAP"
 
 
+CHARTS = {"has2k1/plotnine", "plotly/plotly.py", "plotly/dash", "bokeh/bokeh", "mwaskom/seaborn", "matplotlib/matplotlib"}
+
+
+@pytest.mark.parametrize("query", ["gerar gráfico em python", "fazer gráficos com python", "make a chart in python"])
+def test_a_library_that_says_it_all_beats_a_product_with_the_words_apart(query):
+    result = ask(query)
+    assert result.verdict == "MATCH" and result.primary.full_name in CHARTS
+
+
+@pytest.mark.parametrize("query, first", [
+    ("automated trading platform", "freqtrade/freqtrade"),
+    ("operar na bolsa com python", "vnpy/vnpy"),
+    ("reconhecer tabelas em PDF", "datalab-to/surya"),
+    ("converter vídeo em python", "transmute-app/transmute"),
+])
+def test_a_library_does_not_take_the_place_of_the_right_product(query, first):
+    assert ask(query).primary.full_name == first
+
+
 def test_a_request_with_a_missing_part_says_which_one():
     result = ask("transcrever áudio das reuniões e mandar o resumo por whatsapp")
     assert result.verdict == "GAP"
