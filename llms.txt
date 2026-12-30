@@ -109,7 +109,7 @@ dizem que o projeto é conhecido, não que é bem cuidado.
 - GET /api/search?q=<texto>
   Devolve o veredito de três modos e os candidatos ranqueados. O corpo tem:
   `query`, `verdict`, `threshold_used`, `primary`, `fusion`, `candidates`
-  e `pieces` (peças para construir a resposta: uma peça nunca é um `MATCH`).
+  e `pieces` (peças para construir a resposta; a que faz tudo o que foi pedido vira o `primary` de um `MATCH`).
   Quando o veredito é `GAP`, a busca é registrada no mural e a resposta traz
   `recorded` (o `id`, a `query` e as `occurrences` da entrada registrada).
 

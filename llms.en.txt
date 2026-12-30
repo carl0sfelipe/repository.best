@@ -97,7 +97,7 @@ Every page exists in English and in Portuguese: add ?lang=en or ?lang=pt.
   `status`, `repos` (how many) and `fetched_at` (when GitHub was read).
 - GET /api/search?q=<text>
   `query`, `verdict`, `threshold_used`, `primary`, `fusion`, `candidates`,
-  `pieces` (what to build it with: a piece is never a `MATCH`).
+  `pieces` (what to build it with; one that does all that was asked is the `primary` of a `MATCH`).
   A `GAP` is recorded on the wall and the answer carries `recorded`.
 - GET /api/discover?need=<text>&language=<name>&kind=<any|app|library>
   The answer of discover_for_project. Nothing is recorded.
