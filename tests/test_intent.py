@@ -53,6 +53,22 @@ def test_an_everyday_request_finds_its_projects(query, verdict, first):
     assert (result.primary or result.fusion[0]).full_name == first
 
 
+@pytest.mark.parametrize("query, first", [
+    ("biblioteca de cache java", "ben-manes/caffeine"),
+    ("busca fuzzy no terminal", "junegunn/fzf"),
+    ("planejar missão de drone", "ArduPilot/MissionPlanner"),
+    ("serialize structs in rust", "serde-rs/serde"),
+])
+def test_a_tool_that_does_all_of_it_is_the_answer(query, first):
+    result = ask(query)
+    assert (result.verdict, result.primary and result.primary.full_name) == ("MATCH", first)
+
+
+@pytest.mark.parametrize("query", ["controlar drone por voz", "consertar relogios antigos", "anuncios holograficos"])
+def test_a_request_nobody_answers_is_still_a_gap(query):
+    assert ask(query).verdict == "GAP"
+
+
 def test_a_request_with_a_missing_part_says_which_one():
     result = ask("transcrever áudio das reuniões e mandar o resumo por whatsapp")
     assert result.verdict == "GAP"

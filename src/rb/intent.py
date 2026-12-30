@@ -209,6 +209,9 @@ def named_piece(catalog: Catalog, query: str) -> Candidate | None:
 # How much of a request a piece has to cover, and how many are shown.
 PIECE_SCORE, PIECES_SHOWN = 0.6, 6
 
+# From this score on, a piece is the answer and not only something to build with.
+PIECE_ANSWERS = 0.8
+
 
 def pieces_for(catalog: Catalog, query: str, parts: tuple[Part, ...] = ()) -> tuple[Candidate, ...]:
     """What somebody could build the answer with, the best of each part."""
@@ -245,4 +248,9 @@ def answer(
         return replace(base, verdict="MATCH", primary=asked, fusion=None, candidates=(asked, *others)[:limit],
                        pieces=tuple(one for one in pieces if one.full_name != asked.full_name))
     found = proposed_pair(catalog, query, base)
+    if found.verdict == "GAP" and pieces and pieces[0].score >= PIECE_ANSWERS:
+        # "Java cache library": the tool is all that was asked for. To say that
+        # nothing exists, with the right project below, sends the person away.
+        others = tuple(one for one in found.candidates if one.score >= match_threshold)
+        return replace(found, verdict="MATCH", primary=pieces[0], candidates=(pieces[0], *others)[:limit], pieces=pieces[1:])
     return replace(found, candidates=found.candidates[:limit], pieces=pieces)

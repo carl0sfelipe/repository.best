@@ -69,10 +69,15 @@ def small() -> Catalog:
     ), "2026-12-20T00:00:00Z")
 
 
-def test_a_piece_is_never_a_finished_answer(small):
+def test_a_piece_that_does_all_that_was_asked_is_the_answer(small):
     result = answer(small, "speech recognition", 0.54, 0.55)
-    assert result.verdict == "GAP" and [one.full_name for one in result.pieces] == ["b/hear"]
-    assert result.primary is None and result.candidates == ()
+    assert result.verdict == "MATCH" and result.primary.full_name == "b/hear"
+    assert [one.full_name for one in result.candidates] == ["b/hear"] and result.pieces == ()
+
+
+def test_a_piece_that_does_only_some_of_it_is_not_the_answer(small):
+    result = answer(small, "speech recognition for underwater whales", 0.54, 0.55)
+    assert result.verdict == "GAP" and result.primary is None
 
 
 def test_a_part_done_by_a_piece_is_still_missing_a_product(small):

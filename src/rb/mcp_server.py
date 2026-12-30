@@ -396,7 +396,7 @@ def create_mcp_server() -> MCPServer:
         verdict: MATCH (primary does it), FUSION (the ones in fusion do it
         together) or GAP (nothing covers it). Each project has license, status
         and maturity numbers with measured_at. pieces are libraries and engines
-        to build with, not finished products. advice, when present, was written
+        to build with; one that does all of it can be primary. advice, when present, was written
         by a language model: check it. limit: 1 to 20 other candidates.
         """
         return await apart(compact_search, query, limit)
