@@ -53,6 +53,26 @@ def test_an_everyday_request_finds_its_projects(query, verdict, first):
     assert (result.primary or result.fusion[0]).full_name == first
 
 
+@pytest.mark.parametrize("query", [
+    "fazer o resto da cidade em 3D por vídeos de drone",
+    "fotogrametria aérea modelo 3D de cidade",
+    "3D reconstruction from drone video",
+])
+def test_a_city_in_3d_from_drone_footage_finds_the_photogrammetry_project(query):
+    result = ask(query)
+    assert (result.verdict, result.primary and result.primary.full_name) == ("MATCH", "WebODM/WebODM")
+
+
+@pytest.mark.parametrize("query", [
+    "controlar drone por voz",
+    "imprimir peças de drone em 3D",
+    "3d drone racing game",
+    "simulador de drone 3D",
+])
+def test_a_drone_request_without_footage_is_not_photogrammetry(query):
+    assert "photogrammetry" not in str([part.en for part in ask(query).parts])
+
+
 def test_a_request_with_a_missing_part_says_which_one():
     result = ask("transcrever áudio das reuniões e mandar o resumo por whatsapp")
     assert result.verdict == "GAP"
