@@ -1,0 +1,9 @@
+{
+  "intent": "give AI agents a searchable memory of web pages I saved",
+  "repos": [
+    "taehnkim/webxtract",
+    "mirabase/mirabase"
+  ],
+  "how": "A script runs Webxtract on saved HTML to get title and Markdown, then sends each page as a file to Mirabase over its REST API, so agents can search it and cite it.",
+  "status": "idea"
+}
