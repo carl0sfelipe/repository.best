@@ -9523,6 +9523,32 @@
    "player input"
   ]
  },
+ "OpenSelena/libreget": {
+  "asks": [
+   "baixar vídeo do youtube",
+   "baixar vídeos do instagram e tiktok",
+   "gerenciador de downloads open source",
+   "salvar cursos para ver offline",
+   "download youtube videos",
+   "download instagram and tiktok videos",
+   "open source download manager",
+   "save online courses offline"
+  ],
+  "gives": [
+   "video download",
+   "audio download",
+   "transcription",
+   "media conversion"
+  ],
+  "joins": [],
+  "license_spdx": "GPL-3.0",
+  "summary_en": "A desktop download manager for YouTube, Instagram, TikTok, online courses and 1,800 other sites, with tools to transcribe, convert and organize media offline.",
+  "summary_pt": "Um gerenciador de downloads para desktop que baixa de YouTube, Instagram, TikTok, cursos online e mais 1.800 sites, com ferramentas para transcrever, converter e organizar mídia offline.",
+  "takes": [
+   "video links",
+   "media files"
+  ]
+ },
  "OpenShot/libopenshot": {
   "asks": [
    "biblioteca para editar vídeo",
@@ -22986,6 +23012,36 @@
    "bot token",
    "discord events",
    "voice audio"
+  ]
+ },
+ "byadsco/meta-ads-mcp": {
+  "asks": [
+   "gerenciar anúncios do facebook com ia",
+   "agente para anúncios do instagram",
+   "servidor mcp do meta ads",
+   "relatório de campanhas do meta com claude",
+   "manage facebook ads with ai",
+   "ai agent for instagram ads",
+   "meta ads mcp server",
+   "meta campaign reports with claude"
+  ],
+  "gives": [
+   "campaign management",
+   "ads reporting",
+   "audience management"
+  ],
+  "job": "meta ads management for agents",
+  "joins": [
+   "mcp",
+   "api",
+   "javascript"
+  ],
+  "license_spdx": "MIT",
+  "summary_en": "A self-hosted MCP server that lets Claude, ChatGPT and other agents read and manage Facebook and Instagram ads through the Meta Marketing API.",
+  "summary_pt": "Um servidor MCP auto-hospedado que deixa Claude, ChatGPT e outros agentes lerem e gerenciarem anúncios do Facebook e do Instagram pela API de marketing da Meta.",
+  "takes": [
+   "meta access token",
+   "agent tool call"
   ]
  },
  "bytebeamio/rumqtt": {
@@ -36472,6 +36528,33 @@
    "market data",
    "derivative terms",
    "portfolio positions"
+  ]
+ },
+ "gomarble-ai/facebook-ads-mcp-server": {
+  "asks": [
+   "ler dados de anúncios do facebook com ia",
+   "mcp para meta ads",
+   "analisar campanhas do facebook com claude",
+   "facebook ads data for ai agents",
+   "meta ads mcp",
+   "analyze facebook campaigns with claude"
+  ],
+  "gives": [
+   "ads data",
+   "campaign insights"
+  ],
+  "job": "meta ads data for agents",
+  "joins": [
+   "mcp",
+   "api",
+   "python"
+  ],
+  "license_spdx": "MIT",
+  "summary_en": "An MCP server that gives AI agents programmatic access to Meta Ads data and management features.",
+  "summary_pt": "Um servidor MCP que dá aos agentes de IA acesso programático aos dados e às funções de gestão do Meta Ads.",
+  "takes": [
+   "meta access token",
+   "agent tool call"
   ]
  },
  "gonum/plot": {
