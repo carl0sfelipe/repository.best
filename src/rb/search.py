@@ -328,6 +328,15 @@ def _score(repo: dict, terms: list[str], reference: datetime, bits: dict[str, fl
     return score, tuple(matched_terms)
 
 
+def said_together(catalog: Catalog, repo: dict, query: str) -> float:
+    """The part of a request that the best single text of a project says."""
+    terms = [_spelled(catalog, term) for term in tokenize(query)]
+    bits = {term: _information(catalog, term) for term in terms}
+    forms = {term: _said_as(catalog, _stem(term)) for term in terms}
+    total = sum(bits.values())
+    return max(sum(bits[term] for term in bits if not forms[term].isdisjoint(text)) for text in _texts_of(repo)) / total if total else 0.0
+
+
 def _to_candidate(repo: dict, score: float, matched_terms: tuple[str, ...]) -> Candidate:
     return Candidate(
         full_name=str(repo.get("full_name") or ""),

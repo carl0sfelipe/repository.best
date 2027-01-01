@@ -115,6 +115,43 @@ def is_english() -> bool:
 # languages, so a sentence is translated as a sentence and not as a
 # fragment around a number.
 EN: dict[str, str] = {
+    # What a project needs to run.
+    "mínimo {low}, recomendado {high}": "at least {low}, {high} recommended",
+    "mínimo {low}": "at least {low}",
+    "recomendado {high}": "{high} recommended",
+    "obrigatória": "required",
+    "opcional": "optional",
+    "a documentação não pede": "the documentation does not ask for one",
+    "pede placa de vídeo": "needs a graphics card",
+    "{size} de RAM": "{size} of RAM",
+    "aceita IA local": "works with local AI",
+    "Memória (RAM)": "Memory (RAM)",
+    "Memória da placa (VRAM)": "Graphics memory (VRAM)",
+    "Placa de vídeo": "Graphics card",
+    "Qual modelo de IA cabe na sua máquina": "Which AI model fits your machine",
+    "Aqui o modelo é você quem escolhe. Ele usa memória além da que o projeto pede.": "Here you choose the model. It uses memory on top of what the project asks for.",
+    "Memória e velocidade": "Memory and speed",
+    "Modelo": "Model",
+    "{bits} bits": "{bits}-bit",
+    "1 bit": "1-bit",
+    "O primeiro da lista do bestmodel.run para texto em cada máquina, com medições da comunidade até {day}.": "The first on the bestmodel.run list for text on each machine, with numbers reported by the community up to {day}.",
+    "Ver para outra máquina": "See it for another machine",
+    "o autor não informa": "the author does not say",
+    "citada na documentação, sem dizer se é obrigatória": "mentioned in the documentation, without saying if it is required",
+    "Espaço em disco": "Disk space",
+    "IA no seu computador": "AI on your computer",
+    "precisa de um modelo, à sua escolha": "needs a model, and you choose it",
+    "opcional, com o modelo que você escolher": "optional, with the model you choose",
+    "traz o próprio modelo": "brings its own model",
+    "opcional, com modelo próprio": "optional, with its own model",
+    "fonte": "source",
+    "As frases do autor": "What the author wrote",
+    "Já rodou na sua máquina?": "Have you run it on your machine?",
+    "Conte a velocidade no bestmodel.run": "Report the speed on bestmodel.run",
+    "Ver as máquinas já medidas": "See the machines already measured",
+    "O que precisa para rodar": "What it needs to run",
+    "Lido no README e nas páginas de instalação em {day}. O que o autor não escreveu não é estimado aqui.": "Read in the README and the install pages on {day}. What the author did not write is not estimated here.",
+    "Este projeto aceita um modelo de IA rodando no seu computador. A memória da sua máquina decide qual.": "This project accepts an AI model that runs on your computer. The memory of your machine decides which one.",
     # --- pieces and fusions -----------------------------------------------
     "peça": "piece",
     "pacote Python": "Python package",
@@ -142,12 +179,10 @@ EN: dict[str, str] = {
     "Peça para construir produtos": "Piece to build products with",
     "{full_name} no repository.best: uma peça open source para construir algo novo.": "{full_name} on repository.best: an open source piece to build something new.",
     "Peças": "Pieces",
-    "<b>{projects}</b> projetos prontos, no lugar de <b>{products}</b> produtos pagos, e <b>{pieces}</b> peças para construir. Números lidos do GitHub em {date}.": "<b>{projects}</b> finished projects, in place of <b>{products}</b> paid products, and <b>{pieces}</b> pieces to build with. Numbers read from GitHub on {date}.",
     "Junte projetos open source e crie algo novo.": "Join open source projects and make something new.",
     "Fusões para começar": "Fusions to start with",
     "Ver todas as fusões": "See all the fusions",
     "Peças para construir": "Pieces to build with",
-    "Ver todas as peças": "See all the pieces",
     "repository.best: junte projetos open source e crie produtos novos": "repository.best: join open source projects and create new products",
     "Diretório de projetos open source para usar e para fundir: produtos prontos, peças maduras e ideias de fusão, com veredito de três modos: existe, fusão ou não existe.": "Directory of open source projects to use and to join: finished products, mature pieces and fusion ideas, with a three-mode verdict: it exists, fusion or it does not exist.",
     "repository.best: projetos open source para usar e para fundir, com veredito de três modos.": "repository.best: open source projects to use and to join, with a three-mode verdict.",
@@ -319,15 +354,40 @@ EN: dict[str, str] = {
     "Acesso remoto": "Remote access",
     "Integração de dados": "Data integration",
     # --- the door for agents ------------------------------------------------
-    "O raio-X dos projetos open source para o seu agente consultar antes de escolher.": "The x-ray of open source projects for your agent to check before it chooses.",
-    "Seu agente só conhece o que leu até o corte do treino. Aqui ele confere, com números do GitHub, quem mantém o projeto, quanto a fila espera e o que ganhou força nas últimas semanas. E você pode buscar, comparar e compartilhar.": "Your agent only knows what it read before its training cutoff. Here it checks, with numbers from GitHub, who maintains a project, how long the queue waits and what gained traction in the last weeks. And you can search, compare and share.",
     "repository.best: o raio-X de projetos open source para agentes de código": "repository.best: the x-ray of open source projects for coding agents",
     "Saúde, ritmo e licença de projetos open source, medidos no GitHub, para o seu agente de código consultar por MCP antes de escolher. E uma página limpa para você comparar.": "Health, pace and license of open source projects, measured on GitHub, for your coding agent to check over MCP before it chooses. And a clean page for you to compare.",
     "Agentes": "Agents",
     "Para agentes de código": "For coding agents",
-    "Ligue no seu agente": "Connect your agent",
-    "Ver as ferramentas": "See the tools",
     "No terminal": "In the terminal",
+    "Leia {url} e conecte o repository.best. Depois sugira projetos open source para o que estou construindo.": "Read {url} and connect repository.best. Then suggest open source projects for what I'm building.",
+    "Tirar {name}": "Remove {name}",
+    "Comparar aqui": "Compare here",
+    "Copiar link da comparação": "Copy the link of this comparison",
+    "O catálogo não tem {name}, ou ele ainda não foi medido.": "The catalog does not have {name}, or it was not measured yet.",
+    "Comparar com:": "Compare with:",
+    "Sem histórico de estrelas: {names}.": "No star history: {names}.",
+    "Quem está sendo escrito agora.": "Which one is being written now.",
+    "Quanto entra no projeto a cada mês.": "How much gets into the project each month.",
+    "A linha mais baixa responde mais rápido a quem contribui.": "The lowest line answers contributors faster.",
+    "Quanto dos commits vem de uma pessoa só.": "How much of the commits comes from one person.",
+    "Adicionar projeto": "Add a project",
+    "Cole no seu agente": "Paste this into your agent",
+    "Prefiro o comando: Claude Code, Codex ou Cursor": "I'd rather run the command: Claude Code, Codex or Cursor",
+    "Ou pelo comando": "Or with the command",
+    "{count} estrelas": "{count} stars",
+    "+{count} em 4 semanas": "+{count} in 4 weeks",
+    "código de {date}": "last push {date}",
+    "Exemplo com dados reais": "Example with real data",
+    "Crie a tela de escrever posts do meu blog em React.": "Build the screen where I write posts for my React blog.",
+    "Antes de escrever um editor do zero, veja estes:": "Before I write an editor from scratch, look at these:",
+    "Uso o primeiro?": "Shall I use the first one?",
+    "Sugere 2 ou 3 projetos para o que você está construindo, sem você pedir.": "Suggests 2 or 3 projects for what you are building, without being asked.",
+    "projetos no catálogo": "projects in the catalog",
+    "produtos pagos com alternativa": "paid products with an alternative",
+    "última leitura do GitHub": "last read from GitHub",
+    "Seu agente acha o projeto open source certo enquanto você constrói.": "Your agent finds the right open source project while you build.",
+    "Ele sugere 2 ou 3, com adoção, ritmo e licença medidos no GitHub. Você só escolhe.": "It suggests 2 or 3, with adoption, freshness and license read from GitHub. You just pick.",
+    "Ou procure você mesmo": "Or search yourself",
     "Em ~/.cursor/mcp.json, ou no JSON de outro cliente MCP": "In ~/.cursor/mcp.json, or in the JSON of another MCP client",
     "Copiar para {name}": "Copy for {name}",
     "Sem conta e sem chave. Para ler sem MCP:": "No account and no key. To read without MCP:",
@@ -496,9 +556,6 @@ EN: dict[str, str] = {
     "Ver todos os produtos": "See every product",
     "Diga o que você quer fazer. A resposta é uma de três: já existe um projeto, dois projetos juntos resolvem, ou ninguém fez ainda.":
         "Say what you want to do. You get one of three answers: a project already does it, two projects together do it, or nobody has built it yet.",
-    "Pedidos que ninguém atendeu ainda": "Requests nobody has answered yet",
-    "Quando o catálogo não tem resposta, o pedido vai para um mural público. É uma lista do que falta construir.":
-        "When the catalog has no answer, the request goes on a public wall. It is a list of what is left to build.",
     "Abrir no GitHub": "Open on GitHub",
     "Comparar com outro": "Compare with another",
     "Outras opções": "Other options",
@@ -524,7 +581,6 @@ EN: dict[str, str] = {
     "Buscar": "Search",
     "O que você procura": "What you are looking for",
     "Mural de buscas sem resposta": "Wall of unanswered searches",
-    "Ver o mural inteiro": "See the whole wall",
     "Embutir o mural no meu site": "Embed the wall on my site",
     "Comparar": "Compare",
     # --- the home page ----------------------------------------------------
@@ -641,6 +697,107 @@ EN: dict[str, str] = {
     "Copiar link": "Copy link",
     "E-mail": "Email",
     "Link copiado": "Link copied",
+    # --- the pre-fusions ---------------------------------------------------
+    "Pré-fusões":
+        "Pre-fusions",
+    "Pré-fusões com este projeto":
+        "Pre-fusions with this project",
+    "Use pronto":
+        "Use it as it is",
+    "Use e complete":
+        "Use it and add what is missing",
+    "Vale juntar":
+        "Worth joining",
+    "Vale criar do zero":
+        "Worth building from zero",
+    "Estudado em {date}":
+        "Studied on {date}",
+    "Estudado em {date}. Projetos mudam: confira o que decide antes de começar.":
+        "Studied on {date}. Projects change: check what decides before you start.",
+    "Projeto {n}":
+        "Project {n}",
+    "O que você quer ter":
+        "What you want to have",
+    "Escrever o pedido":
+        "Write the request",
+    "Nenhuma pré-fusão ainda.":
+        "No pre-fusion yet.",
+    "Antes de escrever código: vale usar um projeto pronto, completar um, juntar dois ou começar do zero?":
+        "Before you write code: use a project as it is, complete one, join two or start from zero?",
+    "Cada estudo lista o que é bom e o que é ruim em cada projeto, com o link de onde foi lido. Os números vêm do catálogo.":
+        "Each study lists what is good and what is bad about each project, with a link to where it was read. The numbers come from the catalog.",
+    "Estude o seu caso":
+        "Study your case",
+    "O site escreve o pedido com os números que já tem. O seu agente faz só a pesquisa que falta.":
+        "The site writes the request with the numbers it already has. Your agent does only the research that is missing.",
+    "Pré-fusões: estudar antes de construir - repository.best":
+        "Pre-fusions: study before you build - repository.best",
+    "Estudos que dizem se vale usar um projeto pronto, completar, juntar ou começar do zero.":
+        "Studies that say whether to use a project as it is, complete it, join two or start from zero.",
+    "Estude o seu caso - repository.best":
+        "Study your case - repository.best",
+    "Escreva o que você quer e dois projetos do catálogo.":
+        "Write what you want and two projects of the catalog.",
+    "Parte de quem mais contribui":
+        "Share of the top contributor",
+    "Commits em 4 semanas":
+        "Commits in 4 weeks",
+    "Última versão":
+        "Last release",
+    "Licenças":
+        "Licenses",
+    "Os números":
+        "The numbers",
+    "A favor e contra":
+        "For and against",
+    "A favor":
+        "For",
+    "Contra":
+        "Against",
+    "O teste mais barato":
+        "The cheapest test",
+    "Refazer este estudo":
+        "Redo this study",
+    "licença":
+        "license",
+    "parte de quem mais contribui":
+        "share of the top contributor",
+    "commits em 4 semanas":
+        "commits in 4 weeks",
+    "última versão":
+        "last release",
+    "medido em":
+        "measured on",
+    "Não escreva código. Quero decidir antes de construir isto: “{question}”.":
+        "Do not write code. I want to decide before I build this: “{question}”.",
+    "Projetos para estudar:":
+        "Projects to study:",
+    "Já medido, não procure de novo: {facts}.":
+        "Already measured, do not look it up again: {facts}.",
+    "Leia só isto, nesta ordem, e pare quando tiver a resposta:":
+        "Read only this, in this order, and stop when you have the answer:",
+    "1. O README e a licença de cada projeto.":
+        "1. The README and the license of each project.",
+    "2. As issues abertas sobre o que eu pedi: no máximo 5 por projeto.":
+        "2. The open issues about what I asked for: 5 per project at most.",
+    "3. As notas da última versão.":
+        "3. The notes of the last release.",
+    "Responda com:":
+        "Answer with:",
+    "- O veredito, um só: usar um pronto, usar um e completar, juntar, ou criar do zero. Prefira o que dá menos trabalho.":
+        "- One verdict: use one as it is, use one and add what is missing, join them, or build from zero. Prefer the one with less work.",
+    "- De 2 a 10 pontos a favor e contra de cada projeto, cada um com o link de onde você leu.":
+        "- From 2 to 10 points for and against each project, each with the link where you read it.",
+    "- O que as licenças permitem se eu quiser vender.":
+        "- What the licenses allow if I want to sell it.",
+    "- O teste mais barato que derruba ou confirma o veredito.":
+        "- The cheapest test that breaks or confirms the verdict.",
+    "- O que você não conseguiu verificar. Não invente.":
+        "- What you could not verify. Do not invent.",
+    "Para publicar o estudo: https://github.com/carl0sfelipe/repository.best, pasta data/contrib/prefusions. O formato está no AGENTS.md.":
+        "To publish the study: https://github.com/carl0sfelipe/repository.best, folder data/contrib/prefusions. The format is in AGENTS.md.",
+    "Estudos prontos que dizem se vale usar, completar, juntar ou criar do zero.":
+        "Studies that already say whether to use, complete, join or build from zero.",
     "Fusões": "Fusions",
     "repository.best: o Mural de Buscas sem Resposta":
         "repository.best: the Wall of Unanswered Searches",

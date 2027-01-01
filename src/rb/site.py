@@ -16,6 +16,7 @@ the site does not pull the whole application in.
 # annotations at runtime: a string annotation would hide the local import
 # and the route would read `request` as a query parameter.
 
+import time
 from datetime import datetime, timezone
 from email.utils import format_datetime
 from pathlib import Path
@@ -28,8 +29,11 @@ from .builds import builds_for
 from .sponsor_pages import register_sponsor
 from .stats_pages import register_stats
 from .suggest_pages import register_suggestions
-from .agents import render_agents
-from .fusions import fusion_cards, fusions_with, load_fusions, render_fusions
+from .agents import EXAMPLE_LANGUAGE, EXAMPLE_NEED, install_text, render_agents
+from .fusions import fusion_cards, fusion_lines, fusions_with, load_fusions, render_fusions
+from .prefusions import (
+    load_prefusions, prefusion_cards, prefusions_with, render_new_prefusion, render_prefusion, render_prefusions,
+)
 from .i18n import t
 from .templates import (
     compare_path,
@@ -67,8 +71,6 @@ REFERENCE_VRAM_GIB = 24.0
 # How many candidates a search page shows.
 CANDIDATE_LIMIT = 10
 
-# How many entries the wall preview of the home page shows.
-WALL_PREVIEW_SIZE = 6
 
 # How many entries the public wall page shows.
 WALL_PAGE_SIZE = 50
@@ -200,13 +202,16 @@ def visitor_of(request: Any) -> str:
     return request.headers.get("cf-connecting-ip") or (request.client.host if request.client else "")
 
 
-HOME_FUSIONS = 6
+HOME_FUSIONS, HOME_PRODUCTS, REPO_FUSIONS = 3, 4, 6
+EXAMPLE_SECONDS = 600
 
 
 def _fusions_of(full_name: str) -> str:
     """The section of a project with the fusions it is part of."""
-    cards = fusion_cards(fusions_with(full_name, load_fusions())[:HOME_FUSIONS])
-    return f'<section><h2>{t("Fusões com este projeto")}</h2>{cards}</section>' if cards else ""
+    cards = fusion_cards(fusions_with(full_name, load_fusions())[:REPO_FUSIONS])
+    studies = prefusion_cards(prefusions_with(full_name, load_prefusions())[:REPO_FUSIONS])
+    return (f'<section><h2>{t("Pré-fusões com este projeto")}</h2>{studies}</section>' if studies else "") + (
+        f'<section><h2>{t("Fusões com este projeto")}</h2>{cards}</section>' if cards else "")
 
 
 # The project of the example of /agents. The numbers are read when the page is.
@@ -298,18 +303,19 @@ def register_site(app: "FastAPI") -> bool:
       GET /review       where the owner decides, when an admin key is set
       GET /unanswered   the public wall of uncovered searches
       GET /fusions      the fusions the community proposed
+      GET /pre-fusions  the studies made before anybody writes code
       GET /embed        how to embed the wall on another site
       GET /embed/mural  the wall itself, as a standalone widget
       GET /unanswered.xml   the RSS of the wall
       GET /og.png       the image of the social preview
       GET /llms.txt     the agent-facing contract of the directory
     """
-    from fastapi import HTTPException, Request
+    from fastapi import HTTPException, Query, Request
     from fastapi.exception_handlers import http_exception_handler
     from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
     from starlette.exceptions import HTTPException as StarletteHTTPException
 
-    from .mcp_server import get_assistant, get_suggestions, get_wall, load_catalog, load_thresholds
+    from .mcp_server import discover, get_assistant, get_suggestions, get_wall, load_catalog, load_thresholds
 
     assistant = get_assistant()
     from .assist import clean_turns, resolve
@@ -351,22 +357,32 @@ def register_site(app: "FastAPI") -> bool:
     register_stats(app, render_page, visitor_of)
     sponsored = register_sponsor(app, find, render_page, use_language)
 
+    shown: dict[str, Any] = {}
+
+    def example_of(catalog: Any) -> dict[str, Any]:
+        """The real answer of the home, read again every few minutes."""
+        if shown.get("of") is not catalog or time.monotonic() > shown["until"]:
+            shown.update(of=catalog, until=time.monotonic() + EXAMPLE_SECONDS, found=discover(EXAMPLE_NEED, EXAMPLE_LANGUAGE))
+        return shown["found"]
+
     @app.get("/", response_class=HTMLResponse, include_in_schema=False)
     def home(request: Request) -> HTMLResponse:
-        """The home page: the search box, the categories, the wall preview."""
+        """The home page: the line for the agent, a real answer and the search."""
         catalog = load_catalog()
-        categories = _categories(catalog.finished)
+        found = example_of(catalog)
         return render_page(
             request,
             lambda: render_home(
-                categories, preview(WALL_PREVIEW_SIZE), origin_of(request),
+                _categories(catalog.finished), origin_of(request),
                 assistant.popular() if assistant else (), assistant is not None and assistant.ready(),
-                listings.product_cards(catalog, listings.FEATURED),
-                listings.category_cards(catalog, categories),
-                {"projects": len(catalog.finished.repos), "products": len(listings.products(catalog)),
-                 "pieces": len(catalog.pieces.repos), "date": catalog.fetched_at},
-                fusion_cards(load_fusions()[:HOME_FUSIONS]),
-                listings.category_cards(catalog, _categories(catalog.pieces)[:12]) if catalog.pieces.repos else ""))
+                listings.product_cards(catalog, listings.FEATURED[:HOME_PRODUCTS]),
+                {"projects": len(catalog.repos), "products": len(listings.products(catalog)), "date": catalog.fetched_at},
+                fusion_lines(load_fusions()[:HOME_FUSIONS]), found))
+
+    @app.get("/install.md", response_class=PlainTextResponse, include_in_schema=False)
+    def install_md(request: Request) -> PlainTextResponse:
+        """What an agent reads to connect itself, from the one line of the home."""
+        return PlainTextResponse(install_text(origin_of(request)), media_type="text/markdown")
 
     @app.get("/alternatives", response_class=HTMLResponse, include_in_schema=False)
     def alternatives_page(request: Request) -> HTMLResponse:
@@ -480,15 +496,18 @@ def register_site(app: "FastAPI") -> bool:
         intent: str | None = None,
         gpu: str | None = None,
         vram: float | None = None,
+        others: list[str] = Query([], alias="with"),
     ) -> HTMLResponse:
         """One repository of the catalog.
+
+        `with` puts up to four other projects on the same charts.
 
         The page is about the maturity of the project: the numbers of
         development that a person weighs before adopting a tool. The
         bestmodel widget appears only on the repositories that run a
         model, and only for the intents that mean something there.
         """
-        from . import bestmodel, maturity, model_widget
+        from . import bestmodel, maturity, model_widget, side_by_side, xray
 
         use_language(request)
         full_name = f"{owner}/{name}"
@@ -528,10 +547,36 @@ def register_site(app: "FastAPI") -> bool:
                     for option in entry["intents"]
                 },
             }
-        return render_page(request, lambda: render_repo(
-            repo, panel, widget, origin_of(request), listings.related(load_catalog(), repo),
-            "/alternatives/" + listings.slug_of(str(repo["saas_replaced"])) if repo.get("saas_replaced") else "",
-            _fusions_of(full_name)))
+        catalog = load_catalog()
+        near = listings.related(catalog, repo)
+        store = maturity.MaturityStore()
+        chosen: dict[str, tuple[Any, Any]] = {}
+        missing = []
+        for said in [one.strip()[:140] for one in others[:8] if one.strip()] if panel else ():
+            other = xray.find(catalog, said)
+            record = xray.record_of(store, other) if other else None
+            if record is None:
+                missing.append(said)
+            elif other is not repo and len(chosen) < side_by_side.MOST:
+                chosen[str(other["full_name"])] = (other, record)
+
+        def page() -> str:
+            names = [full_name, *chosen]
+            offers = [str(one["full_name"]) for one in near if store.get(str(one["full_name"]))]
+            bar = side_by_side.bar(full_name, names[1:], offers, missing, origin_of(request)) if panel else ""
+            compared = ""
+            if chosen:
+                records = [xray.record_of(store, repo), *(record for _, record in chosen.values())]
+                rows = maturity.comparison_of([
+                    (record, store.star_weeks(name), store.get_scorecard(name)) for name, record in zip(names, records)])
+                compared = side_by_side.tiles(names, [panel, *(_maturity_panel(name) for name in names[1:])]) + side_by_side.table(
+                    [repo, *(other for other, _ in chosen.values())], rows)
+            return render_repo(
+                repo, panel, widget, origin_of(request), near,
+                "/alternatives/" + listings.slug_of(str(repo["saas_replaced"])) if repo.get("saas_replaced") else "",
+                _fusions_of(full_name), bar, compared, names[1:])
+
+        return render_page(request, page)
 
     @app.get("/compare", response_class=HTMLResponse, include_in_schema=False)
     def compare_page(
@@ -566,7 +611,7 @@ def register_site(app: "FastAPI") -> bool:
             return render_page(request, lambda: render_compare_many(
                 list(chosen.values()),
                 maturity.comparison_of([(records[name], weeks[name], store.get_scorecard(name)) for name in chosen]),
-                list(weeks.values()), origin_of(request)))
+                [_maturity_panel(name) for name in chosen], origin_of(request)))
         record_a = xray.record_of(store, first)
         record_b = xray.record_of(store, second)
         if record_a is None or record_b is None:
@@ -643,6 +688,36 @@ def register_site(app: "FastAPI") -> bool:
     def fusions_page(request: Request) -> HTMLResponse:
         """The fusions the community proposed."""
         return render_page(request, lambda: render_fusions(load_fusions(), origin_of(request)))
+
+    def _health(names: Sequence[str]) -> list[dict[str, Any]]:
+        """The x-ray of the projects of the catalog, in the order they were asked for."""
+        from . import maturity, xray
+
+        catalog, store = load_catalog(), maturity.MaturityStore()
+        return [xray.health(store, repo) for repo in (xray.find(catalog, name) for name in names) if repo]
+
+    @app.get("/pre-fusions", response_class=HTMLResponse, include_in_schema=False)
+    def prefusions_page(request: Request) -> HTMLResponse:
+        """The studies made before anybody writes code."""
+        return render_page(request, lambda: render_prefusions(load_prefusions(), origin_of(request)))
+
+    @app.get("/pre-fusions/new", response_class=HTMLResponse, include_in_schema=False)
+    def new_prefusion_page(request: Request, question: str = "") -> HTMLResponse:
+        """The request for an agent, with what the catalog already knows inside."""
+        asked = [name.strip()[:140] for name in request.query_params.getlist("repo")[:4] if name.strip()]
+        found = {name: _health([name]) for name in asked}
+        health = list({one["repo"]: one for name in asked for one in found[name]}.values())
+        return render_page(request, lambda: render_new_prefusion(
+            " ".join(question.split())[:160], [one["repo"] for one in health], health,
+            [name for name in asked if not found[name]], origin_of(request)))
+
+    @app.get("/pre-fusions/{slug}", response_class=HTMLResponse, include_in_schema=False)
+    def prefusion_page(request: Request, slug: str) -> HTMLResponse:
+        """One study, with the numbers of today."""
+        one = next((one for one in load_prefusions() if one["slug"] == slug), None)
+        if one is None:
+            raise HTTPException(status_code=404)
+        return render_page(request, lambda: render_prefusion(one, _health(one["repos"]), origin_of(request)))
 
     @app.get("/agents", response_class=HTMLResponse, include_in_schema=False)
     def agents_page(request: Request) -> HTMLResponse:
@@ -779,9 +854,10 @@ def register_site(app: "FastAPI") -> bool:
     def sitemap_xml(request: Request) -> Response:
         """The pages of the directory: the fixed ones and one for each repository."""
         catalog = load_catalog()
-        paths = ["/", "/agents", "/fusions", "/pieces", "/alternatives", "/compare", "/unanswered", "/suggest", "/embed"]
+        paths = ["/", "/agents", "/fusions", "/pre-fusions", "/pieces", "/alternatives", "/compare", "/unanswered", "/suggest", "/embed"]
         paths += [f"/alternatives/{slug}" for slug in listings.products(catalog)]
         paths += [f"/categories/{slug}" for slug, _ in _categories(catalog)]
+        paths += [f"/pre-fusions/{one['slug']}" for one in load_prefusions()]
         paths += [f"/repos/{repo['full_name']}" for repo in catalog.repos]
         urls = "".join(
             f"<url><loc>{_xml_escape(origin_of(request) + quote(path))}</loc></url>" for path in paths

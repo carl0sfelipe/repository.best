@@ -1,0 +1,54 @@
+{
+ "intent": "chat",
+ "snapshot_at": "2026-12-25T19:25:51.947179+00:00",
+ "machines": [
+  {
+   "gpu": "rtx-3060-12gb",
+   "vram_gib": 12.0,
+   "model": "google/gemma-4-E4B-it",
+   "bits": 4,
+   "runtime": "llama.cpp",
+   "vram_peak_gib": 7.25,
+   "tok_s": 73.32,
+   "runs": 2,
+   "confidence": "reported",
+   "path": "/m/google-gemma-4-e4b-it"
+  },
+  {
+   "gpu": "m4-16gb",
+   "vram_gib": 16.0,
+   "model": "prism-ml/Bonsai-27B-mlx-1bit",
+   "bits": 1,
+   "runtime": "mlx",
+   "vram_peak_gib": 4.54,
+   "tok_s": 21.57,
+   "runs": 1,
+   "confidence": "reported",
+   "path": "/m/prism-ml-bonsai-27b-mlx-1bit"
+  },
+  {
+   "gpu": "rtx-3090-24gb",
+   "vram_gib": 24.0,
+   "model": "RadixArk/Qwen4-35B-A3B-NVFP4",
+   "bits": 4,
+   "runtime": "custom",
+   "vram_peak_gib": 22.37,
+   "tok_s": 254,
+   "runs": 4,
+   "confidence": "reported",
+   "path": "/m/radixark-qwen4-35b-a3b-nvfp4"
+  },
+  {
+   "gpu": "rtx-5090-32gb",
+   "vram_gib": 32.0,
+   "model": "RadixArk/Qwen4-35B-A3B-NVFP4",
+   "bits": 4,
+   "runtime": "vllm",
+   "vram_peak_gib": 30.85,
+   "tok_s": 422.6,
+   "runs": 12,
+   "confidence": "reported",
+   "path": "/m/radixark-qwen4-35b-a3b-nvfp4"
+  }
+ ]
+}

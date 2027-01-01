@@ -53,6 +53,61 @@ def test_an_everyday_request_finds_its_projects(query, verdict, first):
     assert (result.primary or result.fusion[0]).full_name == first
 
 
+@pytest.mark.parametrize("query, first", [
+    ("biblioteca de cache java", "ben-manes/caffeine"),
+    ("busca fuzzy no terminal", "junegunn/fzf"),
+    ("planejar missão de drone", "ArduPilot/MissionPlanner"),
+    ("serialize structs in rust", "serde-rs/serde"),
+])
+def test_a_tool_that_does_all_of_it_is_the_answer(query, first):
+    result = ask(query)
+    assert (result.verdict, result.primary and result.primary.full_name) == ("MATCH", first)
+
+
+@pytest.mark.parametrize("query", ["controlar drone por voz", "consertar relogios antigos", "anuncios holograficos"])
+def test_a_request_nobody_answers_is_still_a_gap(query):
+    assert ask(query).verdict == "GAP"
+
+
+CHARTS = {"has2k1/plotnine", "plotly/plotly.py", "plotly/dash", "bokeh/bokeh", "mwaskom/seaborn", "matplotlib/matplotlib"}
+
+
+@pytest.mark.parametrize("query", ["gerar gráfico em python", "fazer gráficos com python", "make a chart in python"])
+def test_a_library_that_says_it_all_beats_a_product_with_the_words_apart(query):
+    result = ask(query)
+    assert result.verdict == "MATCH" and result.primary.full_name in CHARTS
+
+
+@pytest.mark.parametrize("query, first", [
+    ("automated trading platform", "freqtrade/freqtrade"),
+    ("operar na bolsa com python", "vnpy/vnpy"),
+    ("reconhecer tabelas em PDF", "datalab-to/surya"),
+    ("converter vídeo em python", "transmute-app/transmute"),
+])
+def test_a_library_does_not_take_the_place_of_the_right_product(query, first):
+    assert ask(query).primary.full_name == first
+
+
+@pytest.mark.parametrize("query", [
+    "fazer o resto da cidade em 3D por vídeos de drone",
+    "fotogrametria aérea modelo 3D de cidade",
+    "3D reconstruction from drone video",
+])
+def test_a_city_in_3d_from_drone_footage_finds_the_photogrammetry_project(query):
+    result = ask(query)
+    assert (result.verdict, result.primary and result.primary.full_name) == ("MATCH", "WebODM/WebODM")
+
+
+@pytest.mark.parametrize("query", [
+    "controlar drone por voz",
+    "imprimir peças de drone em 3D",
+    "3d drone racing game",
+    "simulador de drone 3D",
+])
+def test_a_drone_request_without_footage_is_not_photogrammetry(query):
+    assert "photogrammetry" not in str([part.en for part in ask(query).parts])
+
+
 def test_a_request_with_a_missing_part_says_which_one():
     result = ask("transcrever áudio das reuniões e mandar o resumo por whatsapp")
     assert result.verdict == "GAP"

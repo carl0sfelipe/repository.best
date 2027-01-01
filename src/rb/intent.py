@@ -15,7 +15,7 @@ from itertools import zip_longest
 from pathlib import Path
 
 from .catalog import Catalog
-from .search import STOPWORDS, _having, _stem, candidate_for, fold, is_named, says, search_intents, tokenize
+from .search import STOPWORDS, _having, _stem, candidate_for, fold, is_named, product_named, said_together, says, search_intents, tokenize
 from .verdict import Candidate, SearchResult
 
 NEEDS_PATH = Path(__file__).resolve().parents[2] / "data" / "intents.json"
@@ -209,6 +209,11 @@ def named_piece(catalog: Catalog, query: str) -> Candidate | None:
 # How much of a request a piece has to cover, and how many are shown.
 PIECE_SCORE, PIECES_SHOWN = 0.6, 6
 
+# From this score on, a piece is the answer and not only something to build with.
+PIECE_ANSWERS = 0.8
+# How much more a piece needs to pass a finished project that also matches.
+CLEARLY_BETTER, A_BIT_BETTER, SAID_BETTER = 0.1, 0.05, 0.15
+
 
 def pieces_for(catalog: Catalog, query: str, parts: tuple[Part, ...] = ()) -> tuple[Candidate, ...]:
     """What somebody could build the answer with, the best of each part."""
@@ -228,6 +233,21 @@ def pieces_for(catalog: Catalog, query: str, parts: tuple[Part, ...] = ()) -> tu
     return tuple({one.full_name: one for one in turns if one.full_name not in named}.values())[:PIECES_SHOWN]
 
 
+def better_piece(catalog: Catalog, query: str, found: SearchResult, piece: Candidate) -> bool:
+    """True when a library answers better than the finished project that won.
+
+    "Make a chart in python": a trading platform has both words, far apart; a
+    chart library says them in one sentence."""
+    best = found.primary
+    if found.verdict != "MATCH" or best is None or is_named({"full_name": best.full_name}, query) or product_named(query):
+        return False
+    if piece.score >= best.score + CLEARLY_BETTER:
+        return True
+    known = {str(repo["full_name"]): repo for repo in catalog.repos}
+    said = [said_together(catalog, known[one.full_name], query) for one in (piece, best)]
+    return piece.score >= best.score + A_BIT_BETTER and said[0] >= said[1] + SAID_BETTER
+
+
 def answer(
     catalog: Catalog, query: str, match_threshold: float, fusion_threshold: float, limit: int = 10
 ) -> SearchResult:
@@ -245,4 +265,9 @@ def answer(
         return replace(base, verdict="MATCH", primary=asked, fusion=None, candidates=(asked, *others)[:limit],
                        pieces=tuple(one for one in pieces if one.full_name != asked.full_name))
     found = proposed_pair(catalog, query, base)
+    if pieces and pieces[0].score >= PIECE_ANSWERS and (found.verdict == "GAP" or better_piece(catalog, query, found, pieces[0])):
+        # "Java cache library": the tool is all that was asked for. To say that
+        # nothing exists, with the right project below, sends the person away.
+        others = tuple(one for one in found.candidates if one.score >= match_threshold)
+        return replace(found, verdict="MATCH", primary=pieces[0], candidates=(pieces[0], *others)[:limit], pieces=pieces[1:])
     return replace(found, candidates=found.candidates[:limit], pieces=pieces)

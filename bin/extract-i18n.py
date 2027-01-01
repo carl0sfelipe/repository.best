@@ -114,10 +114,12 @@ SAME_IN_BOTH = {
     "starter kit",
     "Codex",
     "Cursor",
+    "discover_for_project(need, language)",
     "search_repositories(query, limit)",
     "get_repository_health(repo)",
     "compare_repositories(repos)",
     "list_fusions(query)",
+    "list_pre_fusions(query)",
     "list_unanswered(limit)",
     "suggest_repository(repository)",
     "repository.best",
@@ -250,7 +252,7 @@ def render_pages(language: str, with_panel: bool = False) -> dict[str, str]:
     i18n.set_language(language)
     searches = _searches()
     pages: dict[str, str] = {
-        "home": T.render_home(list(FAKE_CATEGORIES), [FAKE_WALL_ENTRY], "http://x"),
+        "home": T.render_home(list(FAKE_CATEGORIES), "http://x"),
         "search_match": A.render_search("logs", searches["match"], "http://x"),
         "search_fusion": A.render_search("logs", searches["fusion"], "http://x"),
         "search_gap": A.render_search("crm", searches["gap"], "http://x"),

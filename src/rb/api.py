@@ -7,16 +7,18 @@ records every search the catalog could not answer in that wall.
 
 from contextlib import asynccontextmanager
 import os
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from mcp.server.transport_security import TransportSecuritySettings
 
 from .fusions import load_fusions
+from .prefusions import load_prefusions
 from .xray import names_like
 from .mcp_server import (
     close_wall,
     create_mcp_server,
+    discover,
     load_catalog,
     load_thresholds,
     note_gap,
@@ -51,6 +53,7 @@ def create_app() -> FastAPI:
       GET /api/repos/{owner}/{name}
       GET /api/unanswered
       GET /api/fusions
+      GET /api/pre-fusions
 
     It also mounts the MCP server at /mcp and the pages of the site.
     """
@@ -116,6 +119,18 @@ def create_app() -> FastAPI:
             }
         return result
 
+    @app.get("/api/discover")
+    def discover_endpoint(
+        need: str = Query(..., min_length=1, max_length=300), language: str = Query("", max_length=40),
+        kind: Literal["any", "app", "library"] = "any", permissive_only: bool = False,
+    ) -> dict[str, Any]:
+        """Two or three projects for one need of a project, with the reasons.
+
+        The same answer of the MCP tool discover_for_project. Nothing is
+        recorded and no language model is called.
+        """
+        return discover(need, language, kind, permissive_only)
+
     @app.get("/api/repos")
     def repository_names(
         q: str = Query(..., min_length=1, max_length=140), limit: int = Query(10, ge=1, le=50),
@@ -153,6 +168,11 @@ def create_app() -> FastAPI:
     def fusions() -> list[dict[str, Any]]:
         """The fusions the community proposed, one pair of repositories each."""
         return load_fusions()
+
+    @app.get("/api/pre-fusions")
+    def pre_fusions() -> list[dict[str, Any]]:
+        """The studies made before anybody writes code: use, extend, join or build."""
+        return load_prefusions()
 
     sponsored = register_site(app)
     return app

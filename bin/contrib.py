@@ -8,6 +8,7 @@ Usage:
     python3 bin/contrib.py add-repo OWNER/NAME --category docs --replaces Notion
     python3 bin/contrib.py add-fusion --intent "..." --repos A/B C/D --how "..."
     python3 bin/contrib.py add-build OWNER/NAME --intent "..."
+    python3 bin/contrib.py brief-pre-fusion --question "..." --repos A/B C/D
     python3 bin/contrib.py validate [--online]
     python3 bin/contrib.py from-issue        (CI only: reads ISSUE_BODY)
 
@@ -22,6 +23,7 @@ import re
 import sys
 import urllib.error
 import urllib.request
+from datetime import date, timedelta
 from pathlib import Path
 
 ROOT = Path(os.environ.get("RB_CONTRIB_ROOT") or Path(__file__).resolve().parent.parent)
@@ -29,6 +31,7 @@ SEED = ROOT / "data" / "seed" / "repos.tsv"
 REPOS = ROOT / "data" / "contrib" / "repos"
 FUSIONS = ROOT / "data" / "contrib" / "fusions"
 BUILDS = ROOT / "data" / "contrib" / "builds"
+PREFUSIONS = ROOT / "data" / "contrib" / "prefusions"
 
 REPO_RE = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/[A-Za-z0-9._-]{1,100}")
 CATEGORY_RE = re.compile(r"[a-z][a-z0-9-]{1,23}")
@@ -37,6 +40,10 @@ REPO_KEYS = {"repo", "category"}
 FUSION_KEYS = {"intent", "repos", "how", "status"}
 BUILD_KEYS = {"intent", "repo"}
 STATUSES = ("idea", "working", "starter-kit")
+PREFUSION_KEYS = {"question", "repos", "checked", "verdict", "why", "projects", "licences", "test"}
+PREFUSION_TEXTS = (("question", 10, 160), ("why", 40, 900), ("licences", 20, 500), ("test", 20, 500))
+# use one as it is, use one and add what is missing, join them, start from zero
+VERDICTS = ("adopt", "extend", "fuse", "build")
 
 
 class Problem(ValueError):
@@ -121,6 +128,53 @@ def check_fusion(data: object) -> dict:
     return data
 
 
+def check_points(repo: str, side: str, points: object) -> None:
+    """The pros or the cons of one project: each says one thing and links to where it was read."""
+    if not isinstance(points, list) or not 2 <= len(points) <= 10:
+        raise Problem(f'"{side}" of {repo} must list 2 to 10 points')
+    for point in points:
+        keys(point, {"text", "source"}, {"text_pt"})
+        for key in ("text", "text_pt"):
+            if key in point:
+                text(point, key, 10, 300)
+        if not text(point, "source", 12, 300).startswith("https://"):
+            raise Problem(f'every point of {repo} needs a "source" that is an https:// link')
+
+
+def check_prefusion(data: object) -> dict:
+    """Check one pre-fusion: the study made before anybody writes code."""
+    data = keys(data, PREFUSION_KEYS, {"choice", *(f"{key}_pt" for key, _, _ in PREFUSION_TEXTS)})
+    for key, low, high in PREFUSION_TEXTS:
+        text(data, key, low, high)
+        if f"{key}_pt" in data:
+            text(data, f"{key}_pt", low, high)
+    repos = data["repos"]
+    if not isinstance(repos, list) or not 2 <= len(repos) <= 4:
+        raise Problem('"repos" must list two to four repositories')
+    if len({repo_name(repo).lower() for repo in repos}) != len(repos):
+        raise Problem("a pre-fusion needs different repositories")
+    try:
+        if date.fromisoformat(data["checked"]) > date.today() + timedelta(days=1):
+            raise Problem('"checked" is in the future')
+    except (TypeError, ValueError) as exc:
+        if isinstance(exc, Problem):
+            raise
+        raise Problem('"checked" must be the day of the study, as 2026-12-31') from exc
+    if data["verdict"] not in VERDICTS:
+        raise Problem(f'"verdict" must be one of {VERDICTS}')
+    if (data["verdict"] in ("adopt", "extend")) != ("choice" in data):
+        raise Problem('"adopt" and "extend", and only they, say the "choice"')
+    if "choice" in data and data["choice"] not in repos:
+        raise Problem('"choice" must be one of "repos"')
+    if not isinstance(data["projects"], dict) or set(data["projects"]) != set(repos):
+        raise Problem('"projects" must have the pros and cons of each one of "repos"')
+    for repo, sides in data["projects"].items():
+        keys(sides, {"pros", "cons"})
+        for side in ("pros", "cons"):
+            check_points(repo, side, sides[side])
+    return data
+
+
 def check_build(data: object) -> dict:
     """Check the announcement of somebody who is building what is missing."""
     data = keys(data, BUILD_KEYS)
@@ -151,6 +205,29 @@ def load(path: Path) -> object:
 def proposals(folder: Path) -> list[Path]:
     """The files of a folder; .gitkeep only keeps an empty folder in git."""
     return sorted(path for path in folder.glob("*") if path.name != ".gitkeep")
+
+
+def validate_prefusions(known: set[str]) -> tuple[list[str], list[dict]]:
+    """Check every pre-fusion. Returns (problems, pre-fusions)."""
+    problems: list[str] = []
+    found: list[dict] = []
+    groups: set[frozenset[str]] = set()
+    for path in proposals(PREFUSIONS):
+        try:
+            data = check_prefusion(load(path))
+            if path.suffix != ".json" or not SLUG_RE.fullmatch(path.stem):
+                raise Problem("the file name must look like my-question.json")
+            for repo in data["repos"]:
+                if repo.lower() not in known:
+                    raise Problem(f"{repo} is not in the catalog: propose it in the same pull request")
+            group = frozenset(repo.lower() for repo in data["repos"])
+            if group in groups:
+                raise Problem("these projects already have a pre-fusion: improve that file instead")
+            groups.add(group)
+            found.append(data)
+        except Problem as exc:
+            problems.append(f"{path.relative_to(ROOT)}: {exc}")
+    return problems, found
 
 
 def validate() -> tuple[list[str], list[dict], list[dict], list[dict]]:
@@ -195,6 +272,7 @@ def validate() -> tuple[list[str], list[dict], list[dict], list[dict]]:
             builds.append(data)
         except Problem as exc:
             problems.append(f"{path.relative_to(ROOT)}: {exc}")
+    problems += validate_prefusions(known)[0]
     return problems, repos, fusions, builds
 
 
@@ -315,6 +393,9 @@ def main(argv: list[str] | None = None) -> int:
     four = commands.add_parser("add-build", help="announce that you are building something that is missing")
     four.add_argument("repo", help="owner/name on GitHub")
     four.add_argument("--intent", required=True, help="the request it answers")
+    five = commands.add_parser("brief-pre-fusion", help="print the request for an agent that studies projects before anybody writes code")
+    five.add_argument("--question", required=True, help="what you want to have")
+    five.add_argument("--repos", required=True, nargs="+", metavar="OWNER/NAME")
     three = commands.add_parser("validate", help="check every proposal")
     three.add_argument("--online", action="store_true", help="also ask GitHub about each proposed repository")
     commands.add_parser("from-issue", help="CI: read the ISSUE_BODY variable")
@@ -326,6 +407,14 @@ def main(argv: list[str] | None = None) -> int:
             add_fusion(args.intent, args.repos, args.how, args.status, args.proof, args.kit)
         elif args.command == "add-build":
             add_build(args.intent, args.repo)
+        elif args.command == "brief-pre-fusion":
+            sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+            from rb.i18n import set_language
+            from rb.kit import prefusion_brief
+
+            set_language("en")
+            print(prefusion_brief(args.question, [repo_name(repo) for repo in args.repos]))
+            return 0
         elif args.command == "from-issue":
             from_issue(os.environ.get("ISSUE_BODY", ""))
     except Problem as exc:
@@ -343,7 +432,7 @@ def main(argv: list[str] | None = None) -> int:
     for problem in problems:
         print(f"FAIL: {problem}", file=sys.stderr)
     if not problems:
-        print(f"ok: {len(repos)} proposed repositories, {len(fusions)} fusions, {len(builds)} builds")
+        print(f"ok: {len(repos)} proposed repositories, {len(fusions)} fusions, {len(builds)} builds, {len(proposals(PREFUSIONS))} pre-fusions")
     return 1 if problems else 0
 
 

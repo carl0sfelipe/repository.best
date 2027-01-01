@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Mapping, Sequence
 from urllib.parse import quote
 
-from . import bestmodel, charts, model_widget, numbers, visits
+from . import bestmodel, charts, hardware, model_widget, numbers, visits
 from .numbers import number
 from .i18n import category_label, is_english, language_urls, t, visitor_language
 
@@ -210,6 +210,32 @@ section { margin: 0 0 2.75rem; }
   font-size: .86rem; color: var(--muted); background: var(--surface);
   border: 1px solid var(--line); border-radius: 999px; padding: .32rem .7rem;
 }
+.hero--split { display: grid; gap: 1.5rem 2.5rem; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; }
+.prompt {
+  display: grid; gap: .7rem; justify-items: start; background: var(--surface); border: 1px solid var(--accent);
+  border-radius: var(--radius); padding: 1.1rem 1.2rem; box-shadow: var(--shadow); max-width: 44rem;
+}
+.prompt p { margin: 0; }
+.prompt-label { font-size: .84rem; font-weight: 600; color: var(--muted); }
+.prompt-text { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace; font-size: .92rem; line-height: 1.55; overflow-wrap: anywhere; }
+.by-hand .connects { margin-top: .8rem; grid-template-columns: minmax(0, 1fr); }
+.demo { margin: 0; display: grid; gap: .7rem; min-width: 0; }
+.demo p { margin: 0; }
+.demo figcaption { font-size: .84rem; font-weight: 600; color: var(--muted); }
+.demo-you { justify-self: end; max-width: 85%; background: var(--accent); color: var(--accent-ink); border-radius: var(--radius) var(--radius) 4px var(--radius); padding: .65rem .95rem; }
+.demo-agent { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius) var(--radius) var(--radius) 4px; padding: 1rem 1.1rem; }
+.demo-agent ol { list-style: none; margin: .7rem 0; padding: 0; }
+.demo-agent li { padding: .55rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.demo-agent li a { font-weight: 650; }
+.demo-agent li span { display: block; font-size: .84rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.numbers { display: flex; flex-wrap: wrap; gap: 1rem 3rem; margin: 0 0 2.75rem; padding: 1.1rem 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.numbers div { display: flex; flex-direction: column-reverse; }
+.numbers dt { font-size: .84rem; color: var(--muted); }
+.numbers dd { margin: 0; font-size: 1.45rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.25; }
+section > h2 + .search, section > h2 + .shelf { margin-top: .8rem; }
+.shelf .n { color: var(--faint); }
+@media (max-width: 52rem) { .hero--split { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 40rem) { .numbers { justify-content: space-between; gap: .8rem 1rem; } .numbers div { flex: 1 1 28%; } .numbers dd { font-size: 1.1rem; } }
 .examples a:hover { color: var(--ink); text-decoration: none; border-color: var(--accent); }
 
 /* ── verdict ────────────────────────────────────────────────────────────── */
@@ -531,6 +557,22 @@ pre {
 .facts { display: flex; flex-wrap: wrap; gap: .7rem 1.9rem; margin: 0 0 1.2rem; padding: .2rem .1rem; }
 .facts dt { font-size: .78rem; color: var(--muted); }
 .facts dd { margin: 0; font-weight: 600; }
+/* Who is on the charts. It stays in sight while the charts go by. */
+.versus {
+  position: sticky; top: 4rem; z-index: 6; display: flex; flex-wrap: wrap; gap: .5rem .8rem; align-items: center; justify-content: space-between;
+  padding: .6rem .8rem; margin-bottom: .6rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+  scroll-margin-top: 5rem;
+}
+.whos, .offers, .versus .add, .versus form { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.who { display: inline-flex; align-items: center; gap: .4rem; font-size: .88rem; font-weight: 600; padding: .25rem .6rem; border: 1px solid var(--line); border-radius: 999px; }
+.who a { color: var(--ink); } .who .drop { color: var(--muted); font-size: 1.1rem; line-height: 1; padding: .15rem .3rem; margin-right: -.3rem; }
+.who i { width: .65rem; height: .65rem; border-radius: 50%; background: var(--accent); }
+.who i.s2 { background: var(--series-2); } .who i.s3 { background: var(--series-3); } .who i.s4 { background: var(--series-4); } .who i.s5 { background: var(--series-5); }
+.versus input { font: inherit; font-size: .9rem; width: 13rem; max-width: 100%; padding: .4rem .7rem; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--bg); color: var(--ink); }
+.offers { margin: 0 0 .9rem; } .offer { font-size: .84rem; color: var(--muted); border: 1px dashed var(--line); border-radius: 999px; padding: .22rem .65rem; }
+.offer:hover { color: var(--ink); border-color: var(--accent); text-decoration: none; }
+.maturity.busy { opacity: .55; transition: opacity .15s ease; }
+.maturity > #estrelas { margin-bottom: 1.4rem; } .by-number { margin: 1.6rem 0 .7rem; }
 .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
 .tile {
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
@@ -617,6 +659,8 @@ path.area { fill: var(--accent); opacity: .1; }
 @media (max-width: 60rem) { .asks { grid-template-columns: repeat(2, 1fr); } .tiles, .pair { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 40rem) {
   .asks { gap: .55rem; } .ask { padding: .8rem .85rem; } .ask .v { font-size: 1.22rem; } .ask .delta { display: block; margin: .15rem 0 0; }
+  .versus { position: static; padding: .5rem .6rem; }
+  .versus .add, .versus form { flex: 1 1 100%; } .versus input { flex: 1; width: auto; min-width: 0; }
   .tile, .chartset { padding: 1rem; } .tc-plot { height: 165px; } .tc-x [data-minor] { display: none; }
   .checks li { grid-template-columns: minmax(0, 1fr) 6rem 2.6rem; }
 }
@@ -643,6 +687,13 @@ path.area { fill: var(--accent); opacity: .1; }
 .compare-form { display: grid; gap: .55rem; justify-items: start; max-width: 34rem; margin-top: 1.2rem; }
 .compare-form label { font-size: .82rem; font-weight: 600; color: var(--muted); }
 .compare-form input { width: 100%; padding: .65rem .7rem; }
+.compare-many.study-table { min-width: 0; table-layout: fixed; }
+.study h4 { margin: .8rem 0 .2rem; }
+.study ul { margin: 0 0 .5rem; padding-left: 1.1rem; }
+.study li { margin-bottom: .35rem; }
+.prefusion-form { display: grid; gap: .7rem; max-width: 34rem; }
+.prefusion-form label { display: grid; gap: .25rem; font-weight: 600; color: var(--muted); }
+.prefusion-form input { width: 100%; padding: .65rem .7rem; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius-sm); }
 .compare-picker input:not([type=hidden]) { width: 18rem; }
 .compare-head { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); margin-top: 1.4rem; }
 .compare-head .compare-card { margin-top: 0; }
@@ -1000,7 +1051,7 @@ SCRIPT = """
   });
 
   // The range of the stars: one view at a time.
-  document.querySelectorAll('[data-ranges]').forEach(function (box) {
+  function ranges(root) { root.querySelectorAll('[data-ranges]').forEach(function (box) {
     var buttons = box.querySelectorAll('[data-range]');
     if (!buttons.length) { return; }
     box.classList.add('js');
@@ -1012,11 +1063,12 @@ SCRIPT = """
         });
       });
     });
-  });
+  }); }
+  ranges(document);
 
   // The readout of a chart: the nearest date under the pointer, or the one
   // the arrow keys choose. The same numbers are in the table below it.
-  document.querySelectorAll('[data-tc]').forEach(function (chart) {
+  function readouts(root) { root.querySelectorAll('[data-tc]').forEach(function (chart) {
     var data = JSON.parse(chart.getAttribute('data-tc'));
     var plot = chart.querySelector('.tc-plot');
     var tip = chart.querySelector('.tc-tip');
@@ -1083,7 +1135,57 @@ SCRIPT = """
       event.preventDefault();
       show(Math.max(0, Math.min(last, next)));
     });
-  });
+  }); }
+  readouts(document);
+
+  // One more project on the charts, or one less, without leaving the page.
+  // The address is the state, so the link that is copied shows the same.
+  function swap(url, push) {
+    var old = document.getElementById('graficos');
+    var pressed = old.querySelector('[data-range][aria-pressed="true"]');
+    var range = pressed && pressed.getAttribute('data-range');
+    old.classList.add('busy');
+    old.setAttribute('aria-busy', 'true');
+    fetch(url, {headers: {'Accept': 'text/html'}}).then(function (reply) {
+      if (!reply.ok) { throw new Error(reply.status); }
+      return reply.text();
+    }).then(function (text) {
+      var next = new DOMParser().parseFromString(text, 'text/html').getElementById('graficos');
+      if (!next) { throw new Error('no charts'); }
+      old.replaceWith(next);
+      ranges(next);
+      readouts(next);
+      var same = range && next.querySelector('[data-range="' + range + '"]');
+      if (same) { same.click(); }
+      if (push) { history.pushState({swap: true}, '', url); }
+      var field = push && next.querySelector('.versus [data-names]');
+      if (field && window.matchMedia('(hover: hover)').matches) { field.focus({preventScroll: true}); }
+    }).catch(function () { window.location.href = url; });
+  }
+  if (document.getElementById('comparar') && window.DOMParser) {
+    document.addEventListener('click', function (event) {
+      var link = event.target.closest('a[data-swap]');
+      if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.button) { return; }
+      event.preventDefault();
+      swap(link.href, true);
+    });
+    document.addEventListener('submit', function (event) {
+      var form = event.target;
+      if (!form.matches('form[data-swap]')) { return; }
+      event.preventDefault();
+      swap(form.getAttribute('action') + '?' + new URLSearchParams(new FormData(form)).toString().replace(/%2F/gi, '/'), true);
+    });
+    // Choosing a name of the list is enough: no second click.
+    document.addEventListener('input', function (event) {
+      var field = event.target;
+      if (!field.matches('[data-pick]') || (event.inputType && event.inputType !== 'insertReplacementText')) { return; }
+      var known = Array.prototype.some.call(field.list.options, function (one) { return one.value === field.value; });
+      if (known) { field.form.requestSubmit(); }
+    });
+    window.addEventListener('popstate', function () {
+      if (!window.location.hash) { swap(window.location.href, false); }
+    });
+  }
 
   // The form of the machine: choosing a rig writes its memory in the
   // field, so the reader only has to correct it when their card is not
@@ -1286,6 +1388,8 @@ def _language_links() -> tuple[str, str]:
     address = links[current].replace("://www.", "://", 1)
     if current == visitor_language():
         address = address.removesuffix(f"lang={current}").rstrip("?&")
+    # Who else is on the charts does not make another page for a search engine.
+    address = re.sub(r"(?<=[?&])with=[^&]*&?", "", address).rstrip("?&")
     alternates += f'<link rel="canonical" href="{_escape(address)}">'
     switch = f'<a href="{_escape(links[other])}" hreflang="{code}" lang="{code}">{label}</a>'
     return switch, alternates
@@ -1373,6 +1477,7 @@ def _layout(
 <nav class="top-nav">
 <a href="/agents">{t("Agentes")}</a>
 <a href="/fusions">{t("Fusões")}</a>
+<a href="/pre-fusions">{t("Pré-fusões")}</a>
 <a href="/pieces">{t("Peças")}</a>
 <a href="/alternatives">{t("Alternativas")}</a>
 <a href="/compare">{t("Comparar")}</a>
@@ -1424,52 +1529,34 @@ def _wall_path(query: object) -> str:
     return "/search?q=" + quote(str(query), safe="") + "&amp;from=wall"
 
 
-def _wall_items(entries: Sequence[Mapping[str, Any]]) -> str:
-    """The wall entries as a list, with the demand of each one."""
-    if not entries:
-        return f'<p class="muted">{t("Nenhuma busca sem resposta ainda.")}</p>'
-    items = []
-    for entry in entries:
-        query = entry.get("query") or ""
-        items.append(
-            "<li>"
-            f'<a href="{_wall_path(query)}">{_escape(query)}</a> '
-            f'<span class="count">{_escape(entry.get("occurrences") or 0)}×</span></li>'
-        )
-    return '<ul class="plain" style="list-style:none;padding:0;margin:0">' + "".join(items) + "</ul>"
-
-
 def render_home(
     categories: Sequence[tuple[str, int]],
-    wall_preview: Sequence[Mapping[str, Any]],
     base_url: str = "",
     popular: Sequence[str] = (),
     model: bool = False,
     products: str = "",
-    category_cards: str = "",
     facts: Mapping[str, Any] | None = None,
     fusions: str = "",
-    piece_cards: str = "",
+    found: Mapping[str, Any] | None = None,
 ) -> str:
-    """The home page: the search box, what can be replaced, the categories,
-    the door for agents and the wall."""
-    from .agents import home_section
+    """The home page: one line to give to the agent, with a real answer beside
+    it, three numbers, and the search for who prefers to look alone.
+
+    `found` is the answer of discover_for_project that the example shows.
+    """
+    from .agents import by_hand, example, prompt_box
 
     # What people really ask takes the place of our own examples.
     examples = "".join(
         f'<a href="/search?q={quote(query, safe="")}">{_escape(query)}</a>'
-        for query in [*popular, *map(t, EXAMPLE_QUERIES)][:6]
+        for query in [*popular, *map(t, EXAMPLE_QUERIES)][:4]
     )
     stats = ""
     if facts:
-        stats = '<p class="stats">' + t(
-            "<b>{projects}</b> projetos prontos, no lugar de <b>{products}</b> produtos pagos, e <b>{pieces}</b> peças para construir. Números lidos do GitHub em {date}.",
-            projects=_escape(number(facts["projects"])), products=_escape(number(facts["products"])), pieces=_escape(number(facts["pieces"])), date=_escape(_date(facts["date"])),
-        ) + "</p>"
-    if not category_cards:
-        category_cards = '<div class="grid">' + "".join(
-            f'<a class="card pick-card" href="/categories/{_escape(name)}"><strong>{_escape(category_label(name))}'
-            f'&nbsp;<span class="n">{_escape(count)}</span></strong></a>' for name, count in categories) + "</div>"
+        stats = '<dl class="numbers">' + "".join(
+            f"<div><dt>{label}</dt><dd>{_escape(value)}</dd></div>" for label, value in (
+                (t("projetos no catálogo"), number(facts["projects"])), (t("produtos pagos com alternativa"), number(facts["products"])),
+                (t("última leitura do GitHub"), _date(facts["date"])))) + "</dl>"
     replace = f"""
 <section>
 <div class="section-head"><h2>{t("O que você quer deixar de pagar?")}</h2><a href="/alternatives">{t("Ver todos os produtos")}</a></div>
@@ -1482,34 +1569,33 @@ def render_home(
 {fusions}
 </section>
 """ if fusions else ""
-    build = f"""
-<section>
-<div class="section-head"><h2>{t("Peças para construir")}</h2><a href="/pieces">{t("Ver todas as peças")}</a></div>
-{piece_cards}
-</section>
-""" if piece_cards else ""
+    shelf = "".join(
+        f'<a href="/categories/{_escape(name)}">{_escape(category_label(name))} <span class="n">{_escape(count)}</span></a>'
+        for name, count in categories)
+    demo = example(found) if found else ""
 
     body = f"""
-<section class="hero">
-<h1>{t("O raio-X dos projetos open source para o seu agente consultar antes de escolher.")}</h1>
-<p class="lead">{t("Seu agente só conhece o que leu até o corte do treino. Aqui ele confere, com números do GitHub, quem mantém o projeto, quanto a fila espera e o que ganhou força nas últimas semanas. E você pode buscar, comparar e compartilhar.")}</p>
+<section class="hero{" hero--split" if demo else ""}">
+<div>
+<h1>{t("Seu agente acha o projeto open source certo enquanto você constrói.")}</h1>
+<p class="lead">{t("Ele sugere 2 ou 3, com adoção, ritmo e licença medidos no GitHub. Você só escolhe.")}</p>
+{prompt_box(base_url) if base_url else ""}
+{by_hand(base_url) if base_url else ""}
+</div>
+{demo}
+</section>
+{stats}
+<section>
+<h2>{t("Ou procure você mesmo")}</h2>
 {_search_form()}
 <div class="examples">{examples}</div>
-{stats}
 {f'<p class="small muted">{t("Quando o catálogo não sabe responder, a IA do llms.surf lê o seu pedido, usando um provedor externo.")}</p>' if model else ""}
 </section>
-{home_section(base_url) if base_url else ""}
-{join}
-{build}
 {replace}
+{join}
 <section>
-<div class="section-head"><h2>{t("Categorias")}</h2></div>
-{category_cards}
-</section>
-<section>
-<div class="section-head"><h2>{t("Pedidos que ninguém atendeu ainda")}</h2><a href="/unanswered">{t("Ver o mural inteiro")}</a></div>
-<p class="lead">{t("Quando o catálogo não tem resposta, o pedido vai para um mural público. É uma lista do que falta construir.")}</p>
-<div class="card">{_wall_items(wall_preview)}</div>
+<h2>{t("Categorias")}</h2>
+<div class="examples shelf">{shelf}</div>
 </section>
 """
     data = {
@@ -1641,6 +1727,7 @@ def _repo_row(item: Any, summary: Mapping[str, Any] | None = None, compare: bool
             badges.append(f'<span class="badge">{t("{commits_per_year} commits/ano", commits_per_year=_escape(summary["commits_per_year"]))}</span>')
         if summary.get("contributors"):
             badges.append(f'<span class="badge">{t("{contributors} contribuidores", contributors=_escape(summary["contributors"]))}</span>')
+    badges += [f'<span class="badge">{_escape(need)}</span>' for need in hardware.badges(full_name)]
     about = _about(item)
     # One project alone has nothing to be compared with.
     check = (
@@ -1859,19 +1946,24 @@ def _scorecard_list(checks: Sequence[Mapping[str, Any]]) -> str:
     return out
 
 
-def render_maturity(panel: Mapping[str, Any]) -> str:
+def render_maturity(panel: Mapping[str, Any], bar: str = "", compared: str = "") -> str:
     """The maturity panel: the numbers that answer "is this project ready?".
 
     It reads from the top down: the state of the project, four questions with
     their answers, and then the charts that prove them. The panel receives
     plain data; the rules are in `rb.maturity`.
+
+    The stars come first: they are what a person recognizes. `bar` chooses who
+    else is on the charts, and `compared` takes the place of the charts of one.
     """
+    if compared:
+        return f'<section class="maturity" id="graficos">{bar}{compared}</section>'
     state = panel.get("state") or {}
     insights = panel.get("insights") or {}
     activity = panel.get("activity") or {}
     # The newest month comes first in the record; a chart runs the other way.
     merged = list(reversed(panel.get("merged") or []))
-    tiles = [_stars_tile(panel)]
+    tiles = []
 
     weeks = list(activity.get("weeks") or [])
     if weeks:
@@ -1999,7 +2091,9 @@ def render_maturity(panel: Mapping[str, Any]) -> str:
         for signal in panel.get("signals") or []
     )
     return f"""
-<section class="maturity">
+<section class="maturity" id="graficos">
+{bar}
+{_stars_tile(panel)}
 <div class="panel-head">
 <h2>{t("Maturidade do projeto")}</h2>
 <span class="state-pill" data-state="{_escape(state.get("label"))}">{_escape(t(str(state.get("label") or "")))}</span>
@@ -2188,7 +2282,7 @@ def _rig_form(widget: Mapping[str, Any]) -> str:
     vram_value = f"{float(vram):g}" if vram else ""
 
     return (
-        '<form class="rig-form" method="get" action="' + _escape(path) + f'"><p class="rig-q">{t("Qual é a sua máquina?")}'
+        '<form class="rig-form" method="get" action="' + _escape(path) + f'#modelo-local"><p class="rig-q">{t("Qual é a sua máquina?")}'
                                                                          f'</p><div class="rig-fields"><label for="rig">{t("Máquina")}'
                                                                          f'</label><select id="rig" name="gpu" data-rig-select>{"".join(options)}'
                                                                          f'</select><label for="vram">{t("Memória da GPU (GiB)")}'
@@ -2230,7 +2324,7 @@ def _local_ai_section(widget: Mapping[str, Any]) -> str:
     has_hardware = bool(widget.get("rig"))
     card = f'<div class="card">{_widget_card(widget)}</div>' if has_hardware else ""
     return (
-        '<section class="widget-section token-layer"><h2 class="widget-title">'
+        '<section id="modelo-local" class="widget-section token-layer"><h2 class="widget-title">'
         f'{t("Independência de tokens")}</h2><p class="lead">{_escape(t(LOCAL_AI_INTRO))}'
         f'</p><p class="local-q">{_escape(t(LOCAL_AI_QUESTION))}</p><div class="card">'
         f'{_rig_form(widget)}</div>{card}<p class="panel-note">'
@@ -2327,6 +2421,9 @@ def render_repo(
     related: Sequence[Mapping[str, Any]] = (),
     product_path: str = "",
     fusions: str = "",
+    bar: str = "",
+    compared: str = "",
+    compared_with: Sequence[str] = (),
 ) -> str:
     """The repository page: the ficha, the widget where it makes sense, and
     the maturity panel.
@@ -2399,23 +2496,24 @@ def render_repo(
     topics = repo.get("topics") or ()
     actions = (
         (f'<a class="btn" href="{_escape(html_url)}" rel="noopener">{t("Abrir no GitHub")}</a>' if html_url else "")
-        + f'<a class="btn btn--ghost" href="/compare?a={_escape(quote(full_name, safe=""))}">{t("Comparar com outro")}</a>'
+        + (f'<a class="btn btn--ghost" href="#comparar">{t("Comparar com outro")}</a>' if bar else
+           f'<a class="btn btn--ghost" href="/compare?a={_escape(quote(full_name, safe=""))}">{t("Comparar com outro")}</a>')
     )
     others = ""
     if related:
         others = (
             f'<section><h2>{t("Outras opções")}</h2><div class="cand-list" style="margin-top:.8rem">'
-            + "".join(_repo_row(one, compare=len(related) > 1) for one in related)
+            + "".join(_repo_row(one, compare=not bar and len(related) > 1) for one in related)
             + "</div>"
             + (f'<div class="compare-bar"><span class="small muted">{t("Marque dois projetos para comparar os números deles lado a lado.")}</span>'
                f'<button type="button" class="btn btn--ghost" data-compare-go disabled>{t("Comparar os marcados")}</button></div>'
-               if len(related) > 1 else "")
+               if not bar and len(related) > 1 else "")
             + "</section>"
         )
 
-    top = f"<section>{ficha}</section>"
+    top = f"<section>{ficha}</section>" + hardware.section(full_name, piece=not replaced)
 
-    panel_html = render_maturity(panel) if panel else ""
+    panel_html = render_maturity(panel, bar, compared) if panel else ""
 
     # The section of the local model goes last. The page is about the
     # maturity of the project; the question of the token independence
@@ -2438,11 +2536,11 @@ def render_repo(
 {deploy_note(repo)}{hire_note(t("Quer {project} rodando na sua empresa?", project=_escape(name or full_name)))}
 </section>
 
+{panel_html}
+
 {top}
 
 {fusions}
-
-{panel_html}
 
 {others}
 
@@ -2468,8 +2566,8 @@ def render_repo(
         f"{title} - repository.best",
         body + (json_ld(data) if base_url else ""),
         description=(t("{project} substitui o {product}.", project=project, product=replaced) + " " if replaced and replaced not in OPEN_PRODUCTS else "") + _about(repo, 200),
-        og_url=share_url,
-        og_image=og_repo_url(base_url, full_name),
+        og_url=share_url + ("?" + "&".join(f"with={quote(one, safe='/')}" for one in compared_with) if compared_with and share_url else ""),
+        og_image=og_compare_url(base_url, [full_name, *compared_with]) if compared_with else og_repo_url(base_url, full_name),
     )
 
 
@@ -2481,6 +2579,13 @@ def _name_input(field: str, label: str, value: str = "") -> str:
         f'list="names-{field}" data-names placeholder="{t("dono/projeto")}" maxlength="140" autocapitalize="off" '
         f'autocomplete="off" spellcheck="false" required><datalist id="names-{field}"></datalist>'
     )
+
+
+def _add_field() -> str:
+    """The same field, for the bar of the charts."""
+    return (
+        f'<input name="with" list="names-with" data-names data-pick placeholder="{t("Adicionar projeto")}" aria-label="{t("Adicionar projeto")}" '
+        'maxlength="140" autocapitalize="off" autocomplete="off" spellcheck="false" required><datalist id="names-with"></datalist>')
 
 
 def _compare_picker(name_a: str, name_b: str = "") -> str:
@@ -2502,6 +2607,14 @@ def _language_cells(repos: Sequence[Mapping[str, Any]]) -> str:
     """The main language of each project, which nobody leads either."""
     return f'<tr><th scope="row">{t("Linguagem")}</th>' + "".join(
         f'<td>{_escape(repo.get("language") or numbers.missing())}</td>' for repo in repos)
+
+
+def _hardware_cells(repos: Sequence[Mapping[str, Any]], end: str = "</tr>") -> str:
+    """What each one needs to run, in the words of its author. Nobody leads."""
+    rows = hardware.cells([str(repo.get("full_name") or "") for repo in repos])
+    return "".join(
+        f'<tr><th scope="row">{_escape(label)}</th>' + "".join(f"<td>{_escape(value)}</td>" for value in values) + end
+        for label, values in rows)
 
 
 def render_compare_start(
@@ -2686,7 +2799,7 @@ def render_compare(
 <th scope="col">{_escape(name_b)}</th>
 <th scope="col">{t("Diferença")}</th>
 </tr></thead>
-<tbody>{_license_cells([repo_a, repo_b])}<td class="ratio"></td></tr>{_language_cells([repo_a, repo_b])}<td class="ratio"></td></tr>{"".join(table_rows)}</tbody>
+<tbody>{_license_cells([repo_a, repo_b])}<td class="ratio"></td></tr>{_language_cells([repo_a, repo_b])}<td class="ratio"></td></tr>{_hardware_cells([repo_a, repo_b], '<td class="ratio"></td></tr>')}{"".join(table_rows)}</tbody>
 </table>
 </div>
 <p class="panel-note">
@@ -2731,14 +2844,16 @@ def _add_to_compare(names: Sequence[str]) -> str:
 def render_compare_many(
     repos: Sequence[Mapping[str, Any]],
     rows: Sequence[Mapping[str, Any]],
-    weeks: Sequence[Sequence[tuple[str, int]]],
+    panels: Sequence[Mapping[str, Any]],
     base_url: str = "",
 ) -> str:
-    """Three to five projects in one table, with the stars of each week.
+    """Three to five projects in one table, and on the same charts.
 
     The same numbers and the same rule of the comparison of two. There is no
     final grade: what matters more is a decision of the reader.
     """
+    from .side_by_side import tiles
+
     names = [str(repo.get("full_name") or "") for repo in repos]
     heads = "".join(
         f'<th scope="col"><a href="{_escape(_repo_path(name))}">{_escape(name.partition("/")[2])}</a>'
@@ -2750,20 +2865,7 @@ def render_compare_many(
     what = "".join(
         f'<li><a href="{_escape(_repo_path(name))}">{_escape(name)}</a>: {_escape(_about(repo))}</li>'
         for name, repo in zip(names, repos))
-    # The week in progress is a piece of a week, and a project is not behind before it exists.
-    curves = [list(one)[:-1] for one in weeks]
-    chart = ""
-    if all(len(one) > 1 for one in curves):
-        first = max(one[0][0] for one in curves)
-        curves = [[point for point in one if point[0] >= first] for one in curves]
-        if all(len(one) > 1 for one in curves):
-            chart = _chart_set([{
-                "id": "estrelas", "chip": t("Estrelas por semana"), "title": t("Estrelas por semana"),
-                "caption": t("As estrelas de cada semana, na mesma escala, desde que todos existem."),
-                "svg": charts.time_chart([{"name": name, "points": points} for name, points in zip(names, curves)],
-                                         label=t("Estrelas por semana")),
-            }])
-            chart = f'<section><h2>{t("Curvas lado a lado")}</h2>{chart}</section>'
+    chart = f'<section class="maturity"><h2>{t("Curvas lado a lado")}</h2>{tiles(names, panels)}</section>'
     title = t("Comparar {count} projetos", count=len(names))
     body = f"""
 <section>
@@ -2778,7 +2880,7 @@ def render_compare_many(
 <div class="table-wrap">
 <table class="compare-table compare-many">
 <thead><tr><th scope="col">{t("Métrica")}</th>{heads}</tr></thead>
-<tbody>{_license_cells(repos)}</tr>{_language_cells(repos)}</tr>{lines}</tbody>
+<tbody>{_license_cells(repos)}</tr>{_language_cells(repos)}</tr>{_hardware_cells(repos)}{lines}</tbody>
 </table>
 </div>
 <p class="panel-note">{t("n/d quer dizer que o número não existe ou não foi medido, por exemplo quando o projeto não recebe pull requests.")}</p>
